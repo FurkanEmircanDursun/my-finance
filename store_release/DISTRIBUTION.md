@@ -47,6 +47,8 @@ Grup kimliğini harici grubun URL'sinden al. Xcode Cloud farklı bir build numar
 
 Mizan iOS için App Distribution etkin. İletişim adresi Mizan’ın yayındaki destek adresi. [iOS dağıtım paneli](https://console.firebase.google.com/project/my-finance-webapp-fd/appdistribution/app/ios:com.faraday.followfinance/releases)
 
+GitHub Actions’ta `mizan-ios-firebase-v<SÜRÜM>-build-<NUMARA>` biçiminde açıklamalı etiket kullan. Etiket açıklamasının ilk satırına geçici RSA alıcı sertifikasının PEM dosyasını tek satır Base64 olarak koy. Özel anahtar yerel makinede kalır. Mac işi `Mizan Firebase Ad Hoc` ve `Mizan Share Firebase Ad Hoc` profillerini Apple API üzerinden alır, iki profilde aynı test cihazını doğrular ve IPA’yı sertifikaya şifreler. `mizan-firebase-encrypted-ipa` çıktısındaki `Mizan.ipa.p7m` dosyasını yerelde açıp Firebase CLI ile yükle. [3.1.0 (35) Ad Hoc çalışması](https://github.com/FurkanEmircanDursun/my-finance/actions/runs/46183924884)
+
 ```bash
 firebase appdistribution:groups:list --project my-finance-webapp-fd
 bash frontend/scripts/distribute-beta.sh artifacts/my-finance-3.1.0-android-release.apk --upload-only
