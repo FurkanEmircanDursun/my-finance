@@ -67,12 +67,13 @@ Gerçek 3.1.0 uygulamasını nötr bir saat ve örnek bütçe ya da ayrı sentet
 
 | Cihaz | Önerilen dikey çözünürlük | Öncelik |
 | --- | --- | --- |
-| iPhone, orta Dynamic Island | 1206 × 2622 (iPhone 16 Pro) | 01–05, Apple'ın zorunlu orta ekran alanına. |
-| iPhone, geniş Dynamic Island | 1320 × 2868 (iPhone 16 Pro Max) | 01–05, ek büyük ekran seti. |
-| iPad 13 inç | 2064 × 2752 (iPad Pro 13 inç) | 01, 02 ve 03. Geniş görünüm, mobil ekranı büyütmeden çekilir. |
+| iPhone, geniş Dynamic Island | 1320 × 2868 (iPhone 16 Pro Max) | 01–05. Birincil iPhone seti. |
+| iPhone, geniş Face ID | 1284 × 2778 (iPhone 13 Pro Max) | 01–05. Geniş Dynamic Island seti sağlanmazsa gerekli. |
+| iPhone, orta Dynamic Island | 1206 × 2622 (iPhone 16 Pro) | 01–05. İsteğe bağlı ek set. |
+| iPad 13 inç | 2064 × 2752 (iPad Pro 13 inç) | 01, 02 ve 03. iPad desteği için gerekli. Görselleri iPad arayüzünde çek. |
 | Android telefon | 1080 × 1920 | 01–05. Play tanıtımında ilk dört görsel öncelikli. |
 | Android 7 inç tablet | 1080 × 1920 | 01, 02, 03, 04. Küçük tablet arayüzünde doğal boyutla. |
-| Android 10 inç tablet | 1600 × 2560 | 01–05. Geniş arayüz, dönem ve filtre kontrolleri görünür. |
+| Android 10 inç tablet | 1440 × 2560 | 01–05. Geniş arayüz, dönem ve filtre kontrolleri görünür. |
 
 Google Play uygulama simgesi 512 × 512, özellik grafiği 1024 × 500. Mevcut [Mizan simgesi](../frontend/public/mizan-icon-512.png) marka kaynağıdır. Ekran görüntüleri çekim planıdır. Son yüklemede konsolun gösterdiği medya sınıflarına göre doğrula. [Apple ekran ölçüleri](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications), [Google Play görsel kuralları](https://support.google.com/googleplay/android-developer/answer/9866151)
 
