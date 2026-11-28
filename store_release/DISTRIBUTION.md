@@ -1,6 +1,6 @@
 # Mizan 3.1.0 dağıtım işlemleri
 
-Android application ID ve iOS ana bundle ID `com.faraday.followfinance`, iOS paylaşım uzantısı `com.faraday.followfinance.share`. Web ve native sürüm `3.1.0`, planlanan Android ve iOS build numarası `34`. Xcode Cloud kendi artan build sayacını kullanırsa ilk dağıtım sayacı mevcut TestFlight build'lerinden büyük olmalı.
+Android application ID ve iOS ana bundle ID `com.faraday.followfinance`, iOS paylaşım uzantısı `com.faraday.followfinance.share`. Web ve native sürüm `3.1.0`, Android ve iOS build numarası `35`. Xcode Cloud kendi artan build sayacını kullanırsa ilk dağıtım sayacı mevcut TestFlight build'lerinden büyük olmalı.
 
 ## Android imzalı APK ve AAB
 
@@ -26,13 +26,13 @@ Betik web'i derler, Capacitor Android'i eşitler ve imzalı APK/AAB üretir. APK
 
 Mevcut `Mizan iOS beta` iş akışını `feature/tokyo-4.0` dalında manuel çalıştır. `upload_to_testflight=true` girdisi ve `MIZAN_TESTFLIGHT_UPLOAD=true` depo değişkeni varsa simülatör doğrulamasından sonra Xcode arşivler ve App Store Connect'e yükler. `MIZAN_APPLE_TEAM_ID` depo değişkeni ile `MIZAN_FIREBASE_WEB_ENV`, `MIZAN_FIREBASE_IOS_PLIST`, `MIZAN_ASC_KEY`, `MIZAN_ASC_KEY_ID`, `MIZAN_ASC_ISSUER_ID` secret'ları gerekir. Cloud imzalama kapsamı yetersizse `MIZAN_IOS_DISTRIBUTION_P12`, `MIZAN_IOS_DISTRIBUTION_PASSWORD`, `MIZAN_IOS_APP_PROFILE`, `MIZAN_IOS_SHARE_PROFILE` secret'ları ile imzalı export kullanılır. Sertifika ve profilleri güncel App ID yetenekleriyle eşleştir.
 
-GitHub manuel çalıştırma için iş akışını varsayılan dalda ister. Zaten doğrulanmış sürüm commit'ine `mizan-ios-v3.1.0` etiketi ekleyip etiketi göndermek de çalışmayı başlatır. Etiket sürümü `frontend/package.json` ile eşleşmeli ve yükleme için depo değişkeni etkin olmalı. Aynı build'i ikinci kez yüklememek için bir çalıştırma yolunu seç.
+GitHub manuel çalıştırma için iş akışını varsayılan dalda ister. Ana dağıtım profili yenilendikten sonra sürüm dalının güncel commit'ine `mizan-ios-v3.1.0-retry-4` etiketi ekleyip göndererek çalışmayı başlat. Etiket sürümü `frontend/package.json` ile eşleşmeli ve yükleme için depo değişkeni etkin olmalı. Aynı build'i ikinci kez yüklememek için bir çalıştırma yolunu seç.
 
 Harici grup ve build bilgilerini API ile yönetmek için App Manager veya Admin etkisine sahip App Store Connect API anahtarı kullan. Yükleme için mevcut Developer anahtarı kullanılabilir. Apple'ın build işleme, şifreleme ve beta inceleme kontrolleri tamamlanır. Otomasyonda doğru build ve grup UUID'sini sabitle.
 
 ```bash
 fastlane pilot distribute --app_identifier com.faraday.followfinance \
-  --app_version 3.1.0 --build_number 34 --distribute_external \
+  --app_version 3.1.0 --build_number 35 --distribute_external \
   --groups "$MIZAN_EXTERNAL_GROUP_ID" --api_key_path "$MIZAN_ASC_API_KEY_JSON" \
   --changelog "$(cat store_release/google-play/tr-TR/changelogs/default.txt)"
 ```

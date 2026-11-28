@@ -1,6 +1,6 @@
 # Mizan mağaza giriş paketi
 
-Sürüm 3.1.0. Yerel native build numarası 34. Birincil dil Türkçe, kategori Finans.
+Sürüm 3.1.0. Yerel native build numarası 35. Birincil dil Türkçe, kategori Finans.
 
 - Google Play alanları için [başlık](google-play/tr-TR/title.txt), [kısa açıklama](google-play/tr-TR/short_description.txt), [tam açıklama](google-play/tr-TR/full_description.txt) ve [sürüm notu](google-play/tr-TR/changelogs/default.txt).
 - [App Store Connect açıklama ve ASO alanları](APP_STORE_TR.md).
