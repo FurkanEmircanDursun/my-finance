@@ -69,20 +69,24 @@ for (const id of [main.uuid, extensionId]) {
   root.attributes.TargetAttributes[id] ??= {}
   root.attributes.TargetAttributes[id].SystemCapabilities = {
     'com.apple.ApplicationGroups.iOS': { enabled: 1 },
-    ...(id === main.uuid ? { 'com.apple.SignInWithApple': { enabled: 1 } } : {}),
+    ...(id === main.uuid ? { 'com.apple.SignInWithApple': { enabled: 1 }, 'com.apple.AppAttest': { enabled: 1 } } : {}),
   }
 }
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+const android = readFileSync(new URL('../android/app/build.gradle', import.meta.url), 'utf8')
+const buildNumber = Number(android.match(/^\s*versionCode (\d+)\s*$/m)?.[1])
+if (!Number.isSafeInteger(buildNumber) || buildNumber < 1) throw new Error('Set a positive Android versionCode in app/build.gradle')
+if (android.match(/^\s*versionName "([^"]+)"\s*$/m)?.[1] !== version) throw new Error('Android versionName must match package.json')
 function settings(target) {
   return objects.XCConfigurationList[target.buildConfigurationList].buildConfigurations.map(({ value }) => objects.XCBuildConfiguration[value].buildSettings)
 }
 for (const build of settings(main.firstTarget)) Object.assign(build, {
-  CODE_SIGN_ENTITLEMENTS: 'App/App.entitlements', CURRENT_PROJECT_VERSION: 29, MARKETING_VERSION: version,
+  CODE_SIGN_ENTITLEMENTS: 'App/App.entitlements', CURRENT_PROJECT_VERSION: buildNumber, MARKETING_VERSION: version,
   OTHER_LDFLAGS: ['"$(inherited)"', '"-ObjC"'], SWIFT_VERSION: '5.0',
 })
 for (const build of settings(extension)) Object.assign(build, {
   APPLICATION_EXTENSION_API_ONLY: 'YES', CODE_SIGN_STYLE: 'Automatic', CODE_SIGN_ENTITLEMENTS: 'ShareExtension/ShareExtension.entitlements',
-  CURRENT_PROJECT_VERSION: 29, MARKETING_VERSION: version, GENERATE_INFOPLIST_FILE: 'NO',
+  CURRENT_PROJECT_VERSION: buildNumber, MARKETING_VERSION: version, GENERATE_INFOPLIST_FILE: 'NO',
   INFOPLIST_FILE: 'ShareExtension/Info.plist', IPHONEOS_DEPLOYMENT_TARGET: '15.0',
   PRODUCT_BUNDLE_IDENTIFIER: 'com.faraday.followfinance.share', SWIFT_VERSION: '5.0', TARGETED_DEVICE_FAMILY: '"1,2"',
 })

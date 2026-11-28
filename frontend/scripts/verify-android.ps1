@@ -5,7 +5,8 @@ param(
     [string]$ExpectedVersion,
     [string]$ExpectedCertificateSha256,
     [string]$ExpectedApplicationId = 'com.faraday.followfinance',
-    [string[]]$RequiredPlugins = @('@capacitor-firebase/authentication', '@capacitor-firebase/analytics', '@capacitor/local-notifications', '@capacitor/push-notifications')
+    [string[]]$RequiredPlugins = @('@capacitor-firebase/authentication', '@capacitor-firebase/analytics', '@capacitor-firebase/app-check', '@capacitor-firebase/crashlytics', '@capacitor/local-notifications', '@capacitor/push-notifications'),
+    [int]$ExpectedVersionCode
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,8 +35,24 @@ $taskPackage = [regex]::Match($taskBadging, "package: name='([^']+)' versionCode
 if (-not $taskPackage.Success) { throw 'APK paket kimliği okunamadı.' }
 if ($taskPackage.Groups[1].Value -ne $ExpectedApplicationId) { throw 'APK paket kimliği beklenen uygulama ile eşleşmiyor.' }
 if ($ExpectedVersion -and $taskPackage.Groups[3].Value -ne $ExpectedVersion) { throw 'APK sürümü beklenen sürüm ile eşleşmiyor.' }
+if ($ExpectedVersionCode -and [int]$taskPackage.Groups[2].Value -ne $ExpectedVersionCode) { throw 'APK build kodu beklenen sürüm ile eşleşmiyor.' }
 $taskPermissions = @([regex]::Matches($taskBadging, "uses-permission: name='([^']+)'") | ForEach-Object { $_.Groups[1].Value })
-foreach ($taskForbiddenPermission in @('android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.USE_EXACT_ALARM', 'com.google.android.gms.permission.AD_ID')) {
+$taskForbiddenPermissions = @(
+    'android.permission.SCHEDULE_EXACT_ALARM'
+    'android.permission.USE_EXACT_ALARM'
+    'com.google.android.gms.permission.AD_ID'
+    'android.permission.ACCESS_ADSERVICES_AD_ID'
+    'android.permission.ACCESS_ADSERVICES_ATTRIBUTION'
+    'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE'
+    'android.permission.READ_EXTERNAL_STORAGE'
+    'android.permission.WRITE_EXTERNAL_STORAGE'
+    'android.permission.MANAGE_EXTERNAL_STORAGE'
+    'android.permission.READ_MEDIA_IMAGES'
+    'android.permission.READ_MEDIA_VIDEO'
+    'android.permission.CAMERA'
+    'android.permission.RECORD_AUDIO'
+)
+foreach ($taskForbiddenPermission in $taskForbiddenPermissions) {
     if ($taskForbiddenPermission -in $taskPermissions) { throw "APK gereksiz özel izin içeriyor: $taskForbiddenPermission" }
 }
 

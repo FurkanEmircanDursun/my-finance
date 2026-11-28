@@ -1,5 +1,11 @@
 # Mizan App Store içerik hakları beyanı taslağı
 
+## Mizan 3.1.0 inceleme kaydı
+
+Kart ve ekstre arayüzü genel simgeler ve metin etiketleri kullanır. Banka adları yalnızca kartı, kullanıcı kaydını ve desteklenen belge biçimini tanımlar. Önceki sürümdeki banka logo envanteri aşağıda geçmiş kayıt olarak durur. Kur ve metal fiyatı sağlayıcılarının veri koşulları, atıf metinleri, önbellek ve dışa aktarım kapsamı üçüncü taraf incelemesinin parçasıdır. App Store Connect içerik hakları beyanı için geçerli kayıt sahibinin elindeki izin ve kullanım dayanakları esas alınır. [Veri kaynakları](ASSET_DATA_SOURCES.md), [Apple fikri mülkiyet kuralları](https://developer.apple.com/app-store/review/guidelines/#intellectual-property)
+
+## 2.9.3 geçmiş kaydı
+
 **Uygulama** Mizan: Bütçe ve Ekstre 2.9.3 (29), `com.faraday.followfinance`  
 **Dağıtım bölgesi** Türkiye  
 **Durum** İçerik envanteri hazır. Hak dayanağı denetimi ve App Store Connect gönderimi bekliyor.

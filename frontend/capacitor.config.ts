@@ -8,9 +8,9 @@ const config: CapacitorConfig = {
   appId: 'com.faraday.followfinance',
   appName: 'Mizan',
   webDir: 'dist',
+  loggingBehavior: 'debug',
   android: {
-    // The app never phones home except to Firebase (opt-in cloud sync) and its
-    // own bundled assets, so cleartext traffic has no reason to be allowed.
+    // Firebase, OAuth and market-data providers use HTTPS.
     allowMixedContent: false,
   },
   ios: {
@@ -22,7 +22,7 @@ const config: CapacitorConfig = {
       ...(iosHasFirebase
         ? ['@capacitor-firebase/authentication', '@capacitor-firebase/crashlytics', '@capacitor-firebase/app-check']
         : []),
-      '@capacitor/app', '@capacitor/local-notifications', '@capacitor/push-notifications',
+      '@capacitor/app', '@capacitor/local-notifications',
       '@capacitor/splash-screen', '@capacitor/status-bar',
     ],
   },

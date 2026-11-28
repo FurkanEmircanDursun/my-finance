@@ -1,0 +1,15 @@
+Mizan, harcamalarını, kart ekstrelerini ve aylık bütçeni tek yerde takip etmene yardımcı olur.
+
+PDF ekstrelerini incele
+Desteklenen kart ekstrelerinde işlem satırlarını ve dönem bilgilerini çıkar. Kaydetmeden önce kartı, dönemi ve tutarları kontrol et. Telefonunun paylaşım menüsünden de PDF gönderebilirsin.
+
+Ay ay bütçeni planla
+Gelir ve giderlerini ekle. Harcamalarını kategoriye, karta ve güne göre karşılaştır. Bütçe hedeflerini, yaklaşan ödemeleri ve taksitlerini ay bazında gör.
+
+Varlıklarını kaydet
+Altın, gümüş ve döviz miktarlarını gir. Güncel veya son alınan referans fiyatlarla yaklaşık toplam değeri incele.
+
+Kendi verilerini yönet
+Örnek bütçeyi hesabına kayıt eklemeden incele. Kendi hesabında senkronize kayıtlarına ulaş ve verilerini dışa aktar. Gizlilik tercihleri ve hesap silme seçenekleri Ayarlar'da.
+
+Mizan banka hesabına bağlanmaz, ödeme veya alım satım emri göndermez. Gösterilen sonuçlar bilgilendirme amaçlıdır. Yatırım, hukuki veya mali tavsiye oluşturmaz.

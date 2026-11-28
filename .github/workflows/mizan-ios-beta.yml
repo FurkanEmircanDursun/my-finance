@@ -2,8 +2,13 @@ name: Mizan iOS beta
 
 on:
   push:
-    branches: [codex/mizan-beta-2.9.3]
+    tags: ['mizan-ios-v*']
   workflow_dispatch:
+    inputs:
+      upload_to_testflight:
+        description: Sign and upload to App Store Connect
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,6 +33,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - name: Verify the release tag matches the app version
+        if: github.ref_type == 'tag'
+        run: |
+          node -e 'const expected = "mizan-ios-v" + require("./package.json").version; if (process.env.GITHUB_REF_NAME !== expected) throw new Error(`Expected release tag ${expected}`)'
       - run: npm ci
       - run: npm run build
       - run: npm run ios:sync && npm run ios:validate
@@ -39,7 +48,10 @@ jobs:
             -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 
   testflight:
-    if: github.ref == 'refs/heads/codex/mizan-beta-2.9.3' && vars.MIZAN_TESTFLIGHT_UPLOAD == 'true'
+    if: >-
+      vars.MIZAN_TESTFLIGHT_UPLOAD == 'true' &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mizan-ios-v')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/tokyo-4.0' && inputs.upload_to_testflight))
     needs: simulator
     runs-on: macos-26
     timeout-minutes: 40
@@ -64,4 +76,8 @@ jobs:
           MIZAN_ASC_KEY_ID: ${{ secrets.MIZAN_ASC_KEY_ID }}
           MIZAN_ASC_ISSUER_ID: ${{ secrets.MIZAN_ASC_ISSUER_ID }}
           MIZAN_APPLE_TEAM_ID: ${{ vars.MIZAN_APPLE_TEAM_ID }}
+          MIZAN_IOS_DISTRIBUTION_P12: ${{ secrets.MIZAN_IOS_DISTRIBUTION_P12 }}
+          MIZAN_IOS_DISTRIBUTION_PASSWORD: ${{ secrets.MIZAN_IOS_DISTRIBUTION_PASSWORD }}
+          MIZAN_IOS_APP_PROFILE: ${{ secrets.MIZAN_IOS_APP_PROFILE }}
+          MIZAN_IOS_SHARE_PROFILE: ${{ secrets.MIZAN_IOS_SHARE_PROFILE }}
         run: bash scripts/upload-ios-beta.sh

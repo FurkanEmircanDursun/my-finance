@@ -3,6 +3,7 @@ param(
     [string]$Configuration = 'Release',
     [string]$JavaHome,
     [string]$ExpectedCertificateSha256 = 'cd8aa14a4ef80b19f8568640adf41ccc0e7bdf43473381b363f41f942e6e8015',
+    [switch]$IncludeBundle,
     [switch]$SkipWebBuild
 )
 
@@ -10,6 +11,7 @@ $ErrorActionPreference = 'Stop'
 $taskFrontend = Split-Path -Parent $PSScriptRoot
 $taskWorkspace = Split-Path -Parent $taskFrontend
 $taskAndroid = Join-Path $taskFrontend 'android'
+if ($IncludeBundle -and $Configuration -ne 'Release') { throw 'AAB için Release yapılandırması kullanın.' }
 
 if (-not $JavaHome) {
     $taskCandidates = @($env:JAVA_HOME, 'C:\Program Files\Java\jdk-21', 'C:\Program Files\Android\Android Studio\jbr')
@@ -57,24 +59,48 @@ try {
     } finally { Pop-Location }
 
     Push-Location $taskAndroid
-    try { Invoke-Checked { & .\gradlew.bat ":app:assemble$Configuration" --no-daemon --console=plain } }
+    try {
+        $taskGradleTasks = @(":app:assemble$Configuration")
+        if ($IncludeBundle) { $taskGradleTasks += ':app:bundleRelease' }
+        Invoke-Checked { & .\gradlew.bat @taskGradleTasks --no-daemon --console=plain }
+    }
     finally { Pop-Location }
 
     $taskVariant = $Configuration.ToLowerInvariant()
     $taskApk = Join-Path $taskAndroid "app\build\outputs\apk\$taskVariant\app-$taskVariant.apk"
     if (-not (Test-Path -LiteralPath $taskApk)) { throw 'APK çıktısı bulunamadı.' }
     $taskVersion = (Get-Content -LiteralPath (Join-Path $taskFrontend 'package.json') -Raw | ConvertFrom-Json).version
-    $taskAndroidVersion = [regex]::Match((Get-Content -LiteralPath (Join-Path $taskAndroid 'app\build.gradle') -Raw), 'versionName\s+"([^"]+)"').Groups[1].Value
+    $taskGradleConfig = Get-Content -LiteralPath (Join-Path $taskAndroid 'app\build.gradle') -Raw
+    $taskAndroidVersion = [regex]::Match($taskGradleConfig, 'versionName\s+"([^"]+)"').Groups[1].Value
+    $taskBuildCode = [regex]::Match($taskGradleConfig, 'versionCode\s+(\d+)').Groups[1].Value
     if ($taskAndroidVersion -ne $taskVersion) { throw "Android ($taskAndroidVersion) ve web ($taskVersion) sürümleri farklı." }
+    if (-not $taskBuildCode) { throw 'Android versionCode okunamadı.' }
     $taskArtifacts = Join-Path $taskWorkspace 'artifacts'
     New-Item -ItemType Directory -Path $taskArtifacts -Force | Out-Null
     $taskOutput = Join-Path $taskArtifacts "my-finance-$taskVersion-android-$taskVariant.apk"
     Copy-Item -LiteralPath $taskApk -Destination $taskOutput -Force
 
-    $taskVerification = @{ Apk = $taskOutput; Dist = (Join-Path $taskFrontend 'dist'); ExpectedVersion = $taskVersion }
+    $taskVerification = @{ Apk = $taskOutput; Dist = (Join-Path $taskFrontend 'dist'); ExpectedVersion = $taskVersion; ExpectedVersionCode = [int]$taskBuildCode }
     if ($Configuration -eq 'Release') { $taskVerification.ExpectedCertificateSha256 = $ExpectedCertificateSha256 }
     & (Join-Path $PSScriptRoot 'verify-android.ps1') @taskVerification
     Write-Output "APK: $taskOutput"
+
+    if ($IncludeBundle) {
+        $taskBundle = Join-Path $taskAndroid 'app\build\outputs\bundle\release\app-release.aab'
+        if (-not (Test-Path -LiteralPath $taskBundle)) { throw 'AAB çıktısı bulunamadı.' }
+        $taskBundleVerification = & (Join-Path $JavaHome 'bin\jarsigner.exe') '-J-Duser.language=en' '-J-Duser.country=US' -verify $taskBundle 2>&1 | Out-String
+        if ($LASTEXITCODE -ne 0 -or $taskBundleVerification -notmatch '(?m)^jar verified\.') { throw 'AAB imzası doğrulanamadı.' }
+        $taskBundleCertificate = & (Join-Path $JavaHome 'bin\keytool.exe') '-J-Duser.language=en' '-J-Duser.country=US' -printcert -jarfile $taskBundle 2>&1 | Out-String
+        if ($LASTEXITCODE -ne 0) { throw 'AAB sertifikası okunamadı.' }
+        $taskBundleFingerprint = [regex]::Match($taskBundleCertificate, '(?m)^\s*SHA256:\s*([A-Fa-f0-9:]+)').Groups[1].Value -replace ':', ''
+        if (-not $taskBundleFingerprint -or $taskBundleFingerprint -ne ($ExpectedCertificateSha256 -replace ':', '')) { throw 'AAB imzası beklenen anahtarla eşleşmiyor.' }
+
+        $taskBundleOutput = Join-Path $taskArtifacts "my-finance-$taskVersion-android-release.aab"
+        Copy-Item -LiteralPath $taskBundle -Destination $taskBundleOutput -Force
+        $taskBundleHash = (Get-FileHash -LiteralPath $taskBundleOutput -Algorithm SHA256).Hash.ToLowerInvariant()
+        "$taskBundleHash  $(Split-Path -Leaf $taskBundleOutput)" | Set-Content -LiteralPath "$taskBundleOutput.sha256" -Encoding utf8
+        Write-Output "AAB: $taskBundleOutput"
+    }
 } finally {
     $env:JAVA_HOME = $taskOldJava
     $env:ANDROID_HOME = $taskOldSdk

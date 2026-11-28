@@ -9,6 +9,11 @@ const path = (relative) => fileURLToPath(new URL(relative, base))
 const project = xcode.project(path('App.xcodeproj/project.pbxproj')); project.parseSync()
 const objects = project.hash.project.objects
 const unquote = (value) => String(value ?? '').replace(/^"|"$/g, '')
+const { version } = JSON.parse(readFileSync(path('../../package.json'), 'utf8'))
+const android = readFileSync(path('../../android/app/build.gradle'), 'utf8')
+const androidBuild = android.match(/^\s*versionCode (\d+)\s*$/m)?.[1]
+assert.match(androidBuild ?? '', /^[1-9]\d*$/)
+assert.equal(android.match(/^\s*versionName "([^"]+)"\s*$/m)?.[1], version)
 const targets = Object.entries(objects.PBXNativeTarget).filter(([, value]) => value?.isa === 'PBXNativeTarget')
 const app = targets.find(([, value]) => unquote(value.name) === 'App')
 const share = targets.find(([, value]) => unquote(value.name) === 'MizanShare')
@@ -25,16 +30,26 @@ for (const [targetId, target, infoFile, entitlementsFile] of [
 ]) {
   const info = plist.readFileSync(path(infoFile)), entitlements = plist.readFileSync(path(entitlementsFile))
   assert.equal(info.MizanAppGroup, group)
+  assert.equal(info.CFBundleShortVersionString, '$(MARKETING_VERSION)')
+  assert.equal(info.CFBundleVersion, '$(CURRENT_PROJECT_VERSION)')
   assert.deepEqual(entitlements['com.apple.security.application-groups'], [group])
   if (targetId === appId) {
     assert.deepEqual(entitlements['com.apple.developer.applesignin'], ['Default'])
+    assert.equal(entitlements['com.apple.developer.devicecheck.appattest-environment'], 'production')
     assert.equal(info.ITSAppUsesNonExemptEncryption, false)
     assert.ok(existsSync(path('App/Native/PrivacyInfo.xcprivacy')), 'App Store privacy manifest must exist in synchronized Native folder')
+    const manifest = plist.readFileSync(path('App/Native/PrivacyInfo.xcprivacy'))
+    assert.equal(manifest.NSPrivacyTracking, false)
+    assert.deepEqual(manifest.NSPrivacyTrackingDomains, [])
+    assert.ok(manifest.NSPrivacyCollectedDataTypes.every(({ NSPrivacyCollectedDataTypeTracking }) => NSPrivacyCollectedDataTypeTracking === false))
   }
   const configurations = objects.XCConfigurationList[target.buildConfigurationList].buildConfigurations
   for (const { value } of configurations) {
     const settings = objects.XCBuildConfiguration[value].buildSettings
     assert.equal(unquote(settings.CODE_SIGN_ENTITLEMENTS), entitlementsFile)
+    assert.equal(unquote(settings.MARKETING_VERSION), version)
+    assert.equal(unquote(settings.CURRENT_PROJECT_VERSION), androidBuild)
+    assert.equal(unquote(settings.PRODUCT_BUNDLE_IDENTIFIER), targetId === appId ? 'com.faraday.followfinance' : 'com.faraday.followfinance.share')
     if (targetId === shareId) assert.equal(settings.APPLICATION_EXTENSION_API_ONLY, 'YES')
   }
   const groups = target.fileSystemSynchronizedGroups.map(({ value }) => objects.PBXFileSystemSynchronizedRootGroup[value])
