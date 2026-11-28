@@ -32,11 +32,11 @@ For upgrades, sign back in with the same account and compare your synced records
 my.firebase.servers@gmail.com
 ```
 
-**Beta App Review Contact** alanlarında mevcut hesap sahibinin doğrulanmış adı, telefonu ve e-postası. İnceleme hesabı etkin olmalı. Google Play ve Apple inceleme kullanıcı adını ve parolasını yalnızca ilgili konsoldaki özel inceleme alanına aktar.
+**Beta App Review Contact** alanlarında mevcut hesap sahibinin doğrulanmış adı, telefonu ve e-postası kullanılır. Etkin Apple inceleme hesabının giriş bilgilerini yalnızca App Store Connect’in özel inceleme alanına gir.
 
 **Export Compliance** Türkiye hedefi için uygulama standart HTTPS, Web Crypto SHA-256 ve PDF okuyucunun standart PDF şifreleme algoritmalarını kullanır. Ana uygulama `ITSAppUsesNonExemptEncryption=false` bildirir. Uygulamanın kendi algoritması ve şifreleme ürünü yoktur. App Store Connect sorarsa standart PDF desteğini şifreleme anketinde belirt. Fransa dağıtımını seçmeden önce Apple'ın Fransa beyanı gerekliliğini değerlendir. [Apple şifreleme belgeleri](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption)
 
-## App Review ve Google Play App access notu
+## Apple App Review notu
 
 [Sentetik Kasım 2026 ekstresi](mizan-ornek-ekstre.pdf) yalnızca bu inceleme paketi içindir. Dosyayı App Review ekine yükle ve test cihazında Dosyalar'a kaydet. Önizleme 2 işlem, 300 TL dönem borcu ve 0 TL ayrıştırma farkı göstermelidir. Şablon tanıma için düz yazıyla banka adını kullanır. Logo veya gerçek kişi/kart bilgisi içermez.
 
@@ -52,6 +52,22 @@ The production workspace uses Firebase Authentication. The credentials in this c
 ```
 
 App Store içerik hakkı sorusunda üçüncü taraf lisans ve kur verisi kanıtı olarak [içerik envanteri](../docs/MIZAN_CONTENT_RIGHTS.md) ve [veri kaynaklarını](../docs/ASSET_DATA_SOURCES.md) kullan. Lisans veya hak sahipliği iddiası için konsol beyanını gerçek dağıtım haklarıyla eşleştir.
+
+## Google Play App access
+
+Play Console’da kısıtlı işlevler için talimat ekle. Giriş alanlarını etkin, tekrar kullanılabilir, konumdan bağımsız ve tek kullanımlık doğrulama kodu gerektirmeyen ayrı inceleme hesabının e-posta ve parolasıyla doldur. Girişin çalıştığını doğruladıktan sonra bilgileri yalnızca konsolun inceleme alanına gir. Örnek bütçe giriş gerektirmez. Hesaplı işlevler için inceleme hesabı gerekir. [Google Play inceleme erişimi gereksinimleri](https://support.google.com/googleplay/android-developer/answer/15748846)
+
+**Instruction name**
+
+```text
+Mizan workspace and sample budget
+```
+
+**Any other instructions**
+
+```text
+Tap Atla. For the sample, tap Giriş yapmadan örnek bütçeyi incele. Return via Giriş yap ve başla. Choose E-posta ile devam et, enter the supplied credentials and tap Devam et. If prompted, read the notices, tick both boxes and tap Onayı kaydet ve devam et. If setup appears, tap Gelirimi sonra ekleyeceğim or Devam et, then Mizan’ı aç. A fresh install needs no PIN. Try İşlem ekle. In Ayarlar > Hesabı yönet > Veri ve hesap, open Hesabımı sil and tap Vazgeç to cancel. No code or payment required.
+```
 
 ## Ekran görüntüsü planı
 
@@ -85,7 +101,7 @@ Play Console, anket tamamlandığında IARC Hizmet Şartları’nın kabul edild
 - Uygulamanın sunduğu içerik şiddet, çıplaklık, cinsel içerik, küfür, uyuşturucu veya kumar içermez.
 - Kullanıcı açıklaması, bütçe ve ekstre satırları özel hesap verisidir. Herkese açık gönderi, yorum, mesaj, sohbet, profil keşfi veya konum paylaşımı yoktur.
 - Ödeme, gerçek para transferi, alım satım, kripto hizmeti ve bahis yoktur. Kur ve varlık bilgileri referans niteliğindedir.
-- Kamera, mikrofon ve konum erişimi kullanılmaz. Web bağlantıları destek ve yasal belgeleri açar.
+- Kamera, mikrofon ve cihaz konumu izni kullanılmaz. Web bağlantıları destek ve yasal belgeleri açar. Varlıklar ekranında Truncgil Finans, Frankfurter, ExchangeRate-API ve Darphane standardına dört sabit kaynak bağlantısı bulunur.
 - Google Play derecelendirme sonucunu anket verilerine göre üretir. Nihai yaş derecesini konsoldan doğrula.
 
 [Google Play içerik derecelendirmesi](https://support.google.com/googleplay/android-developer/answer/188189) · [IARC Hizmet Şartları](https://web.iarcservices.com/terms)

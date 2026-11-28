@@ -28,6 +28,8 @@ Mevcut `Mizan iOS beta` iş akışını `feature/tokyo-4.0` dalında manuel çal
 
 GitHub manuel çalıştırma için iş akışını varsayılan dalda ister. Ana dağıtım profili yenilendikten sonra sürüm dalının güncel commit'ine `mizan-ios-v3.1.0-retry-4` etiketi ekleyip göndererek çalışmayı başlat. Etiket sürümü `frontend/package.json` ile eşleşmeli ve yükleme için depo değişkeni etkin olmalı. Aynı build'i ikinci kez yüklememek için bir çalıştırma yolunu seç.
 
+`mizan-ios-qa-v<SÜRÜM>-build-<NUMARA>` etiketleri üretim Firebase yapılandırmasıyla simülatör derlemesi, paylaşım testi ve imzasız iOS cihaz arşivi doğrulaması başlatır. Geçici arşivde ana uygulama ve paylaşım uzantısının iOS ikilileri ve sürümleri denetlenir. TestFlight işi yalnızca yayın etiketi veya açıkça seçilen manuel yükleme girdisiyle çalışır. [3.1.0 (35) macOS doğrulaması](https://github.com/FurkanEmircanDursun/my-finance/actions/runs/46170510163)
+
 Harici grup ve build bilgilerini API ile yönetmek için App Manager veya Admin etkisine sahip App Store Connect API anahtarı kullan. Yükleme için mevcut Developer anahtarı kullanılabilir. Apple'ın build işleme, şifreleme ve beta inceleme kontrolleri tamamlanır. Otomasyonda doğru build ve grup UUID'sini sabitle.
 
 ```bash
@@ -42,6 +44,8 @@ Grup kimliğini harici grubun URL'sinden al. Xcode Cloud farklı bir build numar
 ## Firebase App Distribution
 
 `my-finance-webapp-fd` Firebase projesinde iki kayıtlı uygulama doğrulandı. `Mizan Release QA` grubu için alias `mizan-release-qa`. Grup alias'ı verildiğinde CLI o gruba dağıtır ve mevcut üyelere bildirim gönderir. `--upload-only` sürümü test kullanıcısı atamadan yükler. Kullanılabilir CI kimliği için ADC ile `roles/firebaseappdistro.admin` yetkili hizmet hesabı kullan.
+
+Mizan iOS için App Distribution etkin. İletişim adresi Mizan’ın yayındaki destek adresi. [iOS dağıtım paneli](https://console.firebase.google.com/project/my-finance-webapp-fd/appdistribution/app/ios:com.faraday.followfinance/releases)
 
 ```bash
 firebase appdistribution:groups:list --project my-finance-webapp-fd

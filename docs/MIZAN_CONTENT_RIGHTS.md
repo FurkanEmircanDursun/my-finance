@@ -2,7 +2,7 @@
 
 ## Mizan 3.1.0 inceleme kaydı
 
-Kart ve ekstre arayüzü genel simgeler ve metin etiketleri kullanır. Banka adları yalnızca kartı, kullanıcı kaydını ve desteklenen belge biçimini tanımlar. Önceki sürümdeki banka logo envanteri aşağıda geçmiş kayıt olarak durur. Kur ve metal fiyatı sağlayıcılarının veri koşulları, atıf metinleri, önbellek ve dışa aktarım kapsamı üçüncü taraf incelemesinin parçasıdır. App Store Connect içerik hakları beyanı için geçerli kayıt sahibinin elindeki izin ve kullanım dayanakları esas alınır. [Veri kaynakları](ASSET_DATA_SOURCES.md), [Apple fikri mülkiyet kuralları](https://developer.apple.com/app-store/review/guidelines/#intellectual-property)
+Kart ve ekstre arayüzü genel simgeler ve metin etiketleri kullanır. Banka adları yalnızca kartı, kullanıcı kaydını ve desteklenen belge biçimini tanımlar. Önceki sürümdeki banka logo envanteri aşağıda geçmiş kayıt olarak durur. Kur ve metal fiyatı sağlayıcılarının veri koşulları, atıf metinleri, önbellek ve dışa aktarım kapsamı üçüncü taraf incelemesinin parçasıdır. App Store Connect içerik hakları beyanı için geçerli kayıt sahibinin elindeki izin ve kullanım dayanakları esas alınır. [Güncel mağaza inceleme notu](../store_release/REVIEW_AND_TESTFLIGHT.md) · [Veri kaynakları](ASSET_DATA_SOURCES.md) · [Apple fikri mülkiyet kuralları](https://developer.apple.com/app-store/review/guidelines/#intellectual-property)
 
 ## 2.9.3 geçmiş kaydı
 
@@ -10,7 +10,7 @@ Kart ve ekstre arayüzü genel simgeler ve metin etiketleri kullanır. Banka adl
 **Dağıtım bölgesi** Türkiye  
 **Durum** İçerik envanteri hazır. Hak dayanağı denetimi ve App Store Connect gönderimi bekliyor.
 
-## Apple inceleme notu taslağı
+## Apple inceleme notu taslağı · 2.9.3 geçmiş kaydı
 
 > Mizan is an independently developed personal budgeting and bank statement tracking app. Bank names and logos identify the banks associated with user-entered cards or imported statements. Mizan does not act on behalf of those banks or imply affiliation. The Assets screen uses third-party reference rates to estimate the value of user-entered assets and identifies its data sources. Mizan does not execute trades, process payments, or connect to bank accounts. Supporting rights or applicable usage terms will be supplied where required.
 
@@ -18,7 +18,7 @@ Bu metin uygulamanın kullanımını açıklar. App Store Connect’teki **Conte
 
 ## Kaynaklar ve doğrulama
 
-- **Banka işaretleri.** Uygulama `frontend/src/assets/banks/` altındaki SVG dosyalarını kart ve ekstre ekranlarında banka tanımlamak için kullanır. Kaynaklar sabitlenmiş SVG arşivi ve Garanti BBVA’nın kendi sitesidir. Açıkça belgelenmiş kullanım dayanağını banka bazında dosyalamak gerekir. [Proje logo kaynak kaydı](RELEASE_2_9.md)
+- **Banka işaretleri · 2.9.3.** Bu sürüm, `frontend/src/assets/banks/` altındaki SVG dosyalarını kart ve ekstre ekranlarında banka tanımlamak için kullanıyordu. Kaynaklar sabitlenmiş SVG arşivi ve Garanti BBVA’nın kendi sitesiydi. [Proje logo kaynak kaydı](RELEASE_2_9.md)
 - **Truncgil Finans.** Sağlayıcı anahtarsız geliştirici planı ve mobil finans kullanım örnekleri yayımlıyor. Mizan’ın ilgili veri alanlarını uygulama içinde göstermesine ilişkin varsa ek koşullar ve izin kapsamı dosyalanmalı. [Truncgil Finans geliştirici planı](https://www.truncgil.com/urun-hizmet/truncgil-finance)
 - **Frankfurter.** Servis ticari kullanımı açıklıyor. Karışık oranlar ile tekil kaynak verileri için farklı koşullar belirtiyor. İlgili döviz ve metal oranlarının hangi kaynak koşullarına tabi olduğu doğrulanmalı. [Frankfurter kullanım koşulları](https://frankfurter.dev/license/)
 - **ExchangeRate-API.** Açık uç nokta atıfla kişisel ve ticari kur dönüşümü ile önbelleğe izin veriyor ve yeniden dağıtımı yasaklıyor. Mizan Varlıklar ekranında sağlayıcının atıf bağlantısı bulunuyor. Dışa aktarma ve tarihsel değerleme akışlarının koşullarla uyumu hak dosyasında netleştirilmeli. [ExchangeRate-API açık uç nokta koşulları](https://www.exchangerate-api.com/docs/free)
