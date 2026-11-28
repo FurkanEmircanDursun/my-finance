@@ -7,7 +7,7 @@ import { cardBankLabel, cardDisplayName, isCardDay, nextCardDate } from '../doma
 import { cardBanks } from '../domain/banks'
 import type { CardBank, CreditCard } from '../domain/types'
 import { useStore } from '../store/AppStore'
-import { Modal } from '../ui/Modal'
+import { FlowScreen } from '../ui/Modal'
 import { Button, Field, TextInput } from '../ui/primitives'
 import { Select } from '../ui/Select'
 import { CARD_COLOR_PRESETS, PhysicalCard } from '../ui/PhysicalCard'
@@ -253,7 +253,7 @@ export function CardsSheet({ open, onClose }: { open: boolean; onClose: () => vo
   const [message, setMessage] = useState('')
 
   return (
-    <Modal
+    <FlowScreen
       open={open}
       onClose={onClose}
       title={editing ? (editing === 'new' ? 'Kart ekle' : 'Kartı düzenle') : 'Kartlarım'}
@@ -420,6 +420,6 @@ export function CardsSheet({ open, onClose }: { open: boolean; onClose: () => vo
           </p>
         </div>
       )}
-    </Modal>
+    </FlowScreen>
   )
 }

@@ -21,7 +21,7 @@ import { fullDayLabel, monthLabel } from '../core/date'
 import { money, money2 } from '../core/money'
 import type { CreditCard } from '../domain/types'
 import { Button, Empty } from '../ui/primitives'
-import { Modal } from '../ui/Modal'
+import { FlowScreen } from '../ui/Modal'
 import { useFeedback } from '../ui/Feedback'
 import { PhysicalCard } from '../ui/PhysicalCard'
 import { MoneyValue } from '../ui/MoneyValue'
@@ -383,7 +383,7 @@ export function CardsView({ onOpenCard }: { onOpenCard: (cardId: string) => void
         Kart eklemek bankana bağlanmaz. Kartı silmek finansal geçmişini silmez.
       </p>
 
-      <Modal
+      <FlowScreen
         open={editing !== null}
         onClose={() => setEditing(null)}
         title={editing === 'new' ? 'Kart ekle' : 'Kartını düzenle'}
@@ -401,7 +401,7 @@ export function CardsView({ onOpenCard }: { onOpenCard: (cardId: string) => void
             onCancel={() => setEditing(null)}
           />
         )}
-      </Modal>
+      </FlowScreen>
     </div>
   )
 }

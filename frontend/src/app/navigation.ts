@@ -1,7 +1,7 @@
 import { LayoutDashboard, BarChart3, CreditCard, CalendarDays, CalendarClock } from 'lucide-react'
-import type { ComponentType } from 'react'
+import { useSyncExternalStore, type ComponentType } from 'react'
 
-export type ViewId = 'overview' | 'transactions' | 'analysis' | 'spending' | 'future' | 'assets' | 'cards' | 'card-detail' | 'statement' | 'settings'
+export type ViewId = 'overview' | 'transactions' | 'analysis' | 'spending' | 'future' | 'assets' | 'cards' | 'card-detail' | 'statement' | 'settings' | 'overview-detail'
 export interface AppRoute { view: ViewId; cardId?: string; statementId?: string }
 export interface NavItem {
   id: ViewId
@@ -17,7 +17,7 @@ export const NAV: NavItem[] = [
   { id: 'future', label: 'Plan & Bütçe', icon: CalendarClock },
   { id: 'analysis', label: 'Varlık & Analiz', icon: BarChart3 },
 ]
-const VIEWS = new Set<ViewId>([...NAV.map(item => item.id), 'spending', 'future', 'assets', 'card-detail', 'statement', 'settings'])
+const VIEWS = new Set<ViewId>([...NAV.map(item => item.id), 'spending', 'future', 'assets', 'card-detail', 'statement', 'settings', 'overview-detail'])
 const LEGACY: Record<string, ViewId> = {
   insights: 'overview', ledger: 'overview', import: 'overview',
   recurring: 'spending', commitments: 'future',
@@ -25,7 +25,7 @@ const LEGACY: Record<string, ViewId> = {
 export function isViewId(value: string): value is ViewId { return VIEWS.has(value as ViewId) }
 export function navigationSection(view: ViewId): ViewId {
   if (view === 'card-detail' || view === 'statement') return 'cards'
-  if (view === 'assets' || view === 'spending') return 'analysis'
+  if (view === 'assets' || view === 'spending' || view === 'overview-detail') return 'analysis'
   return view
 }
 export function parseRoute(hash: string): AppRoute {
@@ -48,16 +48,200 @@ export function routeHash(view: ViewId, id?: string): string {
   }
   return `#/${view}`
 }
-export function navigateTo(view: ViewId, id?: string): void {
-  const hash = routeHash(view, id)
-  if (window.location.hash === hash) return
-  window.history.pushState({ mizanPreviousHash: window.location.hash || '#/overview' }, '', hash)
-  window.dispatchEvent(new HashChangeEvent('hashchange'))
+
+export function isPrimaryView(view: ViewId): boolean {
+  return NAV.some(item => item.id === view)
 }
-export function goBack(fallback: ViewId = 'overview'): void {
-  if (window.history.state?.mizanPreviousHash) window.history.back()
-  else {
-    window.history.replaceState(null, '', routeHash(fallback))
-    window.dispatchEvent(new HashChangeEvent('hashchange'))
+
+export function routeFallback(view: ViewId): ViewId {
+  return isPrimaryView(view) || view === 'settings' ? 'overview' : navigationSection(view)
+}
+
+interface StoredEntry {
+  id: string
+  hash: string
+  screenKey: string
+  root: ViewId
+  index: number
+  hasPrevious: boolean
+  flowIds: string[]
+}
+
+export interface NavigationEntry extends StoredEntry {
+  route: AppRoute
+}
+
+const historyKey = 'mizanNavigation'
+const documentKey = Math.random().toString(36).slice(2)
+let sequence = 0
+let cached: NavigationEntry | undefined
+let backInProgress: string | undefined
+let skippedHistoryEntry: string | undefined
+const focusByScreen = new Map<string, HTMLElement>()
+const listeners = new Set<() => void>()
+const closedFlowIds = new Set<string>()
+
+function nextKey() {
+  sequence += 1
+  return `${documentKey}-${sequence}`
+}
+
+function makeEntry(hash: string, from?: NavigationEntry): NavigationEntry {
+  const route = parseRoute(hash)
+  const id = nextKey()
+  const primary = isPrimaryView(route.view)
+  return {
+    id,
+    hash,
+    screenKey: primary ? route.view : id,
+    root: primary ? route.view : from?.root ?? routeFallback(route.view),
+    index: from ? from.index + 1 : 0,
+    hasPrevious: Boolean(from),
+    flowIds: [],
+    route,
   }
+}
+
+function storedEntry(): StoredEntry | undefined {
+  const saved = window.history.state?.[historyKey] as StoredEntry | undefined
+  return typeof saved?.id === 'string' && saved.id.startsWith(`${documentKey}-`) && saved.hash === window.location.hash ? saved : undefined
+}
+
+export function getNavigationSnapshot(): NavigationEntry {
+  const saved = storedEntry()
+  const hash = window.location.hash
+  if (cached && saved?.id === skippedHistoryEntry && skippedHistoryEntry) return cached
+  if (cached?.hash === hash && (!saved || cached.id === saved.id)) return cached
+  cached = saved ? { ...saved, route: parseRoute(hash) } : makeEntry(hash)
+  return cached
+}
+
+function notifyListeners() {
+  for (const notify of listeners) notify()
+}
+
+function onTraversal() {
+  backInProgress = undefined
+  const saved = storedEntry()
+  const older = saved && cached && saved.index < cached.index
+  const topFlow = saved?.flowIds[saved.flowIds.length - 1]
+  if (older && topFlow && closedFlowIds.has(topFlow)) {
+    if (skippedHistoryEntry !== saved.id) {
+      skippedHistoryEntry = saved.id
+      window.history.back()
+    }
+    return
+  }
+  skippedHistoryEntry = undefined
+  notifyListeners()
+}
+
+export function subscribeNavigation(callback: () => void) {
+  if (!listeners.size) {
+    window.addEventListener('popstate', onTraversal)
+    window.addEventListener('hashchange', onTraversal)
+  }
+  listeners.add(callback)
+  return () => {
+    listeners.delete(callback)
+    if (listeners.size) return
+    window.removeEventListener('popstate', onTraversal)
+    window.removeEventListener('hashchange', onTraversal)
+  }
+}
+
+export function useNavigationEntry() {
+  return useSyncExternalStore(subscribeNavigation, getNavigationSnapshot)
+}
+
+function writeEntry(entry: NavigationEntry, push: boolean, notify = true) {
+  const { route: _route, ...saved } = entry
+  const state = { ...window.history.state, [historyKey]: saved }
+  if (push) window.history.pushState(state, '', entry.hash || window.location.pathname + window.location.search)
+  else window.history.replaceState(state, '', entry.hash || window.location.pathname + window.location.search)
+  cached = entry
+  if (notify) notifyListeners()
+}
+
+function seedCurrent(entry: NavigationEntry) {
+  if (!storedEntry()) writeEntry(entry, false, false)
+}
+
+export function navigateTo(view: ViewId, id?: string): void {
+  const current = getNavigationSnapshot()
+  const hash = routeHash(view, id)
+  const sameDestination = routeHash(current.route.view, current.route.cardId ?? current.route.statementId) === hash
+  if (sameDestination) {
+    if (current.flowIds.length) traverseBack(current, current.flowIds.length)
+    return
+  }
+  seedCurrent(current)
+  if (!current.flowIds.length) rememberFocus(current.screenKey)
+  const next = makeEntry(hash, current)
+  if (current.flowIds.length) {
+    for (const id of current.flowIds) closedFlowIds.add(id)
+    writeEntry({ ...next, index: current.index }, false)
+  } else {
+    writeEntry(next, true)
+  }
+}
+
+function rememberFocus(screenKey: string) {
+  if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+    focusByScreen.set(screenKey, document.activeElement)
+  }
+}
+
+export function restoredNavigationFocus(screenKey: string) {
+  const element = focusByScreen.get(screenKey)
+  return element?.isConnected ? element : null
+}
+
+export function forgetNavigationFocus(screenKey: string) {
+  focusByScreen.delete(screenKey)
+}
+
+export function clearNavigationFocus() {
+  focusByScreen.clear()
+}
+
+function traverseBack(entry: NavigationEntry, steps = 1) {
+  if (backInProgress === entry.id) return
+  backInProgress = entry.id
+  window.history.go(-steps)
+}
+
+export function goBack(fallback: ViewId = 'overview'): void {
+  const current = getNavigationSnapshot()
+  if (current.hasPrevious || window.history.state?.mizanPreviousHash) {
+    traverseBack(current)
+  } else {
+    writeEntry(makeEntry(routeHash(fallback)), false)
+  }
+}
+
+export function pushFlowHistoryEntry(liveIds: readonly string[]): string {
+  const current = getNavigationSnapshot()
+  seedCurrent(current)
+  if (!current.flowIds.length) rememberFocus(current.screenKey)
+  const id = nextKey()
+  const flowIds = current.flowIds.filter(key => liveIds.includes(key))
+  const reusePreviousEntry = current.flowIds.length > 0 && !liveIds.includes(current.flowIds[current.flowIds.length - 1])
+  writeEntry({
+    ...current,
+    id,
+    index: reusePreviousEntry ? current.index : current.index + 1,
+    hasPrevious: true,
+    flowIds: [...flowIds, id],
+  }, !reusePreviousEntry)
+  return id
+}
+
+export function markFlowHistoryClosed(id: string) {
+  closedFlowIds.add(id)
+}
+
+export function closeFlowHistoryEntry(id: string): void {
+  const current = getNavigationSnapshot()
+  if (current.flowIds[current.flowIds.length - 1] === id) traverseBack(current)
 }

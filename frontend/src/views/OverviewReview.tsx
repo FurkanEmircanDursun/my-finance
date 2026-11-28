@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState, type Ref } from 'react'
 import { ArrowRight, PieChart as PieIcon, Sparkles } from 'lucide-react'
 import { money2, percent } from '../core/money'
 import type { CategoryId } from '../domain/categories'
@@ -14,13 +14,16 @@ export function OverviewCategories({
   spending,
   privateMode,
   onCategory,
+  sectionRef,
 }: {
   spending: Spending
   privateMode: boolean
   onCategory: (category: CategoryId) => void
+  sectionRef?: Ref<HTMLElement>
 }) {
   const { categories, refunds } = spending
   const [activeId, setActiveId] = useState<string | null>(null)
+  const headingId = useId()
 
   const slices = useMemo<DonutSlice[]>(
     () =>
@@ -78,12 +81,13 @@ export function OverviewCategories({
 
   return (
     <section
+      ref={sectionRef}
       className="bento-card overview-distribution"
-      aria-labelledby="overview-categories"
+      aria-labelledby={headingId}
     >
       <header className="overview-panel-heading">
         <div>
-          <h2 id="overview-categories">Harcama dağılımı</h2>
+          <h2 id={headingId}>Harcama dağılımı</h2>
           <p>Dilime dokunup incele · satırla işlemlere git</p>
         </div>
       </header>

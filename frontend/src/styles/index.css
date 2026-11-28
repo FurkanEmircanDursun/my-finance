@@ -400,3 +400,40 @@
     transform: none;
   }
 }
+
+@media (max-width: 799px) {
+  body,
+  body :where(*) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    scrollbar-width: none;
+  }
+
+  body *::-webkit-scrollbar {
+    display: none;
+  }
+
+  body :is(input, textarea, [contenteditable]:not([contenteditable='false'])),
+  body [contenteditable]:not([contenteditable='false']) * {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  body :where(button, [role='button'], nav a, input:not([type='checkbox'], [type='radio']), textarea) {
+    min-block-size: var(--hit-target);
+    min-inline-size: var(--hit-target);
+  }
+
+  body :where(button, [role='button'], nav a) {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+}
+
+@media (max-width: 799px) and (prefers-reduced-motion: no-preference) {
+  :where(.finance-app, [data-flow-screen]) :where(button, nav a):not(:disabled):active {
+    scale: 0.97;
+  }
+}

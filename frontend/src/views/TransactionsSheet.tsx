@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowDownLeft,
   CalendarClock,
@@ -15,7 +15,7 @@ import { clsx } from 'clsx'
 import { Badge, Button, Empty, TextInput } from '../ui/primitives'
 import { CategoryIcon } from '../ui/CategoryIcon'
 import { HorizontalScrollStrip } from '../ui/HorizontalScrollStrip'
-import { Modal } from '../ui/Modal'
+import { FlowScreen } from '../ui/Modal'
 import { MoneyValue } from '../ui/MoneyValue'
 import { count, money2, moneyCompact } from '../core/money'
 import {
@@ -53,18 +53,20 @@ export function TransactionsSheet({
   onClose,
   title,
   transactions,
+  pending,
 }: {
   open: boolean
   onClose: () => void
   title: string
   transactions: Transaction[]
+  pending?: ReactNode
 }) {
   const [adding, setAdding] = useState(false)
   return (
-    <Modal open={open} onClose={onClose} title={title} variant="sheet">
+    <FlowScreen open={open} onClose={onClose} title={title} size="wide" pending={pending}>
       <TransactionList transactions={transactions} onAdd={() => setAdding(true)} />
       <ManualTransactionModal open={adding} onClose={() => setAdding(false)} />
-    </Modal>
+    </FlowScreen>
   )
 }
 

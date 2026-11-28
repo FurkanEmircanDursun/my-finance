@@ -13,6 +13,16 @@ import { AppStoreProvider } from './store/AppStore'
 
 initializeCrashlytics()
 
+function handleMobileContextMenu(event: MouseEvent) {
+  if (!window.matchMedia('(max-width: 799px)').matches) return
+  const target = event.target
+  if (target instanceof HTMLElement && (target.closest('input, textarea') || target.isContentEditable)) return
+  event.preventDefault()
+}
+
+document.addEventListener('contextmenu', handleMobileContextMenu)
+import.meta.hot?.dispose(() => document.removeEventListener('contextmenu', handleMobileContextMenu))
+
 const container = document.getElementById('root')
 if (!container) throw new Error('#root bulunamadı')
 

@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { ChevronDown, CircleCheck, CloudOff, Eye, EyeOff, LogOut, Mail, RefreshCw, TriangleAlert } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Button, Field, Skeleton, TextInput } from '../ui/primitives'
-import { ConfirmDialog, Modal } from '../ui/Modal'
+import { ConfirmDialog, FlowScreen, Modal } from '../ui/Modal'
 import { count } from '../core/money'
 import { useStore } from '../store/AppStore'
 import { describeSync, type Tone } from '../sync/present'
@@ -35,7 +35,7 @@ export function AccountSheet({ open, onClose, startDeletion = false }: { open: b
   const { cloudAvailable, authReady, authUser, authError, retryAuth, sessionError } = useStore()
 
   return (
-    <Modal open={open} onClose={onClose} title="Hesap ve senkron">
+    <FlowScreen open={open} onClose={onClose} title="Hesap ve senkron">
       {sessionError && <p className="mb-4 text-body text-negative" role="alert">{sessionError}</p>}
       {authError && (
         <div className="mb-5 space-y-2" role="alert">
@@ -57,7 +57,7 @@ export function AccountSheet({ open, onClose, startDeletion = false }: { open: b
         <AccountSignInForm upgrading={authUser?.isAnonymous === true} />
       )}
       <PrivacyPolicyLink />
-    </Modal>
+    </FlowScreen>
   )
 }
 
@@ -479,7 +479,7 @@ function DeleteAccountDialog({ user, onClose }: { user: AuthUser; onClose: () =>
   }
 
   return (
-    <Modal
+    <FlowScreen
       open
       onClose={onClose}
       title="Hesabı sil"
@@ -505,7 +505,7 @@ function DeleteAccountDialog({ user, onClose }: { user: AuthUser; onClose: () =>
               type="password"
               name="password"
               autoComplete="current-password"
-              autoFocus
+              data-modal-initial-focus
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value)
@@ -524,7 +524,7 @@ function DeleteAccountDialog({ user, onClose }: { user: AuthUser; onClose: () =>
           </p>
         )}
       </form>
-    </Modal>
+    </FlowScreen>
   )
 }
 

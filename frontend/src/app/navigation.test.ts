@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { navigationSection, parseRoute, resolveView, routeHash } from './navigation'
 
 describe('page routes', () => {
@@ -25,5 +25,130 @@ describe('page routes', () => {
     expect(navigationSection('statement')).toBe('cards')
     expect(navigationSection('assets')).toBe('analysis')
     expect(parseRoute('#/transactions')).toEqual({ view: 'transactions' })
+  })
+})
+
+function browserHistory(initialHash: string) {
+  const events = new EventTarget()
+  const location = { hash: initialHash, pathname: '/', search: '' }
+  const entries: { state: unknown; hash: string }[] = [{ state: null, hash: initialHash }]
+  let index = 0
+
+  const entryFrom = (state: unknown, url: string) => ({
+    state,
+    hash: url.startsWith('#') ? url : '',
+  })
+  const travel = (delta: number) => {
+    queueMicrotask(() => {
+      const next = index + delta
+      if (!entries[next]) return
+      const previousHash = location.hash
+      index = next
+      location.hash = entries[index].hash
+      events.dispatchEvent(new Event('popstate'))
+      if (previousHash !== location.hash) events.dispatchEvent(new Event('hashchange'))
+    })
+  }
+  const history = {
+    get state() { return entries[index].state },
+    pushState(state: unknown, _title: string, url: string) {
+      const next = entryFrom(state, url)
+      entries.splice(index + 1, entries.length, next)
+      index += 1
+      location.hash = next.hash
+    },
+    replaceState(state: unknown, _title: string, url: string) {
+      entries[index] = entryFrom(state, url)
+      location.hash = entries[index].hash
+    },
+    back: () => travel(-1),
+    go: travel,
+  }
+
+  vi.stubGlobal('window', Object.assign(events, { location, history }))
+  vi.stubGlobal('document', { activeElement: null })
+  vi.stubGlobal('HTMLElement', class {})
+  return () => new Promise<void>(resolve => setTimeout(resolve, 0))
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('workspace history', () => {
+  it('retains the originating tab and each route entry across nested Back', async () => {
+    vi.resetModules()
+    const finishTraversal = browserHistory('#/transactions')
+    const nav = await import('./navigation')
+    const root = nav.getNavigationSnapshot()
+
+    nav.navigateTo('card-detail', 'card-1')
+    const detail = nav.getNavigationSnapshot()
+    nav.navigateTo('statement', 'statement-1')
+    expect(nav.getNavigationSnapshot()).toMatchObject({
+      root: 'transactions',
+      route: { view: 'statement', statementId: 'statement-1' },
+    })
+
+    nav.goBack('cards')
+    await finishTraversal()
+    expect(nav.getNavigationSnapshot()).toEqual(detail)
+
+    nav.goBack('cards')
+    await finishTraversal()
+    expect(nav.getNavigationSnapshot()).toEqual(root)
+  })
+
+  it('tracks nested flows in history without changing the screen identity or hash', async () => {
+    vi.resetModules()
+    const finishTraversal = browserHistory('#/cards/card-1')
+    const nav = await import('./navigation')
+    const root = nav.getNavigationSnapshot()
+    const first = nav.pushFlowHistoryEntry([])
+    const second = nav.pushFlowHistoryEntry([first])
+    expect(nav.getNavigationSnapshot()).toMatchObject({
+      screenKey: root.screenKey,
+      hash: '#/cards/card-1',
+      flowIds: [first, second],
+    })
+
+    nav.closeFlowHistoryEntry(second)
+    await finishTraversal()
+    expect(nav.getNavigationSnapshot().flowIds).toEqual([first])
+
+    nav.closeFlowHistoryEntry(first)
+    await finishTraversal()
+    expect(nav.getNavigationSnapshot()).toEqual(root)
+  })
+
+  it('replaces a named-route flow transition and skips dismissed nested entries on Back', async () => {
+    vi.resetModules()
+    const finishTraversal = browserHistory('#/cards')
+    const nav = await import('./navigation')
+    const root = nav.getNavigationSnapshot()
+    const unsubscribe = nav.subscribeNavigation(nav.getNavigationSnapshot)
+
+    try {
+      const outer = nav.pushFlowHistoryEntry([])
+      nav.pushFlowHistoryEntry([outer])
+      nav.navigateTo('overview')
+      expect(nav.getNavigationSnapshot().route.view).toBe('overview')
+      expect(nav.getNavigationSnapshot().flowIds).toEqual([])
+
+      nav.goBack()
+      await finishTraversal()
+      expect(nav.getNavigationSnapshot()).toEqual(root)
+    } finally {
+      unsubscribe()
+    }
+  })
+
+  it('replaces initial detail deep links with their fallback if no app parent exists', async () => {
+    vi.resetModules()
+    browserHistory('#/overview-detail')
+    const nav = await import('./navigation')
+    nav.goBack(nav.routeFallback('overview-detail'))
+    expect(nav.getNavigationSnapshot()).toMatchObject({
+      route: { view: 'analysis' },
+      hasPrevious: false,
+    })
   })
 })

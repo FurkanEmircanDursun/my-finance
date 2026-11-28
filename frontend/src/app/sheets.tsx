@@ -18,11 +18,9 @@ import { categoryLabel, type CategoryId } from '../domain/categories'
 import { effectiveDate, type TxKind } from '../domain/types'
 import { EntrySheet, type EntryPrefill } from './EntrySheet'
 import { useSharedPdfImport } from '../hooks/useSharedPdfImport'
-import { Modal } from '../ui/Modal'
 
 /**
- * Everything that is not one of the three tabs is a sheet, and every sheet in
- * the app is opened through here.
+ * Shared actions open data-entry, import and drill-down screens from any view.
  *
  * Views ask for a destination ("show me this category's rows") instead of
  * carrying their own modal state and their own copy of the list-building logic.
@@ -203,6 +201,10 @@ export function SheetProvider({ children }: { children: ReactNode }) {
     )
   }, [source, txQuery])
 
+  const pending = sheetReady ? undefined : sync.status === 'offline' || sync.status === 'error'
+    ? <button type="button" className="text-button" onClick={syncNow}>Bağlantıyı kontrol et ve yeniden dene</button>
+    : <p role="status">Seçtiğin kayıtlar Firebase’den alınıyor…</p>
+
   const title =
     txQuery?.title ??
     (txQuery?.category ? categoryLabel(txQuery.category) : 'İşlemler')
@@ -230,38 +232,33 @@ export function SheetProvider({ children }: { children: ReactNode }) {
         {accountPanel && (
           <AccountSheet open startDeletion={accountPanel === 'delete'} onClose={() => setAccountPanel(null)} />
         )}
-        {!sheetReady && <Modal open title="Kayıtlar yükleniyor" onClose={() => {
-          setIncomeOpen(false); setArchiveOpen(false); setRewardsOpen(false); setTxQuery(null)
-        }}>
-          {sync.status === 'offline' || sync.status === 'error'
-            ? <button type="button" className="text-button" onClick={syncNow}>Bağlantıyı kontrol et ve yeniden dene</button>
-            : <p role="status">Seçtiğin kayıtlar Firebase’den alınıyor.</p>}
-        </Modal>}
-        {incomeOpen && sheetReady && (
-          <IncomeSheet open onClose={() => setIncomeOpen(false)} />
+        {incomeOpen && (
+          <IncomeSheet open onClose={() => setIncomeOpen(false)} pending={pending} />
         )}
         {budgetsOpen && (
           <BudgetSheet open onClose={() => setBudgetsOpen(false)} />
         )}
-        {archiveOpen && sheetReady && (
+        {archiveOpen && (
           <ArchiveSheet
             open
             onClose={() => setArchiveOpen(false)}
+            pending={pending}
             onShowPeriod={() => {
               setArchiveOpen(false)
-              window.location.hash = '/overview'
+              navigateTo('overview')
             }}
           />
         )}
-        {rewardsOpen && sheetReady && (
-          <RewardsSheet open onClose={() => setRewardsOpen(false)} />
+        {rewardsOpen && (
+          <RewardsSheet open onClose={() => setRewardsOpen(false)} pending={pending} />
         )}
-        {txQuery !== null && sheetReady && (
+        {txQuery !== null && (
           <TransactionsSheet
             open
             onClose={() => setTxQuery(null)}
             title={title}
             transactions={rows}
+            pending={pending}
           />
         )}
       </Suspense>

@@ -42,6 +42,7 @@ export async function syncStatusBar(theme: ResolvedTheme): Promise<void> {
  */
 let backInterceptor: (() => boolean) | null = null
 let overlayBackHandler: (() => boolean) | null = null
+let routeBackFallback: (() => boolean) | null = null
 const navigationGestures = registerPlugin<{
   setOverlayOpen(options: { open: boolean }): Promise<void>
 }>('MizanNavigationGestures')
@@ -53,6 +54,10 @@ export function setOverlayBackHandler(handler: (() => boolean) | null): void {
   if (hadOverlay !== hasOverlay && Capacitor.getPlatform() === 'ios') {
     void navigationGestures.setOverlayOpen({ open: hasOverlay }).catch(() => {})
   }
+}
+
+export function setRouteBackFallback(handler: (() => boolean) | null): void {
+  routeBackFallback = handler
 }
 
 export function setBackInterceptor(handler: (() => boolean) | null): void {
@@ -72,7 +77,7 @@ export async function initNativeShell(): Promise<() => void> {
     if (overlayBackHandler?.()) return
     if (backInterceptor?.()) return
     if (canGoBack) window.history.back()
-    else void CapacitorApp.exitApp()
+    else if (!routeBackFallback?.()) void CapacitorApp.exitApp()
   })
 
   return () => {

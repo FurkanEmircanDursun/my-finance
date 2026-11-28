@@ -4,8 +4,9 @@ import {
 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Badge, Button, Empty, Segmented } from '../ui/primitives'
-import { ConfirmDialog, Modal } from '../ui/Modal'
+import { ConfirmDialog, FlowScreen } from '../ui/Modal'
 import { StatementDelete } from '../ui/StatementDelete'
+import { useFeedback } from '../ui/Feedback'
 import {
   ReconciliationBadge, ReconciliationTable, SummaryFacts, worstStatus, type ReconStatus,
 } from '../ui/statements'
@@ -43,13 +44,16 @@ export function ArchiveSheet({
   open,
   onClose,
   onShowPeriod,
+  pending,
 }: {
   open: boolean
   onClose: () => void
   /** Called after a period has been chosen, so the shell can show its overview. */
   onShowPeriod: () => void
+  pending?: ReactNode
 }) {
   const { state, dispatch, overall } = useStore()
+  const feedback = useFeedback()
   const { transactions, statements, settings } = state
 
   const grouping = settings.periodGrouping === 'statement' ? 'statement' : 'calendar'
@@ -132,16 +136,17 @@ export function ArchiveSheet({
   const hasData = transactions.length > 0 || statements.length > 0
 
   return (
-    <Modal
+    <FlowScreen
       open={open}
       onClose={onClose}
       title="Geçmiş ve veri"
+      pending={pending}
       description={
         hasData && range.from && range.to
           ? `${count(transactions.length)} işlem · ${count(statements.length)} ekstre · ${fullDayLabel(range.from)} – ${fullDayLabel(range.to)}`
           : 'Henüz veri yok'
       }
-      variant="sheet"
+      size="wide"
     >
       <div className="space-y-8">
         {/* ── Take it with you ──────────────────────────────────────────────── */}
@@ -169,7 +174,8 @@ export function ArchiveSheet({
                   className="mt-2"
                   onClick={async () => {
                     const ok = await copyText(message.fallback!)
-                    setMessage({ text: ok ? 'Panoya kopyalandı.' : 'Pano erişimi reddedildi.' })
+                    if (ok) feedback({ message: 'Panoya kopyalandı.' })
+                    else setMessage({ text: 'Pano erişimi reddedildi.' })
                   }}
                 >
                   <Copy size={14} />
@@ -210,7 +216,7 @@ export function ArchiveSheet({
       </div>
 
       <StatementDelete statementId={deleting?.id} onClose={() => setDeleting(null)} />
-    </Modal>
+    </FlowScreen>
   )
 }
 

@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { Modal } from '../ui/Modal'
+import { useMemo, type ReactNode } from 'react'
+import { FlowScreen } from '../ui/Modal'
 import { Empty } from '../ui/primitives'
 import { RewardsCard } from '../ui/rewards'
 import { buildRewards } from '../analytics/rewards'
@@ -12,7 +12,7 @@ import { useStore } from '../store/AppStore'
  * back this period, where it came from (the automatic-bill bonus, a campaign, the
  * shopping itself), and what it was spent on.
  */
-export function RewardsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function RewardsSheet({ open, onClose, pending }: { open: boolean; onClose: () => void; pending?: ReactNode }) {
   const { state } = useStore()
   const { filters, statements, transactions } = state
 
@@ -29,7 +29,7 @@ export function RewardsSheet({ open, onClose }: { open: boolean; onClose: () => 
     .join(' · ')
 
   return (
-    <Modal open={open} onClose={onClose} title="Bonus ve puan" description={scope} variant="sheet">
+    <FlowScreen open={open} onClose={onClose} title="Bonus ve puan" pending={pending} description={scope} size="wide">
       {report.programmes.length === 0 ? (
         <Empty title="Bu ekstrede bonus ya da puan hareketi yok" compact />
       ) : (
@@ -44,6 +44,6 @@ export function RewardsSheet({ open, onClose }: { open: boolean; onClose: () => 
           </p>
         </div>
       )}
-    </Modal>
+    </FlowScreen>
   )
 }

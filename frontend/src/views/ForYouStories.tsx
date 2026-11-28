@@ -9,7 +9,6 @@ import {
   Scale,
   ShieldAlert,
   Sparkles,
-  X,
 } from 'lucide-react'
 import { daysInMonth, fullDayLabel, monthOf } from '../core/date'
 import { count, money, money2 } from '../core/money'
@@ -23,6 +22,7 @@ import { cachedAssetRates } from '../platform/rates'
 import { hapticTap } from '../platform/haptics'
 import { HorizontalScrollStrip } from '../ui/HorizontalScrollStrip'
 import { MoneyValue } from '../ui/MoneyValue'
+import { FlowScreen } from '../ui/Modal'
 import { AnimatedProgress } from '../ui/motion'
 
 export interface StorySlide {
@@ -33,7 +33,7 @@ export interface StorySlide {
   metricValue: number | null
   metricText?: string
   subtitle: string
-  tone: 'jade' | 'gold' | 'amber' | 'crimson' | 'sky' | 'violet'
+  tone: 'jade' | 'gold' | 'amber' | 'crimson'
   icon: ReactNode
   bullets: Array<{ label: string; value: string }>
   ratio?: { value: number; max: number; label: string }
@@ -155,7 +155,7 @@ export function ForYouStories({
           spend > 0
             ? `Harcamalarının %${needSharePct}’i zorunlu ihtiyaçlara (kira, fatura, market), %${wantSharePct}’i ise esnek/keyfi kalemlere gitti.`
             : 'Harcamaların eklendikçe zorunlu ihtiyaç ve keyfi istek dengen 50/30/20 standardına göre ölçülür.',
-        tone: wantSharePct > 45 ? 'amber' : 'violet',
+        tone: wantSharePct > 45 ? 'amber' : 'jade',
         icon: <Scale size={17} />,
         bullets: [
           { label: `Zorunlu ihtiyaçlar (%${needSharePct})`, value: money2(needTotal) },
@@ -243,7 +243,7 @@ export function ForYouStories({
           { label: 'Canlı kur motoru', value: 'Altın · USD · EUR · Gümüş' },
         ],
         cta: {
-          label: 'Varlıklar & Analiz’e git',
+          label: 'Varlıkları incele',
           onClick: onNavigateAssets,
         },
       },
@@ -271,8 +271,7 @@ export function ForYouStories({
   useEffect(() => {
     if (activeIndex === null) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setActiveIndex(null)
-      else if (event.key === 'ArrowRight') {
+      if (event.key === 'ArrowRight') {
         setActiveIndex((prev) => (prev === null ? null : prev < stories.length - 1 ? prev + 1 : null))
       } else if (event.key === 'ArrowLeft') {
         setActiveIndex((prev) => (prev === null ? null : Math.max(0, prev - 1)))
@@ -324,27 +323,21 @@ export function ForYouStories({
       </section>
 
       {activeStory && activeIndex !== null && (
-        <div
-          className="foryou-player-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label={activeStory.title}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setActiveIndex(null)
-          }}
-        >
-          <div className={`foryou-player foryou-player--${activeStory.tone}`}>
-            {/* Story Progress Bars */}
+        <FlowScreen open onClose={() => setActiveIndex(null)} title="İçgörüler">
+          <div className={`foryou-player-content foryou-player--${activeStory.tone}`}>
             <div
               className="foryou-player__bars"
               style={{ gridTemplateColumns: `repeat(${stories.length}, minmax(0, 1fr))` }}
-              aria-hidden="true"
+              role="group"
+              aria-label="Hikayeler"
             >
               {stories.map((s, i) => (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => setActiveIndex(i)}
+                  aria-label={s.title}
+                  aria-current={i === activeIndex ? 'step' : undefined}
                   className={`foryou-player__bar ${
                     i < activeIndex ? 'is-done' : i === activeIndex ? 'is-active' : ''
                   }`}
@@ -360,14 +353,6 @@ export function ForYouStories({
                   <span className="foryou-player__period">{period}</span>
                 </div>
               </div>
-              <button
-                type="button"
-                className="foryou-player__close"
-                aria-label="Hikayeyi kapat"
-                onClick={() => setActiveIndex(null)}
-              >
-                <X size={18} />
-              </button>
             </div>
 
             <div className="foryou-player__body">
@@ -398,16 +383,19 @@ export function ForYouStories({
                 )}
               </div>
 
-              <p className="foryou-player__subtitle">{activeStory.subtitle}</p>
-
-              <dl className="foryou-player__bullets">
-                {activeStory.bullets.map((b) => (
-                  <div key={b.label}>
-                    <dt>{b.label}</dt>
-                    <dd className="num">{privateMode ? '••••' : b.value}</dd>
-                  </div>
-                ))}
-              </dl>
+              {!privateMode && (
+                <>
+                  <p className="foryou-player__subtitle">{activeStory.subtitle}</p>
+                  <dl className="foryou-player__bullets">
+                    {activeStory.bullets.map((b) => (
+                      <div key={b.label}>
+                        <dt>{b.label}</dt>
+                        <dd className="num">{b.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </>
+              )}
             </div>
 
             <div className="foryou-player__footer">
@@ -453,7 +441,7 @@ export function ForYouStories({
               </button>
             </div>
           </div>
-        </div>
+        </FlowScreen>
       )}
     </>
   )

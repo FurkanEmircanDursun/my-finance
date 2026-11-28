@@ -1,5 +1,5 @@
 import { Eye, EyeOff, Monitor, Moon, Plus, Settings2, Sun, Upload } from 'lucide-react'
-import type { MouseEvent } from 'react'
+import { memo, type MouseEvent } from 'react'
 import { Brand, BrandMark } from '../ui/Brand'
 import { hapticTap } from '../platform/haptics'
 import { useStore } from '../store/AppStore'
@@ -17,7 +17,7 @@ function follow(event: MouseEvent<HTMLAnchorElement>, view: ViewId, onSelect: Na
   onSelect(view)
 }
 
-function NavLink({ item, view, onSelect }: { item: NavItem; view: ViewId; onSelect: Navigate }) {
+function NavLink({ item, view, onSelect, shortLabel }: { item: NavItem; view: ViewId; onSelect: Navigate; shortLabel?: string }) {
   const { id, label, icon: Icon } = item
   return (
     <a
@@ -28,7 +28,7 @@ function NavLink({ item, view, onSelect }: { item: NavItem; view: ViewId; onSele
       }
     >
       <Icon size={18} aria-hidden="true" />
-      <span>{label}</span>
+      <span>{shortLabel ?? label}</span>
     </a>
   )
 }
@@ -140,15 +140,18 @@ export function WorkspaceToolbar({
   onNavigate,
   privateMode,
   onTogglePrivate,
+  inactive = false,
 }: {
   view: ViewId
   onNavigate: Navigate
   privateMode: boolean
   onTogglePrivate: () => void
+  inactive?: boolean
 }) {
   const sheets = useSheets()
   const showPeriod =
     view === 'overview' ||
+    view === 'overview-detail' ||
     view === 'transactions' ||
     view === 'cards' ||
     view === 'card-detail' ||
@@ -156,7 +159,11 @@ export function WorkspaceToolbar({
     view === 'future'
 
   return (
-    <header className="workspace-toolbar">
+    <header
+      className="workspace-toolbar"
+      aria-hidden={inactive || undefined}
+      ref={(element) => element?.toggleAttribute('inert', inactive)}
+    >
       <div className="workspace-toolbar-context">
         <a
           href={routeHash('overview')}
@@ -220,19 +227,27 @@ export function WorkspaceToolbar({
   )
 }
 
-export function BottomNav({
+const compactTabLabels: Partial<Record<ViewId, string>> = { future: 'Plan', analysis: 'Analiz' }
+
+export const BottomNav = memo(function BottomNav({
   view,
   onSelect,
+  inactive = false,
 }: {
   view: ViewId
   onSelect: Navigate
-  onAdd?: () => void
+  inactive?: boolean
 }) {
   return (
-    <nav className="workspace-bottom-nav" aria-label="Mobil gezinme">
+    <nav
+      className="workspace-bottom-nav"
+      aria-label="Mobil gezinme"
+      aria-hidden={inactive || undefined}
+      ref={(element) => element?.toggleAttribute('inert', inactive)}
+    >
       {NAV.map((item) => (
-        <NavLink key={item.id} item={item} view={view} onSelect={onSelect} />
+        <NavLink key={item.id} item={item} view={view} onSelect={onSelect} shortLabel={compactTabLabels[item.id]} />
       ))}
     </nav>
   )
-}
+})

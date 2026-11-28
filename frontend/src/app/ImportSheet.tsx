@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Badge, Button, Skeleton, TextInput } from '../ui/primitives'
-import { Modal } from '../ui/Modal'
+import { FlowScreen } from '../ui/Modal'
 import { BankLogoBadge } from '../ui/BankLogo'
 import { ReconciliationBadge } from '../ui/statements'
 import { PdfPreviewModal } from '../ui/PdfPreview'
@@ -984,11 +984,11 @@ export function ImportSheet({
 
   return (
     <>
-      <Modal
+      <FlowScreen
         open={open}
         onClose={onClose}
         title={sharedFiles ? 'Mizan’a gönderilen ekstre' : 'Ekstre yükle'}
-        variant="sheet"
+        size="wide"
       >
         <div className="mb-4 rounded-[var(--radius)] bg-sunken px-3.5 text-label text-muted">
           <p className="pt-3">Ekstre cihazında okunur. Onayladığın kayıtlar hesabınla eşitlenir. Tam kart numarası, CVV veya banka şifresi ekleme.</p>
@@ -1316,7 +1316,7 @@ export function ImportSheet({
             repairStatementId={repairStatementId}
           />
         )}
-      </Modal>
+      </FlowScreen>
 
       <PdfPreviewModal
         file={previewTarget?.file ?? null}

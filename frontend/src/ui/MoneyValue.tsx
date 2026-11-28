@@ -40,7 +40,7 @@ export function MoneyValue({
     const from = mounted.current ? displayed.current : Math.round(value * 0.84)
     mounted.current = true
 
-    if (reduced || from === value || value === 0) {
+    if (reduced || duration <= 0 || from === value || value === 0) {
       displayed.current = value
       setDisplay(value)
       return

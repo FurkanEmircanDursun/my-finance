@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import { ArrowDownLeft, ArrowUpRight, Check, ChevronDown, Coffee, Home, ShoppingBasket, Receipt, Car, MoreHorizontal } from 'lucide-react'
-import { Modal } from '../ui/Modal'
+import { FlowScreen } from '../ui/Modal'
 import { Button, Field, Segmented, TextInput } from '../ui/primitives'
 import { Select } from '../ui/Select'
 import { CategoryIcon } from '../ui/CategoryIcon'
@@ -55,7 +55,7 @@ export function EntrySheet({
   const parsed = entryAmount(amount)
 
   return (
-    <Modal open onClose={onClose} title="İşlem Ekle" variant="sheet">
+    <FlowScreen open onClose={onClose} title="İşlem Ekle" size="wide">
       <form
         className="entry-composer"
         onSubmit={(event) => {
@@ -250,6 +250,6 @@ export function EntrySheet({
           {kind === 'income' ? 'Geliri' : 'Gideri'} kaydet
         </Button>
       </form>
-    </Modal>
+    </FlowScreen>
   )
 }

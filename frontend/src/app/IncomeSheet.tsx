@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Badge, Button, Field, Segmented, TextInput } from '../ui/primitives'
-import { Modal } from '../ui/Modal'
+import { FlowScreen } from '../ui/Modal'
 import { useStore } from '../store/AppStore'
 import { money } from '../core/money'
 import { monthLabel, monthOf, todayKey, yearOf } from '../core/date'
@@ -26,7 +26,7 @@ import { useFeedback } from '../ui/Feedback'
  * Everything entered here becomes an ordinary manual transaction, so it flows
  * into every other view without those views knowing this screen exists.
  */
-export function IncomeSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function IncomeSheet({ open, onClose, pending }: { open: boolean; onClose: () => void; pending?: ReactNode }) {
   const { state } = useStore()
   const today = todayKey()
   const thisMonth = monthOf(today)
@@ -49,12 +49,12 @@ export function IncomeSheet({ open, onClose }: { open: boolean; onClose: () => v
   const totals = ledgers.reduce((acc, m) => acc + m.net, 0)
 
   return (
-    <Modal
+    <FlowScreen
       open={open}
       onClose={onClose}
-      title="Gelir ve sabit giderler"
+      title="Gelir ve sabit giderler" pending={pending}
       description={`${year} yılı net ${money(totals, { sign: true })}`}
-      variant="sheet"
+      size="wide"
     >
       {years.length > 1 && (
         <div className="mb-4">
@@ -110,7 +110,7 @@ export function IncomeSheet({ open, onClose }: { open: boolean; onClose: () => v
           )
         })}
       </ul>
-    </Modal>
+    </FlowScreen>
   )
 }
 

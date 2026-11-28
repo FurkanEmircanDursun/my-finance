@@ -8,7 +8,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
-import { Modal } from './Modal'
+import { FlowScreen } from './Modal'
 import { Skeleton } from './primitives'
 import { loadPdfjs } from '../ingest/extract'
 
@@ -142,7 +142,7 @@ export function PdfPreviewModal({ file, subtitle, onClose }: PdfPreviewModalProp
   const canNext = page < pageCount
 
   return (
-    <Modal
+    <FlowScreen
       open={Boolean(file)}
       onClose={onClose}
       title={file?.name ?? 'PDF Önizleme'}
@@ -244,6 +244,6 @@ export function PdfPreviewModal({ file, subtitle, onClose }: PdfPreviewModalProp
           )}
         </div>
       </div>
-    </Modal>
+    </FlowScreen>
   )
 }

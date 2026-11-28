@@ -1,11 +1,12 @@
-import { useCallback, useId, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import { ArrowLeft, X } from 'lucide-react'
 import { clsx } from 'clsx'
 import { IconButton } from './primitives'
-import { hapticImpact, hapticWarn } from '../platform/haptics'
+import { hapticWarn } from '../platform/haptics'
 import { setOverlayBackHandler } from '../platform/native'
 import { FeedbackHost } from './Feedback'
+import { useResponsiveFlow } from '../app/ResponsiveFlowHost'
 import './modal.css'
 
 const FOCUSABLE = 'button, [href], input:not([type="hidden"]), select, textarea, [tabindex]'
@@ -32,15 +33,66 @@ interface ModalProps {
   description?: string
   children: ReactNode
   footer?: ReactNode
-  size?: 'sm' | 'md' | 'lg'
-  variant?: 'dialog' | 'sheet'
+  size?: 'sm' | 'md' | 'wide' | 'lg'
 }
 
 export function Modal({ open, ...props }: ModalProps) {
   return open ? <OpenModal {...props} /> : null
 }
 
-function OpenModal({ onClose, title, description, children, footer, size = 'md', variant = 'dialog' }: Omit<ModalProps, 'open'>) {
+export function FlowScreen({ open, onClose, pending, children, description, footer, ...props }: ModalProps & { pending?: ReactNode }) {
+  const { mobile, hosted, target, requestBack } = useResponsiveFlow({ open, onBack: onClose })
+  const titleId = useId()
+  const descriptionId = useId()
+
+  if (!open) return null
+  const content = pending == null ? { children, description, footer } : { children: pending }
+  if (!mobile || !hosted) return <OpenModal {...props} {...content} onClose={onClose} fullscreen={mobile} />
+  if (!target) return null
+
+  return createPortal(
+    <FlowPanel {...props} {...content} onBack={requestBack} titleId={titleId} descriptionId={descriptionId} />,
+    target,
+  )
+}
+
+interface FlowPanelProps extends Pick<ModalProps, 'title' | 'description' | 'children' | 'footer'> {
+  onBack: () => void
+  titleId: string
+  descriptionId: string
+  panelRef?: Ref<HTMLElement>
+  fallback?: boolean
+}
+
+function FlowPanel({ title, description, children, footer, onBack, titleId, descriptionId, panelRef, fallback }: FlowPanelProps) {
+  return (
+    <section
+      ref={panelRef}
+      className="mizan-flow-screen"
+      data-flow-screen
+      role={fallback ? 'dialog' : undefined}
+      aria-modal={fallback || undefined}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      tabIndex={fallback ? -1 : undefined}
+    >
+      <header className="mizan-flow-header">
+        <IconButton label="Geri dön" onClick={onBack} data-modal-close data-flow-back>
+          <ArrowLeft size={20} aria-hidden="true" />
+        </IconButton>
+        <h1 id={titleId} tabIndex={-1} data-flow-focus>{title}</h1>
+      </header>
+      <div className="mizan-flow-body">
+        {description && <p id={descriptionId} className="mizan-flow-description text-body text-muted">{description}</p>}
+        {children}
+      </div>
+      <FeedbackHost />
+      {footer && <footer className="mizan-flow-footer">{footer}</footer>}
+    </section>
+  )
+}
+
+function OpenModal({ onClose, title, description, children, footer, size = 'md', fullscreen = false }: Omit<ModalProps, 'open'> & { fullscreen?: boolean }) {
   const native = typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal === 'function'
   const nativeLightDismiss = native && 'closedBy' in HTMLDialogElement.prototype
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -65,15 +117,14 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
       finish()
       return
     }
-    const sheet = window.matchMedia('(max-width: 639px)').matches
     layer?.setAttribute('data-dismissing', '')
     const animation = target.animate(
-      { opacity: 0, transform: sheet ? 'translateY(26px)' : 'translateY(5px) scale(.98)' },
+      { opacity: 0, transform: fullscreen ? 'translateX(18px)' : 'translateY(5px) scale(.98)' },
       { duration: 150, easing: 'ease-out', fill: 'forwards' },
     )
     exitAnimation.current = animation
     void animation.finished.then(finish, () => {})
-  }, [])
+  }, [fullscreen])
   const titleId = useId()
   const descriptionId = useId()
 
@@ -107,12 +158,12 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
     const initial = panel.querySelector<HTMLElement>('[data-modal-initial-focus]:not(:disabled)')
       ?? controls.find(control => !control.hasAttribute('data-modal-close'))
     const typingControl = initial?.matches('input:not([type="checkbox"]):not([type="radio"]), textarea')
-    const touchSheet = window.matchMedia('(max-width: 639px) and (pointer: coarse)').matches
-    const focusTarget = typingControl && touchSheet ? controls[0] : initial ?? controls[0]
+    const touch = window.matchMedia('(pointer: coarse)').matches
+    const focusTarget = typingControl && touch ? controls[0] : initial ?? controls[0]
     let restoreFallback: (() => void) | undefined
 
     if (dialog) {
-      if (nativeLightDismiss) dialog.setAttribute('closedby', 'any')
+      if (nativeLightDismiss && !fullscreen) dialog.setAttribute('closedby', 'any')
       dialog.addEventListener('close', onCloseRequest)
       // React only focuses autoFocus props on mount. A closed native dialog
       // needs the real attribute for the browser's initial-focus algorithm.
@@ -140,13 +191,12 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
         if (wasTop) openerRef.current?.focus({ preventScroll: true })
       }
     }
-  }, [dismiss, nativeLightDismiss])
+  }, [dismiss, fullscreen, nativeLightDismiss])
 
-  const drag = useSheetDrag(panelRef, dismiss)
   const backdropPress = useRef<number | null>(null)
 
   function isBackdrop(event: ReactPointerEvent<HTMLElement>) {
-    if (nativeLightDismiss || event.target !== event.currentTarget) return false
+    if (fullscreen || nativeLightDismiss || event.target !== event.currentTarget) return false
     const rect = panelRef.current!.getBoundingClientRect()
     return event.clientX < rect.left || event.clientX > rect.right
       || event.clientY < rect.top || event.clientY > rect.bottom
@@ -164,7 +214,18 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
     onPointerCancel: () => { backdropPress.current = null },
   }
 
-  const panel = (
+  const panel = fullscreen ? (
+    <FlowPanel
+      title={title}
+      description={description}
+      footer={footer}
+      onBack={dismiss}
+      titleId={titleId}
+      descriptionId={descriptionId}
+      panelRef={panelRef}
+      fallback={!native}
+    >{children}</FlowPanel>
+  ) : (
     <section
       className="mizan-modal-panel"
       ref={panelRef}
@@ -174,30 +235,27 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
       aria-describedby={!native && description ? descriptionId : undefined}
       tabIndex={native ? undefined : -1}
     >
-      <div className="mizan-modal-drag" {...drag}>
-        <div className="mizan-modal-handle" aria-hidden="true" />
-        <header className="mizan-modal-header">
-          <div className="min-w-0">
-            <h2 id={titleId} className="text-title font-semibold text-ink">{title}</h2>
-            {description && <p id={descriptionId} className="mt-1 text-body text-muted">{description}</p>}
-          </div>
-          <IconButton label="Kapat" onClick={dismiss} data-modal-close className="mizan-modal-close shrink-0">
-            <X size={18} aria-hidden="true" />
-          </IconButton>
-        </header>
-      </div>
+      <header className="mizan-modal-header">
+        <div className="min-w-0">
+          <h2 id={titleId} className="text-title font-semibold text-ink">{title}</h2>
+          {description && <p id={descriptionId} className="mt-1 text-body text-muted">{description}</p>}
+        </div>
+        <IconButton label="Kapat" onClick={dismiss} data-modal-close className="mizan-modal-close shrink-0">
+          <X size={18} aria-hidden="true" />
+        </IconButton>
+      </header>
       <div className="mizan-modal-body">{children}</div>
       <FeedbackHost />
       {footer && <footer className="mizan-modal-footer">{footer}</footer>}
     </section>
   )
 
-  const layout = variant === 'sheet' ? 'sheet' : size
   return createPortal(native ? (
     <dialog
       ref={dialogRef}
       className="mizan-modal-native"
-      data-modal-size={layout}
+      data-modal-size={size}
+      data-modal-fullscreen={fullscreen || undefined}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
@@ -207,7 +265,7 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
       {...backdropEvents}
     >{panel}</dialog>
   ) : (
-    <div ref={fallbackRef} className="mizan-modal-fallback" data-modal-size={layout} {...backdropEvents}>
+    <div ref={fallbackRef} className="mizan-modal-fallback" data-modal-size={size} data-modal-fullscreen={fullscreen || undefined} {...backdropEvents}>
       {panel}
     </div>
   ), document.body)
@@ -292,55 +350,6 @@ function trackViewport(layer: HTMLElement) {
   }
 }
 
-function useSheetDrag(panelRef: { current: HTMLElement | null }, dismiss: () => void) {
-  const drag = useRef<{ pointer: number; y: number; time: number; lastY: number; lastTime: number; speed: number } | null>(null)
-
-  const reset = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (drag.current?.pointer !== event.pointerId) return
-    drag.current = null
-    const panel = panelRef.current
-    if (!panel) return
-    delete panel.dataset.dragging
-    panel.style.removeProperty('transform')
-  }
-
-  return {
-    onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (!event.isPrimary || event.button !== 0 || drag.current || window.matchMedia('(min-width: 640px)').matches) return
-      if ((event.target as Element).closest('button')) return
-      const { pointerId, clientY, timeStamp } = event
-      drag.current = { pointer: pointerId, y: clientY, time: timeStamp, lastY: clientY, lastTime: timeStamp, speed: 0 }
-      panelRef.current?.setAttribute('data-dragging', '')
-      event.currentTarget.setPointerCapture(pointerId)
-    },
-    onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => {
-      const current = drag.current
-      if (!current || current.pointer !== event.pointerId) return
-      const distance = event.clientY - current.y
-      current.speed = (event.clientY - current.lastY) / Math.max(1, event.timeStamp - current.lastTime)
-      current.lastY = event.clientY
-      current.lastTime = event.timeStamp
-      if (panelRef.current && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-        panelRef.current.style.transform = `translateY(${distance < 0 ? distance / 6 : distance}px)`
-      }
-    },
-    onPointerUp: (event: ReactPointerEvent<HTMLDivElement>) => {
-      const current = drag.current
-      if (!current || current.pointer !== event.pointerId) return
-      const distance = event.clientY - current.y
-      const speed = event.timeStamp - current.lastTime < 80
-        ? current.speed
-        : distance / Math.max(1, event.timeStamp - current.time)
-      reset(event)
-      if (distance > 110 || (distance > 18 && speed > 0.55)) {
-        hapticImpact()
-        dismiss()
-      }
-    },
-    onPointerCancel: reset,
-    onLostPointerCapture: reset,
-  }
-}
 export function ConfirmDialog({
   open,
   title,
@@ -368,6 +377,7 @@ export function ConfirmDialog({
         <>
           <button
             type="button"
+            data-modal-initial-focus
             onClick={onCancel}
             className="h-11 rounded-[var(--radius)] border border-line bg-raised px-4 text-body font-semibold text-ink hover:bg-hover"
           >

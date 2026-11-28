@@ -37,7 +37,7 @@ import { Badge, Button, Empty, Field, Segmented, TextInput } from '../ui/primiti
 import { Select } from '../ui/Select'
 import { CategoryIcon } from '../ui/CategoryIcon'
 import { HorizontalScrollStrip } from '../ui/HorizontalScrollStrip'
-import { Modal } from '../ui/Modal'
+import { FlowScreen } from '../ui/Modal'
 import { useFeedback } from '../ui/Feedback'
 import { ChartTooltipShell, InteractiveDonutChart } from '../ui/charts'
 import { MoneyValue } from '../ui/MoneyValue'
@@ -256,6 +256,9 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
           <h1>Varlık & Analiz Merkezi</h1>
           <p>Gelir-gider trendlerin, altın/döviz portföyün ve işyeri alışkanlık radarın</p>
           <FinanceNotice />
+          <button type="button" className="quiet-button mt-3" onClick={() => onNavigate('overview-detail')}>
+            Ay Analizi
+          </button>
         </div>
         <div className="tx-mode-switch" role="tablist" aria-label="Varlık ve analiz bölümleri">
           <button
@@ -1766,7 +1769,7 @@ function AssetHistoryEditor({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal
+    <FlowScreen
       open
       onClose={onClose}
       title="Geçmiş ayın varlık değeri"
@@ -1821,7 +1824,7 @@ function AssetHistoryEditor({ onClose }: { onClose: () => void }) {
           </p>
         )}
       </div>
-    </Modal>
+    </FlowScreen>
   )
 }
 

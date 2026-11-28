@@ -65,8 +65,8 @@ export function Select<T extends string = string>({
   const positionMenu = useCallback(() => {
     const trigger = triggerRef.current
     if (!trigger) return
-    const dialogHost = trigger.closest('dialog')
-    setPortalHost(dialogHost instanceof HTMLElement ? dialogHost : document.body)
+    const screen = trigger.closest('dialog, .mizan-modal-fallback, [data-flow-screen]')
+    setPortalHost(screen instanceof HTMLElement ? screen : document.body)
     const rect = trigger.getBoundingClientRect()
     const viewportH = window.innerHeight
     const viewportW = window.innerWidth
@@ -132,11 +132,16 @@ export function Select<T extends string = string>({
   }, [open, positionMenu])
 
   useEffect(() => {
-    if (!open) return
-    const el = menuRef.current?.querySelector<HTMLElement>(
-      `[data-select-idx="${activeIndex}"]`,
-    )
-    el?.scrollIntoView({ block: 'nearest' })
+    const menu = open ? menuRef.current : null
+    const option = menu?.querySelector<HTMLElement>(`[data-select-idx="${activeIndex}"]`)
+    if (!menu || !option) return
+
+    // The list owns its scroll. Scrolling an option into view can move the form
+    // behind a fixed popover and trigger the outside-scroll dismissal.
+    const menuBounds = menu.getBoundingClientRect()
+    const optionBounds = option.getBoundingClientRect()
+    if (optionBounds.top < menuBounds.top) menu.scrollTop += optionBounds.top - menuBounds.top
+    else if (optionBounds.bottom > menuBounds.bottom) menu.scrollTop += optionBounds.bottom - menuBounds.bottom
   }, [open, activeIndex])
 
   const commit = (option: SelectOption<T>) => {

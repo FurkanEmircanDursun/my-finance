@@ -1,1 +1,3 @@
-Ay özeti ve analiz ekranları yenilendi. Yeni tanıtımda örnek bütçeyi, ekstre önizlemesini ve varlık takibini keşfet. Bu güncellemede yeniden giriş yaparak mevcut bulut kayıtlarına ulaşabilirsin. Gizlilik belgeleri, hesap silme ve tanılama tercihleri güncellendi.
+Kokpit artık aylık net harcamayı ve gelirden kalanı tek ekranda gösteriyor. İşlemler, kartlar, plan, analiz, varlıklar ve ekstre yükleme için altı kısayol eklendi.
+Detaylar ve formlar tam ekranda açılıyor. Geri döndüğünde arama, filtreler, sekme ve kaydırma konumu korunuyor.
+Açık ve koyu tema, dokunma alanları ve ekran okuyucu odağı mobil kullanım için iyileştirildi.

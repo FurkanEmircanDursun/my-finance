@@ -1,4 +1,4 @@
-import { Modal } from '../ui/Modal'
+import { FlowScreen } from '../ui/Modal'
 import { HealthPanel } from '../ui/finance'
 import { money2 } from '../core/money'
 import { useSheets } from '../app/sheets'
@@ -15,11 +15,10 @@ export function FindingsSheet({
 }) {
   const { openTransactions } = useSheets()
   return (
-    <Modal
+    <FlowScreen
       open={open}
       onClose={() => onClose()}
       title="Bulgular ve finansal sağlık"
-      variant="sheet"
     >
       <div className="space-y-6">
         <HealthPanel health={analysis.health} />
@@ -88,6 +87,6 @@ export function FindingsSheet({
           )}
         </section>
       </div>
-    </Modal>
+    </FlowScreen>
   )
 }

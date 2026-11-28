@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Check, Target } from 'lucide-react'
-import { Modal } from '../ui/Modal'
+import { FlowScreen } from '../ui/Modal'
 import { Button, Field, TextInput } from '../ui/primitives'
 import { useStore } from '../store/AppStore'
 import { toMajor } from '../core/money'
@@ -44,7 +44,7 @@ export function BudgetSheet({
   }
 
   return (
-    <Modal
+    <FlowScreen
       open={open}
       onClose={onClose}
       title="Bütçe rotanı belirle"
@@ -106,6 +106,6 @@ export function BudgetSheet({
           Tutarı Türkçe biçimde gir: 1.250,50. Limiti kaldırmak için alanı boş bırak.
         </p>
       )}
-    </Modal>
+    </FlowScreen>
   )
 }

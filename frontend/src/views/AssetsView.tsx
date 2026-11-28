@@ -19,7 +19,7 @@ import { uid } from '../core/hash'
 import { money2 } from '../core/money'
 import { Button, Empty, Field, TextInput } from '../ui/primitives'
 import { Select } from '../ui/Select'
-import { Modal } from '../ui/Modal'
+import { FlowScreen } from '../ui/Modal'
 import { MoneyValue } from '../ui/MoneyValue'
 import { FinanceNotice } from '../ui/FinanceNotice'
 import { InteractiveDonutChart, type DonutSlice } from '../ui/charts'
@@ -624,7 +624,7 @@ function AssetEditor({
       : null
 
   return (
-    <Modal
+    <FlowScreen
       open
       onClose={onClose}
       title={existing ? 'Varlığını düzenle' : 'Varlık ekle'}
@@ -692,6 +692,6 @@ function AssetEditor({
           {existing ? 'Miktarı güncelle' : 'Varlığı kaydet'}
         </Button>
       </form>
-    </Modal>
+    </FlowScreen>
   )
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { CalendarDays, ChevronDown } from 'lucide-react'
-import { Modal } from '../ui/Modal'
+import { FlowScreen } from '../ui/Modal'
 import { useStore } from '../store/AppStore'
 import { availablePeriodYears } from '../store/selectors'
 import { monthLabel, monthOf, todayKey } from '../core/date'
@@ -52,7 +52,7 @@ export function ScopeButton() {
         <ChevronDown size={14} />
       </button>
 
-      <Modal
+      <FlowScreen
         open={open}
         onClose={() => setOpen(false)}
         title="Dönem seç"
@@ -110,7 +110,7 @@ export function ScopeButton() {
         ) : (
           <p className="text-body text-muted">Henüz kayıtlı bir dönem yok.</p>
         )}
-      </Modal>
+      </FlowScreen>
     </>
   )
 }
