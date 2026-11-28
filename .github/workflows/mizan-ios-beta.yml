@@ -2,7 +2,7 @@ name: Mizan iOS beta
 
 on:
   push:
-    tags: ['mizan-ios-v*', 'mizan-ios-qa-v*']
+    tags: ['mizan-ios-v*', 'mizan-ios-qa-v*', 'mizan-ios-firebase-v*']
   workflow_dispatch:
     inputs:
       upload_to_testflight:
@@ -42,9 +42,9 @@ jobs:
           const version = require('./package.json').version
           const build = fs.readFileSync('android/app/build.gradle', 'utf8').match(/^\s*versionCode ([1-9]\d*)\s*$/m)?.[1]
           if (!build) throw new Error('Expected a positive Android versionCode')
-          const expected = tag?.startsWith('mizan-ios-qa-v')
-            ? `mizan-ios-qa-v${version}-build-${build}`
-            : `mizan-ios-v${version}`
+          let expected = `mizan-ios-v${version}`
+          if (tag?.startsWith('mizan-ios-qa-v')) expected = `mizan-ios-qa-v${version}-build-${build}`
+          if (tag?.startsWith('mizan-ios-firebase-v')) expected = `mizan-ios-firebase-v${version}-build-${build}`
           const retry = tag?.startsWith(expected) && /^-retry-[1-9]\d*$/.test(tag.slice(expected.length))
           if (tag !== expected && !retry) throw new Error(`Expected ${expected} or ${expected}-retry-N`)
           NODE
@@ -92,10 +92,12 @@ jobs:
           printf 'Verified app and share extension in unsigned iOS %s (%s) archive.\n' "$version" "$build"
 
   testflight:
+    name: Sign iOS distribution build
     if: >-
-      vars.MIZAN_TESTFLIGHT_UPLOAD == 'true' &&
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mizan-ios-firebase-v')) ||
+      (vars.MIZAN_TESTFLIGHT_UPLOAD == 'true' &&
       ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mizan-ios-v')) ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/tokyo-4.0' && inputs.upload_to_testflight))
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/tokyo-4.0' && inputs.upload_to_testflight)))
     needs: simulator
     runs-on: macos-26
     timeout-minutes: 40
@@ -112,7 +114,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - name: Build and upload to App Store Connect
+      - name: Build the selected iOS distribution package
         env:
           MIZAN_FIREBASE_WEB_ENV: ${{ secrets.MIZAN_FIREBASE_WEB_ENV }}
           MIZAN_FIREBASE_IOS_PLIST: ${{ secrets.MIZAN_FIREBASE_IOS_PLIST }}
@@ -124,4 +126,23 @@ jobs:
           MIZAN_IOS_DISTRIBUTION_PASSWORD: ${{ secrets.MIZAN_IOS_DISTRIBUTION_PASSWORD }}
           MIZAN_IOS_APP_PROFILE: ${{ secrets.MIZAN_IOS_APP_PROFILE }}
           MIZAN_IOS_SHARE_PROFILE: ${{ secrets.MIZAN_IOS_SHARE_PROFILE }}
-        run: bash scripts/upload-ios-beta.sh
+        run: |
+          if [[ "$GITHUB_REF_NAME" != mizan-ios-firebase-v* ]]; then
+            bash scripts/upload-ios-beta.sh
+            exit
+          fi
+          umask 077
+          public_cert="$(git for-each-ref --format='%(contents:subject)' "$GITHUB_REF")"
+          [[ "$public_cert" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || { echo 'Expected an annotated tag carrying an encoded public recipient certificate.' >&2; exit 1; }
+          export MIZAN_IPA_RECIPIENT_CERT="$RUNNER_TEMP/mizan-ipa-recipient.pem"
+          export MIZAN_IPA_ENCRYPTED_PATH="$RUNNER_TEMP/Mizan.ipa.p7m"
+          printf '%s' "$public_cert" | base64 -D > "$MIZAN_IPA_RECIPIENT_CERT"
+          openssl x509 -in "$MIZAN_IPA_RECIPIENT_CERT" -noout
+          bash scripts/upload-ios-beta.sh firebase
+      - uses: actions/upload-artifact@v7
+        if: startsWith(github.ref, 'refs/tags/mizan-ios-firebase-v')
+        with:
+          name: mizan-firebase-encrypted-ipa
+          path: ${{ runner.temp }}/Mizan.ipa.p7m
+          if-no-files-found: error
+          retention-days: 1

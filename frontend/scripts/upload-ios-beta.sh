@@ -8,6 +8,17 @@ set -euo pipefail
 : "${MIZAN_ASC_ISSUER_ID:?Set the App Store Connect issuer ID secret}"
 : "${MIZAN_APPLE_TEAM_ID:?Set the Apple Developer team ID variable}"
 [[ "$MIZAN_APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]
+distribution="${1:-testflight}"
+case "$distribution" in
+  testflight) destination=upload; method=app-store-connect ;;
+  firebase)
+    destination=export; method=release-testing
+    : "${MIZAN_IOS_DISTRIBUTION_P12:?Set the distribution identity for the Ad Hoc export}"
+    : "${MIZAN_IPA_RECIPIENT_CERT:?Set the public certificate for the encrypted IPA}"
+    : "${MIZAN_IPA_ENCRYPTED_PATH:?Set the encrypted artifact destination}"
+    ;;
+  *) printf 'Unsupported iOS distribution mode: %s\n' "$distribution" >&2; exit 2 ;;
+esac
 [[ ! -e .env.production.local && ! -e ios/App/App/GoogleService-Info.plist && ! -e ios/App/Firebase/GoogleService-Info.plist ]] || {
   echo 'The signing job requires a clean checkout.' >&2
   exit 1
@@ -29,7 +40,7 @@ trap cleanup EXIT
 umask 077
 
 profile_error() {
-  printf 'App Store profile for %s is incompatible: %s. Download a current profile tied to the existing Apple Distribution certificate and update %s.\n' "$1" "$2" "$3" >&2
+  printf 'Provisioning profile for %s is incompatible: %s. Check %s.\n' "$1" "$2" "$3" >&2
   exit 1
 }
 
@@ -55,13 +66,35 @@ preflight_profile() {
   profile_has_value "$details" com.apple.security.application-groups 'group\.com\.faraday\.followfinance' ||
     profile_error "$bundle" 'missing the Mizan App Group' "$secret"
   if [[ "$target" == app ]]; then
-    profile_has_value "$details" com.apple.developer.applesignin Default &&
+    profile_has_value "$details" com.apple.developer.applesignin Default ||
+      profile_error "$bundle" 'requires Sign in with Apple (Default)' "$secret"
+    if [[ "$distribution" == testflight ]]; then
       profile_has_value "$details" com.apple.developer.devicecheck.appattest-environment production ||
-      profile_error "$bundle" 'requires Sign in with Apple (Default) and production App Attest' "$secret"
+        profile_error "$bundle" 'requires production App Attest' "$secret"
+    else
+      profile_has_value "$details" com.apple.developer.devicecheck.appattest-environment '(development|production)' ||
+        profile_error "$bundle" 'requires App Attest' "$secret"
+    fi
   fi
 }
 
-if [[ -n "${MIZAN_IOS_DISTRIBUTION_P12:-}" ]]; then
+if [[ "$distribution" == firebase ]]; then
+  for target in app share; do
+    bundle=com.faraday.followfinance
+    if [[ "$target" == share ]]; then bundle+=.share; fi
+    profile_content="$(node scripts/fetch-ios-app-store-profile.mjs "firebase-$target")"
+    preflight_profile "$target" "$bundle" "Firebase Ad Hoc profile" <<< "$profile_content"
+    unset profile_content
+  done
+  for target in app share; do
+    /usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices:0' "$workdir/$target.plist" > "$workdir/$target.device"
+    if /usr/libexec/PlistBuddy -c 'Print :ProvisionedDevices:1' "$workdir/$target.plist" >/dev/null 2>&1; then
+      profile_error "Mizan $target" 'expected exactly one designated test device' 'Firebase Ad Hoc profile'
+    fi
+  done
+  cmp "$workdir/app.device" "$workdir/share.device" ||
+    profile_error 'Mizan Share' 'test device differs from the main app' 'Firebase Ad Hoc profile'
+elif [[ -n "${MIZAN_IOS_DISTRIBUTION_P12:-}" ]]; then
   : "${MIZAN_IOS_SHARE_PROFILE:?Set the base64 App Store profile for the share extension}"
   if [[ -z "${MIZAN_IOS_APP_PROFILE:-}" ]] ||
     ! (preflight_profile app com.faraday.followfinance MIZAN_IOS_APP_PROFILE <<< "$MIZAN_IOS_APP_PROFILE") 2>/dev/null; then
@@ -142,8 +175,8 @@ cat > "$workdir/ExportOptions.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>destination</key><string>upload</string>
-  <key>method</key><string>app-store-connect</string>
+  <key>destination</key><string>$destination</string>
+  <key>method</key><string>$method</string>
   $signing
   <key>teamID</key><string>$MIZAN_APPLE_TEAM_ID</string>
   <key>manageAppVersionAndBuildNumber</key><false/>
@@ -152,3 +185,22 @@ EOF
 
 xcodebuild -exportArchive -archivePath "$workdir/Mizan.xcarchive" \
   -exportPath "$workdir/export" -exportOptionsPlist "$workdir/ExportOptions.plist" "${auth[@]}"
+
+if [[ "$distribution" == firebase ]]; then
+  ipa_files=("$workdir"/export/*.ipa)
+  [[ ${#ipa_files[@]} -eq 1 && -f "${ipa_files[0]}" ]]
+  ipa="${ipa_files[0]}"
+  unzip -q "$ipa" -d "$workdir/verify"
+  app="$workdir/verify/Payload/App.app"
+  share="$app/PlugIns/MizanShare.appex"
+  codesign --verify --deep --strict "$app"
+  cmp -s "$app/embedded.mobileprovision" "$workdir/app.mobileprovision"
+  cmp -s "$share/embedded.mobileprovision" "$workdir/share.mobileprovision"
+  for bundle in "$app" "$share"; do
+    [[ "$(plutil -extract CFBundleShortVersionString raw -o - "$bundle/Info.plist")" == "$(node -p 'require("./package.json").version')" ]]
+    [[ "$(plutil -extract CFBundleVersion raw -o - "$bundle/Info.plist")" == "$(awk '$1 == "versionCode" { print $2 }' android/app/build.gradle)" ]]
+  done
+  openssl smime -encrypt -aes256 -binary -in "$ipa" -outform DER \
+    -out "$MIZAN_IPA_ENCRYPTED_PATH" "$MIZAN_IPA_RECIPIENT_CERT"
+  printf 'Verified signed iOS IPA with both Ad Hoc profiles and encrypted it for Firebase delivery.\n'
+fi
