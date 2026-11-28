@@ -62,9 +62,14 @@ preflight_profile() {
 }
 
 if [[ -n "${MIZAN_IOS_DISTRIBUTION_P12:-}" ]]; then
-  : "${MIZAN_IOS_APP_PROFILE:?Set the base64 App Store profile for Mizan}"
   : "${MIZAN_IOS_SHARE_PROFILE:?Set the base64 App Store profile for the share extension}"
-  preflight_profile app com.faraday.followfinance MIZAN_IOS_APP_PROFILE <<< "$MIZAN_IOS_APP_PROFILE"
+  if [[ -z "${MIZAN_IOS_APP_PROFILE:-}" ]] ||
+    ! (preflight_profile app com.faraday.followfinance MIZAN_IOS_APP_PROFILE <<< "$MIZAN_IOS_APP_PROFILE") 2>/dev/null; then
+    echo 'Checking App Store Connect for the renewed main provisioning profile.'
+    MIZAN_IOS_APP_PROFILE="$(node scripts/fetch-ios-app-store-profile.mjs)" ||
+      profile_error com.faraday.followfinance 'the existing profile is stale and Apple API retrieval failed' MIZAN_IOS_APP_PROFILE
+    preflight_profile app com.faraday.followfinance MIZAN_IOS_APP_PROFILE <<< "$MIZAN_IOS_APP_PROFILE"
+  fi
   preflight_profile share com.faraday.followfinance.share MIZAN_IOS_SHARE_PROFILE <<< "$MIZAN_IOS_SHARE_PROFILE"
   unset MIZAN_IOS_APP_PROFILE MIZAN_IOS_SHARE_PROFILE
 fi
