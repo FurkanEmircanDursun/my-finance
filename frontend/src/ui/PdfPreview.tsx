@@ -158,7 +158,7 @@ export function PdfPreviewModal({ file, subtitle, onClose }: PdfPreviewModalProp
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={!canPrev || loading}
               aria-label="Önceki sayfa"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-raised text-ink transition hover:bg-hover disabled:opacity-40"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-ink transition hover:bg-hover disabled:opacity-40"
             >
               <ChevronLeft size={16} />
             </button>
@@ -170,7 +170,7 @@ export function PdfPreviewModal({ file, subtitle, onClose }: PdfPreviewModalProp
               onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
               disabled={!canNext || loading}
               aria-label="Sonraki sayfa"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-raised text-ink transition hover:bg-hover disabled:opacity-40"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-ink transition hover:bg-hover disabled:opacity-40"
             >
               <ChevronRight size={16} />
             </button>
@@ -182,7 +182,7 @@ export function PdfPreviewModal({ file, subtitle, onClose }: PdfPreviewModalProp
               onClick={() => setZoom((z) => Math.max(MIN_ZOOM, Number((z - ZOOM_STEP).toFixed(2))))}
               disabled={zoom <= MIN_ZOOM || loading || Boolean(error)}
               aria-label="Uzaklaştır"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-raised text-ink transition hover:bg-hover disabled:opacity-40"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-ink transition hover:bg-hover disabled:opacity-40"
             >
               <ZoomOut size={15} />
             </button>
@@ -194,7 +194,7 @@ export function PdfPreviewModal({ file, subtitle, onClose }: PdfPreviewModalProp
               onClick={() => setZoom((z) => Math.min(MAX_ZOOM, Number((z + ZOOM_STEP).toFixed(2))))}
               disabled={zoom >= MAX_ZOOM || loading || Boolean(error)}
               aria-label="Yakınlaştır"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-raised text-ink transition hover:bg-hover disabled:opacity-40"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-ink transition hover:bg-hover disabled:opacity-40"
             >
               <ZoomIn size={15} />
             </button>
@@ -203,7 +203,7 @@ export function PdfPreviewModal({ file, subtitle, onClose }: PdfPreviewModalProp
                 type="button"
                 onClick={() => setZoom(1)}
                 aria-label="Varsayılan boyut"
-                className="flex h-9 items-center gap-1 rounded-lg border border-line bg-raised px-2.5 text-label font-medium text-muted transition hover:bg-hover hover:text-ink"
+                className="flex min-h-11 min-w-11 items-center gap-1 rounded-lg border border-line bg-raised px-2.5 text-label font-medium text-muted transition hover:bg-hover hover:text-ink"
               >
                 <RotateCcw size={13} /> Sığdır
               </button>

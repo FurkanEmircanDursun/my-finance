@@ -548,6 +548,10 @@
   box-shadow: inset 0 0 0 1px var(--accent-border);
 }
 
+.mizan-cal-window {
+  margin-block-start: 1.25rem;
+}
+
 .mizan-cal-weekdays {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -885,9 +889,18 @@
     padding: 16px 14px;
   }
 
+  .mizan-cal-window {
+    /* Use the card's side padding for the seven 44px day targets. */
+    margin-inline: -14px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+
   .mizan-cal-weekdays,
   .mizan-cal-grid {
     gap: 3px;
+    grid-template-columns: repeat(7, minmax(44px, 1fr));
+    min-inline-size: 326px;
   }
 
   .mizan-cal-day,
@@ -895,6 +908,10 @@
     min-height: 54px;
     padding: 6px 4px;
     border-radius: 9px;
+  }
+
+  .mizan-cal-day:focus-visible {
+    outline-offset: -2px;
   }
 
   .mizan-cal-day__num {
@@ -951,19 +968,22 @@
   }
 
   .workspace-toolbar-context {
-    gap: 4px;
+    flex-basis: 0;
+    gap: 3px;
   }
 
   .workspace-toolbar .toolbar-actions {
-    gap: 4px;
+    gap: 3px;
   }
 
   .workspace-toolbar .period-trigger {
-    padding-inline: 8px;
+    padding-inline: 6px;
+    gap: 4px;
     font-size: 0.76rem;
   }
 
-  .workspace-body .mobile-brand {
-    min-width: 36px;
+  .workspace-toolbar .period-trigger > span {
+    white-space: normal;
+    line-height: 1.35;
   }
 }

@@ -351,80 +351,82 @@ function FinancialCalendarView({
           </div>
         </div>
 
-        {/* 7-column Weekday Header */}
-        <div className="mizan-cal-weekdays mt-5" aria-hidden="true">
-          {WEEKDAY_SHORT.map((w) => (
-            <span key={w}>{w}</span>
-          ))}
-        </div>
+        <div className="mizan-cal-window" role="region" aria-label="Takvim günleri" tabIndex={0}>
+          {/* 7-column Weekday Header */}
+          <div className="mizan-cal-weekdays" aria-hidden="true">
+            {WEEKDAY_SHORT.map((w) => (
+              <span key={w}>{w}</span>
+            ))}
+          </div>
 
-        {/* 7-column Calendar Day Grid */}
-        <div className="mizan-cal-grid" role="grid" aria-label={`${monthLabel(calMonth)} finansal takvim`}>
-          {Array.from({ length: leadingBlanks }).map((_, i) => (
-            <span key={`blank-${i}`} className="mizan-cal-blank" aria-hidden="true" />
-          ))}
+          {/* 7-column Calendar Day Grid */}
+          <div className="mizan-cal-grid" role="grid" aria-label={`${monthLabel(calMonth)} finansal takvim`}>
+            {Array.from({ length: leadingBlanks }).map((_, i) => (
+              <span key={`blank-${i}`} className="mizan-cal-blank" aria-hidden="true" />
+            ))}
 
-          {Array.from({ length: totalDays }).map((_, i) => {
-            const dayNum = i + 1
-            const key = makeDayKey(yearOf(calMonth), monthIndexOf(calMonth) + 1, dayNum)
-            const cell = byDay.get(key)
-            const spend = cell?.spend ?? 0
-            const income = cell?.income ?? 0
-            const events = cell?.events ?? []
-            const isToday = key === today
-            const isSelected = key === selectedDay
+            {Array.from({ length: totalDays }).map((_, i) => {
+              const dayNum = i + 1
+              const key = makeDayKey(yearOf(calMonth), monthIndexOf(calMonth) + 1, dayNum)
+              const cell = byDay.get(key)
+              const spend = cell?.spend ?? 0
+              const income = cell?.income ?? 0
+              const events = cell?.events ?? []
+              const isToday = key === today
+              const isSelected = key === selectedDay
 
-            const ratio = peakSpend > 0 && spend > 0 ? spend / peakSpend : 0
-            const heat =
-              spend <= 0 ? 0 : ratio > 0.7 ? 4 : ratio > 0.4 ? 3 : ratio > 0.15 ? 2 : 1
+              const ratio = peakSpend > 0 && spend > 0 ? spend / peakSpend : 0
+              const heat =
+                spend <= 0 ? 0 : ratio > 0.7 ? 4 : ratio > 0.4 ? 3 : ratio > 0.15 ? 2 : 1
 
-            const hasCutoff = events.some((e) => e.type === 'cutoff')
-            const hasDue = events.some((e) => e.type === 'due')
-            const hasRecurring = events.some((e) => e.type === 'recurring')
+              const hasCutoff = events.some((e) => e.type === 'cutoff')
+              const hasDue = events.some((e) => e.type === 'due')
+              const hasRecurring = events.some((e) => e.type === 'recurring')
 
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => {
-                  hapticTap()
-                  setSelectedDay(key)
-                }}
-                aria-pressed={isSelected}
-                aria-label={`${fullDayLabel(key)}, harcama ${money2(spend)}${hasDue ? ', son ödeme günü' : ''}${hasCutoff ? ', ekstre kesim günü' : ''}`}
-                className={clsx(
-                  'mizan-cal-day',
-                  heat > 0 && `mizan-cal-day--heat-${heat}`,
-                  isToday && 'is-today',
-                  isSelected && 'is-selected',
-                )}
-              >
-                <div className="mizan-cal-day__top">
-                  <span className="mizan-cal-day__num num">{dayNum}</span>
-                  <span className="mizan-cal-day__dots">
-                    {income > 0 && <i className="bg-positive" title="Gelir" />}
-                    {hasCutoff && <i className="bg-warning" title="Kart ekstre kesimi" />}
-                    {hasDue && <i className="bg-negative" title="Son ödeme tarihi" />}
-                    {hasRecurring && <i className="bg-[#38BDF8]" title="Beklenen abonelik" />}
-                  </span>
-                </div>
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    hapticTap()
+                    setSelectedDay(key)
+                  }}
+                  aria-pressed={isSelected}
+                  aria-label={`${fullDayLabel(key)}, harcama ${money2(spend)}${hasDue ? ', son ödeme günü' : ''}${hasCutoff ? ', ekstre kesim günü' : ''}`}
+                  className={clsx(
+                    'mizan-cal-day',
+                    heat > 0 && `mizan-cal-day--heat-${heat}`,
+                    isToday && 'is-today',
+                    isSelected && 'is-selected',
+                  )}
+                >
+                  <div className="mizan-cal-day__top">
+                    <span className="mizan-cal-day__num num">{dayNum}</span>
+                    <span className="mizan-cal-day__dots">
+                      {income > 0 && <i className="bg-positive" title="Gelir" />}
+                      {hasCutoff && <i className="bg-warning" title="Kart ekstre kesimi" />}
+                      {hasDue && <i className="bg-negative" title="Son ödeme tarihi" />}
+                      {hasRecurring && <i className="bg-[#38BDF8]" title="Beklenen abonelik" />}
+                    </span>
+                  </div>
 
-                <div className="mizan-cal-day__amount num">
-                  {spend > 0 ? (
-                    <span>{moneyCompact(spend)}</span>
-                  ) : income > 0 ? (
-                    <span className="text-positive">+{moneyCompact(income)}</span>
-                  ) : hasDue && hasCutoff ? (
-                    <span className="text-negative">Kesim · Ödeme</span>
-                  ) : hasDue ? (
-                    <span className="text-negative">Son Ödeme</span>
-                  ) : hasCutoff ? (
-                    <span className="text-warning">Kesim</span>
-                  ) : null}
-                </div>
-              </button>
-            )
-          })}
+                  <div className="mizan-cal-day__amount num">
+                    {spend > 0 ? (
+                      <span>{moneyCompact(spend)}</span>
+                    ) : income > 0 ? (
+                      <span className="text-positive">+{moneyCompact(income)}</span>
+                    ) : hasDue && hasCutoff ? (
+                      <span className="text-negative">Kesim · Ödeme</span>
+                    ) : hasDue ? (
+                      <span className="text-negative">Son Ödeme</span>
+                    ) : hasCutoff ? (
+                      <span className="text-warning">Kesim</span>
+                    ) : null}
+                  </div>
+                </button>
+              )
+            })}
+          </div>
         </div>
       </section>
 

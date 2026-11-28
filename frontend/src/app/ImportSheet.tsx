@@ -97,8 +97,8 @@ function PreviewButton({
       onClick={() => onPreview(file)}
       aria-label={`${file.name} PDF önizleme`}
       className={clsx(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-raised font-medium text-ink transition hover:border-accent-border hover:bg-hover hover:text-accent-text',
-        compact ? 'h-8 px-2.5 text-[12px]' : 'h-9 px-3 text-label',
+        'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-raised font-medium text-ink transition hover:border-accent-border hover:bg-hover hover:text-accent-text',
+        compact ? 'px-2.5 text-[12px]' : 'px-3 text-label',
       )}
     >
       <Eye size={compact ? 13 : 14} />
@@ -751,7 +751,7 @@ function Picker({
               <button
                 type="button"
                 onClick={() => setQueue([])}
-                className="text-label font-medium text-faint transition hover:text-negative"
+                className="min-h-11 text-label font-medium text-faint transition hover:text-negative"
               >
                 Tümünü temizle
               </button>
@@ -796,7 +796,7 @@ function Picker({
                       type="button"
                       aria-label={`${file.name} dosyasını kaldır`}
                       onClick={() => setQueue((prev) => prev.filter((_, i) => i !== index))}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-faint transition hover:bg-hover hover:text-ink"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-faint transition hover:bg-hover hover:text-ink"
                     >
                       <X size={15} />
                     </button>
