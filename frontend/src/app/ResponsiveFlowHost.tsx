@@ -3,7 +3,7 @@ import {
   useSyncExternalStore, type ReactNode,
 } from 'react'
 import {
-  closeFlowHistoryEntry, getNavigationSnapshot, markFlowHistoryClosed, pushFlowHistoryEntry, useNavigationEntry,
+  closeFlowHistoryEntry, getNavigationSnapshot, markFlowHistoryClosed, navigationOpener, pushFlowHistoryEntry, useNavigationEntry,
 } from './navigation'
 
 const mobileQuery = '(max-width: 799px)'
@@ -42,7 +42,7 @@ export function ResponsiveFlowProvider({ children }: { children: ReactNode }) {
   const [hostMounted, setHostMounted] = useState(false)
   const liveLayers = useRef(new Map<string, FlowLayer>())
   const register = useCallback((onBack: () => void) => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const opener = navigationOpener()
     const id = pushFlowHistoryEntry([...liveLayers.current.keys()])
     const target = document.createElement('div')
     target.className = 'workspace-flow-layer'

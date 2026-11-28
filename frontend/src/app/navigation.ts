@@ -80,6 +80,28 @@ let skippedHistoryEntry: string | undefined
 const focusByScreen = new Map<string, HTMLElement>()
 const listeners = new Set<() => void>()
 const closedFlowIds = new Set<string>()
+const interactiveControl = 'a[href], button, summary, [role="button"], [role="tab"], [role="menuitem"], [role="option"]'
+let activation: { element: HTMLElement } | null = null
+
+function captureActivation(event: MouseEvent) {
+  const control = event.target instanceof Element ? event.target.closest(interactiveControl) : null
+  const origin = control instanceof HTMLElement && !control.closest('[inert], [hidden], :disabled')
+    ? { element: control }
+    : null
+  activation = origin
+  if (origin) {
+    setTimeout(() => {
+      if (activation === origin) activation = null
+    }, 0)
+  }
+}
+
+export function navigationOpener() {
+  // WebKit can blur a button just before its tap dispatches click.
+  if (activation?.element.isConnected) return activation.element
+  const element = document.activeElement
+  return element instanceof HTMLElement && element !== document.body ? element : null
+}
 
 function nextKey() {
   sequence += 1
@@ -140,6 +162,7 @@ export function subscribeNavigation(callback: () => void) {
   if (!listeners.size) {
     window.addEventListener('popstate', onTraversal)
     window.addEventListener('hashchange', onTraversal)
+    document.addEventListener('click', captureActivation, true)
   }
   listeners.add(callback)
   return () => {
@@ -147,6 +170,8 @@ export function subscribeNavigation(callback: () => void) {
     if (listeners.size) return
     window.removeEventListener('popstate', onTraversal)
     window.removeEventListener('hashchange', onTraversal)
+    document.removeEventListener('click', captureActivation, true)
+    activation = null
   }
 }
 
@@ -187,9 +212,8 @@ export function navigateTo(view: ViewId, id?: string): void {
 }
 
 function rememberFocus(screenKey: string) {
-  if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
-    focusByScreen.set(screenKey, document.activeElement)
-  }
+  const opener = navigationOpener()
+  if (opener) focusByScreen.set(screenKey, opener)
 }
 
 export function restoredNavigationFocus(screenKey: string) {

@@ -66,7 +66,7 @@ function browserHistory(initialHash: string) {
   }
 
   vi.stubGlobal('window', Object.assign(events, { location, history }))
-  vi.stubGlobal('document', { activeElement: null })
+  vi.stubGlobal('document', Object.assign(new EventTarget(), { activeElement: null }))
   vi.stubGlobal('HTMLElement', class {})
   return () => new Promise<void>(resolve => setTimeout(resolve, 0))
 }
