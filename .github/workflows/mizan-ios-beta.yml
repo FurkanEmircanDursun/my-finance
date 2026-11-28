@@ -36,7 +36,7 @@ jobs:
       - name: Verify the release tag matches the app version
         if: github.ref_type == 'tag'
         run: |
-          node -e 'const expected = "mizan-ios-v" + require("./package.json").version; if (process.env.GITHUB_REF_NAME !== expected) throw new Error(`Expected release tag ${expected}`)'
+          node -e 'const expected = "mizan-ios-v" + require("./package.json").version; const tag = process.env.GITHUB_REF_NAME; if (tag !== expected && !(tag?.startsWith(expected) && /^-retry-[1-9]\d*$/.test(tag.slice(expected.length)))) throw new Error(`Expected release tag ${expected}`)'
       - run: npm ci
       - run: npm run build
       - run: npm run ios:sync && npm run ios:validate

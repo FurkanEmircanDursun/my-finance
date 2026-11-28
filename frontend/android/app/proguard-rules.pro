@@ -27,3 +27,14 @@
 -keep class com.google.firebase.crashlytics.** { *; }
 -keep class androidx.credentials.** { *; }
 -keep class com.google.android.libraries.identity.googleid.** { *; }
+
+# Capawesome compiles the optional Facebook handler against compile-only types.
+# This app configures Google and Apple, so it never initializes that handler.
+-dontwarn com.facebook.AccessToken
+-dontwarn com.facebook.CallbackManager
+-dontwarn com.facebook.CallbackManager$Factory
+-dontwarn com.facebook.FacebookCallback
+-dontwarn com.facebook.FacebookException
+-dontwarn com.facebook.login.LoginManager
+-dontwarn com.facebook.login.LoginResult
+-dontwarn com.facebook.login.widget.LoginButton

@@ -2,6 +2,8 @@
 
 Bu cevaplar 3.1.0 uygulamasındaki veri akışlarına göre hazırlanmıştır. Onaydan önce mağazada aynı anda dağıtılan önceki sürümleri, üretim Firebase ayarlarını ve analitik veri paylaşımı seçeneklerini de doğrula. Eski bir sürüm kaynak PDF yükleyebiliyorsa Google Play'deki Dosyalar ve belgeler beyanı o sürüm dağıtıldığı sürece korunur.
 
+iOS SwiftPM varsayılanları, Google girişinin yanında Capawesome Authentication paketinin isteğe bağlı Facebook ürünlerini ve reklam kimliği desteği olan Analytics ürününü bağlar. Mizan çalışma zamanında Google ve Apple sağlayıcılarını seçer. Reklam onayları varsayılan kapalıdır, uygulama ATT istemez ve Analytics IDFV devre dışıdır. Dağıtılan IPA'nın birleşik gizlilik raporunu ve üçüncü taraf SDK ağ davranışını 3.1.0 Apple beyanıyla karşılaştır.
+
 ## Google Play formu
 
 - Uygulama listelenen kullanıcı veri türlerinden topluyor mu? **Evet**.
