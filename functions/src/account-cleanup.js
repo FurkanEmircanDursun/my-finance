@@ -1,5 +1,5 @@
 /**
- * Pure orchestration for atomic account & cloud data erasure via Firebase Admin SDK.
+ * Orchestrates account and cloud data erasure via Firebase Admin SDK.
  *
  * Unlike client-side cleanup, this removes:
  * - Every Firestore subcollection under `users/{uid}` (including server-only
@@ -36,7 +36,8 @@ export function assertAuthenticatedUid(auth) {
 
 export function assertRecentAuth(auth, nowSeconds = Math.floor(Date.now() / 1000)) {
   const authTime = Number(auth?.token?.auth_time)
-  if (!Number.isFinite(authTime) || authTime <= 0 || nowSeconds - authTime > MAX_RECENT_AUTH_SECONDS) {
+  if (!Number.isInteger(authTime) || authTime <= 0 || authTime > nowSeconds + 60 ||
+      nowSeconds - authTime > MAX_RECENT_AUTH_SECONDS) {
     throw new AccountCleanupError('failed-precondition', 'Recent authentication is required.')
   }
 }
@@ -48,6 +49,7 @@ export function assertRecentAuth(auth, nowSeconds = Math.floor(Date.now() / 1000
  */
 export async function executeAccountCleanup({
   auth,
+  expectedUid,
   deleteAccount,
   deleteFirestoreUserTree,
   deleteStoragePrefix,
@@ -56,6 +58,9 @@ export async function executeAccountCleanup({
   nowSeconds = Math.floor(Date.now() / 1000),
 }) {
   const uid = assertAuthenticatedUid(auth)
+  if (expectedUid !== undefined && expectedUid !== uid) {
+    throw new AccountCleanupError('permission-denied', 'The signed-in account changed.')
+  }
   if (deleteAccount) {
     assertRecentAuth(auth, nowSeconds)
   }
@@ -69,7 +74,7 @@ export async function executeAccountCleanup({
     // Missing/unprovisioned bucket is benign when no Storage objects were ever created.
     const status = Number(error?.code ?? error?.status)
     const msg = String(error?.message ?? '')
-    if (status !== 404 && !/not found|no such bucket/i.test(msg)) {
+    if (status !== 404 || !/bucket (does not exist|was not found|not found)|no such bucket/i.test(msg)) {
       throw error
     }
   }
@@ -77,7 +82,7 @@ export async function executeAccountCleanup({
   let authDeleted = false
   if (deleteAccount) {
     if (revokeTokens) {
-      await revokeTokens(uid).catch(() => {})
+      await revokeTokens(uid)
     }
     await deleteAuthUser(uid)
     authDeleted = true

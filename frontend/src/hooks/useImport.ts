@@ -6,13 +6,10 @@ import { StatementValidationError, isPdfFile, MAX_STATEMENT_BYTES } from '../ing
 import { assessStatementWarnings, findOwnershipMismatch } from '../ingest/ownership'
 import { UserFacingError } from '../core/errors'
 import { uid } from '../core/hash'
+import { redactStatementSecrets } from '../core/text'
 import { useStore } from '../store/AppStore'
 import { storageAvailable } from '../firebase/available'
-import {
-  classifyFailedStatementUpload,
-  failedStatementUploadEnabled,
-  uploadFailedStatement,
-} from '../firebase/failedStatements'
+import { classifyFailedStatementUpload } from '../firebase/failedStatements'
 import type { CreditCard, ImportErrorCode, ImportOutcome, ParseResult, Statement, Transaction } from '../domain/types'
 import { assignResultCard } from '../domain/cards'
 import { legacyCardKey, resolveImportCard } from '../domain/cardLifecycle'
@@ -274,7 +271,7 @@ export function useImport() {
           const statement: Statement = {
             id: statementId,
             label: result.label,
-            fileName: file.name,
+            fileName: redactStatementSecrets(file.name),
             ...(pdfSha256 ? { pdfSha256 } : {}),
             ...(result.cardholderName ? { cardholderName: result.cardholderName } : {}),
             bank: result.bank,
@@ -326,30 +323,10 @@ export function useImport() {
                 ? error.message
                 : 'Dosya eklenemedi. Bankandan özgün ekstre PDF’sini indirip yeniden dene.'
           const errorCode = classifyImportError(error)
-          let diagnosticReport: ImportOutcome['diagnosticReport']
           let diagnosticCandidate: ImportOutcome['diagnosticCandidate']
           const classification = classifyFailedStatementUpload(error, failedParsed, failureStage)
           if (classification && authUser?.uid && !authUser.isAnonymous && storageAvailable) {
-            if (failedStatementUploadEnabled()) {
-              diagnosticReport =
-                (await uploadFailedStatement({
-                  uid: authUser.uid,
-                  file,
-                  sha256: pdfSha256,
-                  classification,
-                  userMessage: message,
-                  parsed: failedParsed,
-                })) ?? undefined
-              if (session !== lifetime.current) return
-            } else {
-              // KVKK explicit opt-in: never auto-upload raw statements; let the user decide per file.
-              diagnosticCandidate = {
-                classification,
-                sha256: pdfSha256,
-                userMessage: message,
-                parsed: failedParsed,
-              }
-            }
+            diagnosticCandidate = { classification, sha256: pdfSha256 }
           }
           outcomes.push({
             fileName: file.name,
@@ -358,7 +335,6 @@ export function useImport() {
             duplicates: 0,
             error: message,
             ...(errorCode ? { errorCode } : {}),
-            ...(diagnosticReport ? { diagnosticReport } : {}),
             ...(diagnosticCandidate ? { diagnosticCandidate } : {}),
           })
         }

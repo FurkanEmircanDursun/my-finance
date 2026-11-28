@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const sdk = vi.hoisted(() => ({
   initializeFirestore: vi.fn(), memoryLocalCache: vi.fn(() => ({ kind: 'memory' })),
   persistentLocalCache: vi.fn(() => ({ kind: 'persistent' })), persistentSingleTabManager: vi.fn(),
-  terminate: vi.fn(), clearIndexedDbPersistence: vi.fn(),
+  terminate: vi.fn(), clearIndexedDbPersistence: vi.fn(), waitForPendingWrites: vi.fn(),
 }))
 const platform = vi.hoisted(() => ({ isNative: vi.fn(() => false) }))
 vi.mock('firebase/firestore', () => sdk)
@@ -13,8 +13,9 @@ beforeEach(() => {
   platform.isNative.mockReturnValue(false)
   sdk.initializeFirestore.mockReturnValue({ id: 'old' })
   sdk.terminate.mockResolvedValue(undefined); sdk.clearIndexedDbPersistence.mockResolvedValue(undefined)
+  sdk.waitForPendingWrites.mockResolvedValue(undefined)
 })
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 describe('device-only Firebase cache cleanup', () => {
   it('uses session-scoped SDK memory without a financial cache on disk', async () => {
     const api = await import('./db')
@@ -61,5 +62,30 @@ describe('device-only Firebase cache cleanup', () => {
     await api.prepareFirebaseDeviceCache(null)
     expect(values.has(key)).toBe(false)
     expect(api.hasPersistentCache()).toBe(false)
+  })
+})
+
+describe('release entry pending-write guard', () => {
+  it('skips the SDK persistence check for a web memory cache', async () => {
+    const api = await import('./db')
+    await api.confirmFirebaseDeviceWrites()
+    expect(sdk.initializeFirestore).not.toHaveBeenCalled()
+    expect(sdk.waitForPendingWrites).not.toHaveBeenCalled()
+  })
+
+  it('keeps a native cache intact if uploaded writes cannot be confirmed', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('localStorage', { getItem: () => 'previous', setItem: vi.fn() })
+    vi.stubGlobal('indexedDB', {})
+    platform.isNative.mockReturnValue(true)
+    sdk.waitForPendingWrites.mockImplementation(() => new Promise(() => {}))
+    const api = await import('./db')
+    await api.prepareFirebaseDeviceCache('previous')
+    const result = expect(api.confirmFirebaseDeviceWrites()).rejects.toThrow('eşitlenmeyi bekleyen kayıtlar')
+    await vi.advanceTimersByTimeAsync(10_000)
+    await result
+    expect(sdk.waitForPendingWrites).toHaveBeenCalledWith(api.getFirebaseDb())
+    expect(sdk.terminate).not.toHaveBeenCalled()
+    expect(sdk.clearIndexedDbPersistence).not.toHaveBeenCalled()
   })
 })

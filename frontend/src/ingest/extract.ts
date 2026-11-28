@@ -372,8 +372,10 @@ async function ocrViaService(file: File, endpoint: string, onProgress?: Progress
 
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 120_000)
-    const res = await fetch(endpoint.trim(), { method: 'POST', body, signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
-    clearTimeout(timeout)
+    const res = await fetch(endpoint.trim(), {
+      method: 'POST', body, signal: controller.signal, credentials: 'omit',
+      referrerPolicy: 'no-referrer', redirect: 'error',
+    }).finally(() => clearTimeout(timeout))
 
     if (!res.ok) return null
     const json = await res.json()

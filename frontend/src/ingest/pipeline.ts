@@ -4,7 +4,7 @@ import { createCategorizer } from './categorize'
 import { assignIds } from './identity'
 import { extractCardholderName } from './ownership'
 import { reconcile } from './reconcile'
-import { fold, normalizeMerchant } from '../core/text'
+import { fold, normalizeMerchant, redactStatementSecrets } from '../core/text'
 import { monthLabel, monthOf } from '../core/date'
 import type { CategoryRule, ParseResult, Transaction } from '../domain/types'
 
@@ -100,7 +100,9 @@ export function parseStatementText(text: string, options: TextParseOptions): Par
 
   const ruleMerchants = new Set(options.rules.map((r) => r.merchant))
   const bank = adapter.bank
-  const merchants = output.rows.map((row) => normalizeMerchant(row.description))
+  const descriptions = output.rows.map(row => redactStatementSecrets(row.description))
+  const merchants = descriptions.map(normalizeMerchant)
+  const accountLabel = redactStatementSecrets(output.accountLabel)
 
   const ids = assignIds(
     output.rows.map((row) => ({
@@ -119,14 +121,14 @@ export function parseStatementText(text: string, options: TextParseOptions): Par
   const transactions: Transaction[] = output.rows.map((row, i) => ({
     id: ids[i],
     date: row.date,
-    description: row.description,
+    description: descriptions[i],
     merchant: merchants[i],
     amount: row.amount,
     kind: row.kind,
     category: resolveCategory(row, merchants[i]),
     categoryLocked: ruleMerchants.has(merchants[i]),
     bank,
-    accountLabel: output.accountLabel,
+    accountLabel,
     installment: row.installment,
     source: adapter.id === 'csv' ? 'csv' : 'statement',
     // An instalment prints its original purchase date, which can sit months
@@ -134,19 +136,19 @@ export function parseStatementText(text: string, options: TextParseOptions): Par
     ...(billedOn(row.date, row.installment, output.periodStart, periodEnd) ? { billedOn: periodEnd! } : {}),
     ...(row.foreign ? { foreign: row.foreign } : {}),
     ...(row.reward ? { reward: row.reward } : {}),
-    raw: row.raw,
+    raw: redactStatementSecrets(row.raw),
   }))
 
   const label = periodEnd
-    ? `${output.accountLabel} · ${monthLabel(monthOf(periodEnd))}`
-    : `${output.accountLabel} · ${options.fileName}`
+    ? `${accountLabel} · ${monthLabel(monthOf(periodEnd))}`
+    : `${accountLabel} · ${redactStatementSecrets(options.fileName)}`
 
   const reportedCardLast4 = adapter.id === 'csv' ? undefined : maskedCardSuffix(text)
   const cardholderName = adapter.id === 'csv' ? undefined : extractCardholderName(text)
   return {
     bank,
     engine: options.engine,
-    accountLabel: output.accountLabel,
+    accountLabel,
     ...(reportedCardLast4 ? { reportedCardLast4 } : {}),
     ...(cardholderName ? { cardholderName } : {}),
     transactions,
@@ -158,7 +160,7 @@ export function parseStatementText(text: string, options: TextParseOptions): Par
     summary: output.summary,
     reconciliation,
     ...(printedTotalsMismatch ? { printedTotalsMismatch: true } : {}),
-    ignored: output.ignored,
+    ignored: output.ignored.map(row => ({ ...row, description: redactStatementSecrets(row.description) })),
   }
 }
 

@@ -18,6 +18,26 @@ beforeEach(async () => { await env.clearFirestore() })
 after(async () => { await env?.cleanup() })
 const owner = () => env.authenticatedContext('owner', { firebase: { sign_in_provider: 'google.com' } }).firestore()
 const attackers = () => [env.authenticatedContext('other').firestore(), env.unauthenticatedContext().firestore()]
+
+test('legal receipts are owner-created, timestamped and immutable', async () => {
+  const path = 'users/owner/legalReceipts/2026-11-28'
+  const ownerReceipt = doc(owner(), path)
+  const receipt = () => ({ noticeAcknowledged: true, termsAccepted: true, recordedAt: serverTimestamp() })
+  const anonymous = env.authenticatedContext('owner', { firebase: { sign_in_provider: 'anonymous' } }).firestore()
+
+  for (const db of [...attackers(), anonymous]) {
+    await assertFails(getDoc(doc(db, path)))
+    await assertFails(setDoc(doc(db, path), receipt()))
+  }
+  await assertFails(setDoc(ownerReceipt, { ...receipt(), recordedAt: new Date(0) }))
+  await assertFails(setDoc(ownerReceipt, { ...receipt(), diagnosticsConsent: true }))
+  await assertFails(setDoc(ownerReceipt, { ...receipt(), termsAccepted: false }))
+  await assertFails(setDoc(doc(owner(), 'users/owner/legalReceipts/unknown'), receipt()))
+  await assertSucceeds(setDoc(ownerReceipt, receipt()))
+  assert.equal((await assertSucceeds(getDoc(ownerReceipt))).data().termsAccepted, true)
+  await assertFails(updateDoc(ownerReceipt, { recordedAt: serverTimestamp() }))
+  await assertFails(deleteDoc(ownerReceipt))
+})
 const time = Date.UTC(2026, 10, 14)
 const devicePath = 'users/owner/pushDevices/0123456789abcdef0123456789abcdef'
 const registration = () => ({ token: 'TEST_TOKEN_DO_NOT_SEND_12345', enabled: true, hour: 9, timeZone: 'Europe/Istanbul', updatedAt: serverTimestamp() })

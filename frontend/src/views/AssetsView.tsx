@@ -21,6 +21,7 @@ import { Button, Empty, Field, TextInput } from '../ui/primitives'
 import { Select } from '../ui/Select'
 import { Modal } from '../ui/Modal'
 import { MoneyValue } from '../ui/MoneyValue'
+import { FinanceNotice } from '../ui/FinanceNotice'
 import { InteractiveDonutChart, type DonutSlice } from '../ui/charts'
 import { Stagger } from '../ui/motion'
 import { useFeedback } from '../ui/Feedback'
@@ -205,6 +206,7 @@ export function AssetsView({ embedded = false }: { embedded?: boolean } = {}) {
           </Button>
         </div>
       )}
+      {!embedded && <FinanceNotice />}
 
       <Stagger index={0}>
         <section className="bento-hero bento-hero--gold assets-summary" aria-labelledby="assets-total-title">

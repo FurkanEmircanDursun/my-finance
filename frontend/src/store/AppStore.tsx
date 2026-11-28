@@ -26,7 +26,7 @@ import { disconnectCloudPush } from '../platform/push'
 import { setAnalyticsConsent } from '../platform/analytics'
 import { setCrashlyticsEnabled } from '../platform/crashlytics'
 import { setDiagnosticsConsent } from '../platform/diagnostics'
-import { clearRecordedFailedStatements, setFailedStatementUploadEnabled } from '../firebase/failedStatements'
+import { clearRecordedFailedStatements } from '../firebase/failedStatements'
 import { clearMerchantCache } from '../core/text'
 import { isNative } from '../platform'
 import { onAppBackground } from '../platform/native'
@@ -50,8 +50,9 @@ interface StoreValue {
   syncNow: () => void
   legacyMigration: { pinRequired: boolean } | null
   migrateLegacy: (choice: 'import' | 'later', pin?: string) => Promise<void>
-  eraseCloud: (options: { deleteAccount: boolean }) => Promise<void>
+  eraseCloud: (options: { deleteAccount: boolean; nativeIdToken?: string }) => Promise<void>
   logout: () => Promise<void>
+  logoutForRelease: (expectedUid: string) => Promise<void>
   sessionBusy: boolean
   sessionError: string | null
   dataEpoch: number
@@ -69,7 +70,6 @@ async function clearAccountSession(previousUid: string | null = null, cleanPush 
   const { clearFirebaseDeviceCache } = await import('../firebase/db')
   try { sessionStorage.removeItem('my-finance:explore') } catch { /* Ignore restricted storage modes. */ }
   clearRecordedFailedStatements(previousUid ?? undefined)
-  setFailedStatementUploadEnabled(false)
   await Promise.all([
     setAnalyticsConsent(false),
     setDiagnosticsConsent(false),
@@ -463,7 +463,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setEngineEpoch(n => n + 1)
   }, [uid, legacyMigration])
 
-  const exit = useCallback(async (action: 'logout' | 'erase' | 'delete') => {
+  const exit = useCallback(async (action: 'logout' | 'erase' | 'delete', nativeIdToken?: string) => {
     const uid = authUserRef.current?.uid
     if (!uid || operationRunning.current) return
     if (action === 'logout' && engineRef.current?.hasUnsavedChanges()) {
@@ -485,18 +485,16 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       if (generation !== sessionEpoch.current || auth.getCurrentAuthUser()?.uid !== uid) {
         throw new UserFacingError('Hesap değişti. Lütfen işlemi yeniden başlat.')
       }
-      let authAlreadyDeleted = false
       if (action !== 'logout') {
         const { wipeCloudData } = await import('../sync/cloudAdmin')
-        const result = await wipeCloudData(uid, { deleteAccount: action === 'delete' })
-        authAlreadyDeleted = result.authDeleted
+        await wipeCloudData(uid, { deleteAccount: action === 'delete', nativeIdToken })
       }
-      if (action === 'delete') await auth.deleteCurrentAccount(uid, authAlreadyDeleted)
+      if (action === 'delete') await auth.finishDeletedAccountSession(uid)
       else await auth.signOutSession(uid)
       acceptAuthUser(auth.getCurrentAuthUser())
       await cleanupPending.current
     } catch (error) {
-      setSessionError(firebaseErrorMessage(error, 'session'))
+      setSessionError(firebaseErrorMessage(error, action === 'logout' ? 'session' : 'general'))
       throw error
     } finally {
       operationRunning.current = false
@@ -506,7 +504,25 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, [acceptAuthUser])
 
   const logout = useCallback(() => exit('logout'), [exit])
-  const eraseCloud = useCallback(({ deleteAccount }: { deleteAccount: boolean }) => exit(deleteAccount ? 'delete' : 'erase'), [exit])
+  const logoutForRelease = useCallback(async (expectedUid: string) => {
+    if (!navigator.onLine) {
+      throw new UserFacingError('Oturumunu yenilemek için internete bağlanıp tekrar dene.')
+    }
+    // Native Firestore may also be replaying persisted writes from an earlier launch.
+    // The regular logout guard accounts for current in-memory changes.
+    if (isNative()) {
+      await cleanupPending.current
+      const { confirmFirebaseDeviceWrites } = await import('../firebase/db')
+      await confirmFirebaseDeviceWrites()
+    }
+    const user = authUserRef.current
+    if (user?.uid !== expectedUid || user.isAnonymous || operationRunning.current) {
+      throw new UserFacingError('Oturum değişti. Lütfen yeniden dene.')
+    }
+    await logout()
+  }, [logout])
+  const eraseCloud = useCallback(({ deleteAccount, nativeIdToken }: { deleteAccount: boolean; nativeIdToken?: string }) =>
+    exit(deleteAccount ? 'delete' : 'erase', nativeIdToken), [exit])
 
 
   const visible = useMemo(
@@ -568,10 +584,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<StoreValue>(
     () => ({
       state, getCurrentState, dispatch, visible, analysis, overall, cloudAvailable, authUser, authReady, authError, retryAuth, sync,
-      syncNow, legacyMigration, migrateLegacy, eraseCloud, refreshAuthUser, logout, sessionBusy, sessionError, dataEpoch,
+      syncNow, legacyMigration, migrateLegacy, eraseCloud, refreshAuthUser, logout, logoutForRelease, sessionBusy, sessionError, dataEpoch,
       loadedPeriods, historyReady, requestPeriod, ensureHistory,
     }),
-    [state, getCurrentState, dispatch, visible, analysis, overall, authUser, authReady, authError, retryAuth, sync, syncNow, legacyMigration, migrateLegacy, eraseCloud, refreshAuthUser, logout, sessionBusy, sessionError, dataEpoch, loadedPeriods, historyReady, requestPeriod, ensureHistory],
+    [state, getCurrentState, dispatch, visible, analysis, overall, authUser, authReady, authError, retryAuth, sync, syncNow, legacyMigration, migrateLegacy, eraseCloud, refreshAuthUser, logout, logoutForRelease, sessionBusy, sessionError, dataEpoch, loadedPeriods, historyReady, requestPeriod, ensureHistory],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

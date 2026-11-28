@@ -39,6 +39,8 @@ vi.mock('@capacitor-firebase/authentication', () => ({
   FirebaseAuthentication: {
     signInWithGoogle: vi.fn(),
     signInWithApple: vi.fn(),
+    revokeAccessToken: vi.fn(),
+    getIdToken: vi.fn(),
     signOut: vi.fn(),
   },
 }))
@@ -244,5 +246,30 @@ describe('Apple sign-in across platforms', () => {
       session.auth.currentUser,
       expect.objectContaining({ providerId: 'apple.com' }),
     )
+  })
+
+  it('revokes Apple access for a linked account before the deletion flow can proceed', async () => {
+    session.auth.currentUser = {
+      uid: 'apple-u', isAnonymous: false, providerData: [{ providerId: 'google.com' }, { providerId: 'apple.com' }],
+    }
+    session.native = true
+    vi.mocked(FirebaseAuthentication.signInWithApple).mockResolvedValueOnce({
+      user: { uid: 'apple-u' } as Awaited<ReturnType<typeof FirebaseAuthentication.signInWithApple>>['user'],
+      additionalUserInfo: null,
+      credential: { providerId: 'apple.com', idToken: 'apple-id-token', authorizationCode: 'one-time-code' },
+    })
+    vi.mocked(FirebaseAuthentication.getIdToken).mockResolvedValueOnce({ token: 'fresh-native-firebase-session' })
+    await expect(reauthenticate(undefined, { revokeApple: true, expectedUid: 'apple-u' }))
+      .resolves.toBe('fresh-native-firebase-session')
+    expect(FirebaseAuthentication.signInWithApple).toHaveBeenCalledWith({ skipNativeAuth: false })
+    expect(FirebaseAuthentication.revokeAccessToken).toHaveBeenCalledWith({ token: 'one-time-code' })
+    expect(vi.mocked(FirebaseAuthentication.getIdToken).mock.invocationCallOrder[0])
+      .toBeLessThan(vi.mocked(FirebaseAuthentication.revokeAccessToken).mock.invocationCallOrder[0])
+    expect(FirebaseAuthentication.signOut).toHaveBeenCalled()
+    expect(FirebaseAuthentication.signInWithGoogle).not.toHaveBeenCalled()
+
+    await expect(reauthenticate(undefined, { revokeApple: true, expectedUid: 'different-u' })).rejects.toThrow('Hesap değişti')
+    await expect(reauthenticate(undefined, { revokeApple: true, expectedUid: 'apple-u' })).rejects.toThrow('eşleşmiyor')
+    expect(FirebaseAuthentication.revokeAccessToken).toHaveBeenCalledTimes(1)
   })
 })

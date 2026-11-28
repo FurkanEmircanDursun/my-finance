@@ -11,8 +11,8 @@ Design notes
   block for several seconds building the engine even when the endpoint was
   never called, and it crashed the whole process when the optional dependency
   was missing rather than degrading to a clear error response.
-* Results are cached by content hash. Re-uploading the same statement — which
-  happens constantly while iterating on the frontend — returns instantly.
+* Optional in-memory caching is off by default so extracted statement text
+  is released after the request.
 * Pages are rendered and recognised one at a time and released immediately, so
   memory stays flat on long statements.
 * CORS is restricted to local development origins. This service handles
@@ -43,7 +43,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 RENDER_DPI = int(os.environ.get("MYFINANCE_OCR_DPI", "200"))
 MAX_PAGES = int(os.environ.get("MYFINANCE_OCR_MAX_PAGES", "40"))
 MAX_UPLOAD_BYTES = int(os.environ.get("MYFINANCE_MAX_UPLOAD_MB", "25")) * 1024 * 1024
-CACHE_SIZE = int(os.environ.get("MYFINANCE_OCR_CACHE", "8"))
+CACHE_SIZE = max(0, int(os.environ.get("MYFINANCE_OCR_CACHE", "0")))
 PORT = int(os.environ.get("MYFINANCE_PORT", "8005"))
 
 ALLOWED_ORIGINS = [
@@ -258,7 +258,10 @@ class OcrResponse(BaseModel):
 
 async def read_upload(file: UploadFile = File(...)) -> Tuple[str, bytes]:
     """Read the upload with a size ceiling so a stray file cannot exhaust memory."""
-    payload = await file.read()
+    try:
+        payload = await file.read(MAX_UPLOAD_BYTES + 1)
+    finally:
+        await file.close()
     if len(payload) > MAX_UPLOAD_BYTES:
         raise HTTPException(
             status_code=413,
@@ -312,9 +315,9 @@ async def ocr(upload: Tuple[str, bytes] = Depends(read_upload)) -> OcrResponse:
             text, page_count = extract_text(payload)
         except HTTPException:
             raise
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("OCR failed for %s", filename)
-            raise HTTPException(status_code=500, detail=f"OCR hatası: {exc}") from exc
+        except Exception:  # noqa: BLE001
+            logger.warning("Local statement OCR failed")
+            raise HTTPException(status_code=500, detail="Dosya yerel OCR ile okunamadı.") from None
 
         cache_put(digest, (text, page_count))
         was_cached = False

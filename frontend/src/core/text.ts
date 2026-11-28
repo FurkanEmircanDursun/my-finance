@@ -190,3 +190,13 @@ export function matchesQuery(haystack: string, foldedQuery: string): boolean {
   if (!foldedQuery) return true
   return fold(haystack).includes(foldedQuery)
 }
+
+/** Keep printed payment credentials out of structured imported records. */
+export function redactStatementSecrets(value: string): string {
+  return value
+    .replace(/\bTR\d{2}(?:[ \u00a0-]?\d){22}\b/gi, '[IBAN gizlendi]')
+    .replace(/(?<!\d)\d(?:[ \u00a0-]?\d){12,18}(?!\d|[ \u00a0-]\d)/g, match =>
+      '•••• ' + match.replace(/\D/g, '').slice(-4))
+    .replace(/(CVV2?|CVC2?|güvenlik[ \t]+kodu|kart[ \t]+şifresi|banka[ \t]+şifresi|parola|şifre|PIN)([ \t]*[:=][ \t]*)([^\s,;]+)/giu,
+      '$1$2[gizlendi]')
+}

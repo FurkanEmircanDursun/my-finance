@@ -6,13 +6,7 @@ import { crashlyticsEnabled, CRASHLYTICS_UPDATED, setCrashlyticsEnabled } from '
 import { disconnectCloudPush, getPushStatus, PUSH_UPDATED, requestCloudPush } from '../platform/push'
 import { useStore } from '../store/AppStore'
 import { Button } from '../ui/primitives'
-import { storageAvailable } from '../firebase/available'
 import { firebaseErrorMessage } from '../firebase/errors'
-import {
-  FAILED_STATEMENT_PREF_UPDATED,
-  failedStatementUploadEnabled,
-  setFailedStatementUploadEnabled,
-} from '../firebase/failedStatements'
 
 /** Account delivery settings and this session's optional measurement controls. */
 export function CloudServicesSettings() {
@@ -20,7 +14,6 @@ export function CloudServicesSettings() {
   const preferences = state.settings.reminders ?? defaultReminders
   const [consent, setConsent] = useState(analyticsConsent)
   const [crashlytics, setCrashlytics] = useState(crashlyticsEnabled)
-  const [failedUpload, setFailedUpload] = useState(failedStatementUploadEnabled)
   const [status, setStatus] = useState(getPushStatus)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -29,18 +22,15 @@ export function CloudServicesSettings() {
     const refresh = () => {
       setConsent(analyticsConsent())
       setCrashlytics(crashlyticsEnabled())
-      setFailedUpload(failedStatementUploadEnabled())
       setStatus(getPushStatus())
     }
     window.addEventListener(PUSH_UPDATED, refresh)
     window.addEventListener(ANALYTICS_UPDATED, refresh)
     window.addEventListener(CRASHLYTICS_UPDATED, refresh)
-    window.addEventListener(FAILED_STATEMENT_PREF_UPDATED, refresh)
     return () => {
       window.removeEventListener(PUSH_UPDATED, refresh)
       window.removeEventListener(ANALYTICS_UPDATED, refresh)
       window.removeEventListener(CRASHLYTICS_UPDATED, refresh)
-      window.removeEventListener(FAILED_STATEMENT_PREF_UPDATED, refresh)
     }
   }, [])
   const togglePush = async () => {
@@ -101,16 +91,10 @@ export function CloudServicesSettings() {
     <div className="flex items-start gap-3">
       <FileText size={20} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4">
-          <span className="text-body font-semibold text-ink">Okunamayan ekstre hata paylaşımı</span>
-          <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--accent)]" checked={failedUpload}
-            disabled={!storageAvailable} aria-describedby="failed-statement-privacy"
-            onChange={(event) => { setFailedStatementUploadEnabled(event.target.checked) }} />
-        </label>
-        <p id="failed-statement-privacy" className="mt-1 text-label leading-relaxed text-muted">
-          Varsayılan olarak kapalıdır (Açık Rıza). Açtığında yalnızca okunamayan veya desteklenmeyen banka
-          ekstreleri biçim desteği geliştirmek için hesabına özel, dışarıdan okunamayan korumalı alanda saklanır.
-          30 gün içinde otomatik silinir; kapalı bıraksan bile hata ekranından tek dosya için izin verebilirsin.
+        <h3 className="text-body font-semibold text-ink">Ekstre tanılaması</h3>
+        <p className="mt-1 text-label leading-relaxed text-muted">
+          İstersen hata ekranından ilgili dosya için teknik rapor gönderebilirsin.
+          Paylaşım dosya türü, hata kodu ve sınırlı teknik bilgileri içerir.
         </p>
       </div>
     </div>
@@ -124,8 +108,9 @@ export function CloudServicesSettings() {
             onChange={(event) => { void setAnalyticsConsent(event.target.checked) }} />
         </label>
         <p id="analytics-privacy" className="mt-1 text-label leading-relaxed text-muted">
-          İsteğe bağlı kullanım ölçümü. Açılan ekranlar ve tamamlanan işlemler sayılır.
-          Tutar, kart bilgisi, ekstre içeriği ve e-posta gönderilmez. İzin oturum bitince sıfırlanır.
+          İsteğe bağlı kullanım ölçümü. Açılan ekranlar ve tamamlanan işlemler sayılır. Sağlayıcı IP adresinden
+          yaklaşık bölgeyi belirleyebilir. Tutar, kart bilgisi, ekstre içeriği ve e-posta gönderilmez.
+          İzin oturum bitince sıfırlanır.
         </p>
         {analyticsError() && <p className="mt-2 text-label text-negative" role="alert">{analyticsError()}</p>}
       </div>

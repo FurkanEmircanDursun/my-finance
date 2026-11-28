@@ -1,14 +1,8 @@
-import { useId, useState, type CSSProperties, type ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 import { CreditCard as CreditCardIcon, Wifi } from 'lucide-react'
 import { identifyBank, type CardBank } from '../domain/banks'
 import { money2 } from '../core/money'
 import { MoneyValue } from './MoneyValue'
-
-const bankLogos = import.meta.glob<string>('../assets/banks/*.svg', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-})
 
 interface BankFoilTheme {
   foil: string
@@ -187,9 +181,6 @@ export function PhysicalCard({
   const bankId = identifyBank(bank) ?? 'other'
   const customPreset = color ? CARD_COLOR_PRESETS.find((c) => c.id === color) : undefined
   const foil = customPreset ?? BANK_FOILS[bankId]
-  const src = bankLogos[`../assets/banks/${bankId}.svg`]
-  const [failedSrc, setFailedSrc] = useState<string | null>(null)
-  const showLogo = Boolean(src && failedSrc !== src)
   const cleanName =
     last4 && name.endsWith(`· ${last4}`)
       ? name.slice(0, -(`· ${last4}`.length)).trim()
@@ -205,16 +196,10 @@ export function PhysicalCard({
       } as CSSProperties}
     >
       <div className="physical-card__top">
-        {showLogo ? (
-          <span className="physical-card__logo-badge" aria-hidden="true">
-            <img src={src} alt="" width={80} height={18} onError={() => setFailedSrc(src)} />
-          </span>
-        ) : (
-          <span className="physical-card__logo-fallback" aria-hidden="true">
-            <CreditCardIcon size={15} />
-            {bankLabel}
-          </span>
-        )}
+        <span className="physical-card__logo-fallback" aria-hidden="true">
+          <CreditCardIcon size={15} />
+          {bankLabel}
+        </span>
         {badge}
       </div>
 

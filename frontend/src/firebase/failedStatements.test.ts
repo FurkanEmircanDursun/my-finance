@@ -6,11 +6,8 @@ import { emptySummary, type ParseResult } from '../domain/types'
 import {
   classifyFailedStatementUpload,
   clearRecordedFailedStatements,
-  deleteAllRecordedFailedStatements,
   deleteFailedStatementReport,
-  failedStatementUploadEnabled,
   listRecordedFailedStatements,
-  setFailedStatementUploadEnabled,
   uploadFailedStatement,
 } from './failedStatements'
 
@@ -129,15 +126,7 @@ describe('failed statement upload eligibility (data minimization)', () => {
   })
 })
 
-describe('failed statement upload preference and Storage lifecycle', () => {
-  it('defaults to disabled (KVKK explicit opt-in) and persists user consent', () => {
-    expect(failedStatementUploadEnabled()).toBe(false)
-    setFailedStatementUploadEnabled(true)
-    expect(failedStatementUploadEnabled()).toBe(true)
-    setFailedStatementUploadEnabled(false)
-    expect(failedStatementUploadEnabled()).toBe(false)
-  })
-
+describe('explicit failed-statement diagnostic Storage lifecycle', () => {
   it('clears all recorded diagnostic report keys across accounts on logout', async () => {
     const file = new File(['%PDF-1.7\nFixture'], 'ekstre.pdf', { type: 'application/pdf' })
     await uploadFailedStatement({
@@ -145,48 +134,45 @@ describe('failed statement upload preference and Storage lifecycle', () => {
       file,
       sha256: SAMPLE_SHA,
       classification: { errorCode: 'unsupported_bank', reason: 'unsupported_bank' },
-      userMessage: 'Desteklenmeyen banka.',
     })
     expect(listRecordedFailedStatements('owner-1')).toHaveLength(1)
     clearRecordedFailedStatements('owner-1')
     expect(listRecordedFailedStatements('owner-1')).toEqual([])
   })
 
-  it('uploads source file + structured report.json to owner write-once dropbox with validated metadata', async () => {
-    const file = new File(['%PDF-1.7\nSynthetic unreadable fixture'], 'ekstre.pdf', { type: 'application/pdf' })
+  it('sends a single technical report with no source bytes, filename, or financial details', async () => {
+    const file = new File(['%PDF-1.7\nSynthetic unreadable fixture'], 'private-statement.pdf', { type: 'application/pdf' })
     const refResult = await uploadFailedStatement({
       uid: 'owner-1',
       file,
       sha256: SAMPLE_SHA,
       classification: { errorCode: 'reconciliation', reason: 'skipped_rows' },
-      userMessage: 'Ekstrede okunamayan işlem satırları var.',
-      parsed: sampleParsed,
     })
 
     expect(refResult).toEqual({ reportId: SAMPLE_SHA, ext: 'pdf' })
-    expect(mocks.uploadBytes).toHaveBeenCalledTimes(2)
-    expect(mocks.ref).toHaveBeenCalledWith(mocks.storage, `users/owner-1/failed-statements/${SAMPLE_SHA}/source.pdf`)
+    expect(mocks.uploadBytes).toHaveBeenCalledTimes(1)
     expect(mocks.ref).toHaveBeenCalledWith(mocks.storage, `users/owner-1/failed-statements/${SAMPLE_SHA}/report.json`)
 
-    const [, , pdfMeta] = mocks.uploadBytes.mock.calls[0]
-    expect(pdfMeta).toMatchObject({
-      contentType: 'application/pdf',
+    const [, reportBytes, reportMeta] = mocks.uploadBytes.mock.calls[0]
+    expect(reportMeta).toMatchObject({
+      contentType: 'application/json',
       customMetadata: {
+        schemaVersion: '2',
         errorCode: 'reconciliation',
         reason: 'skipped_rows',
         sha256: SAMPLE_SHA,
       },
     })
 
-    const [, reportBytes, reportMeta] = mocks.uploadBytes.mock.calls[1]
-    expect(reportMeta.contentType).toBe('application/json')
-    const decoded = JSON.parse(new TextDecoder().decode(reportBytes as Uint8Array))
+    const raw = new TextDecoder().decode(reportBytes as Uint8Array)
+    expect(raw).not.toMatch(/private-statement|Synthetic unreadable|parseDiagnostics|accountLabel|message/)
+    const decoded = JSON.parse(raw)
     expect(decoded).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
+      consentVersion: '2026-11-28',
       reportId: SAMPLE_SHA,
       file: { ext: 'pdf', mimeType: 'application/pdf', sha256: SAMPLE_SHA },
       failure: { errorCode: 'reconciliation', reason: 'skipped_rows' },
-      parseDiagnostics: { bank: 'Akbank', skippedCount: 2, reconciliation: { delta: -2000 } },
     })
 
     expect(listRecordedFailedStatements('owner-1')).toEqual([{ reportId: SAMPLE_SHA, ext: 'pdf' }])
@@ -199,7 +185,6 @@ describe('failed statement upload preference and Storage lifecycle', () => {
       file,
       sha256: SAMPLE_SHA,
       classification: { errorCode: 'unsupported_bank', reason: 'unsupported_bank' },
-      userMessage: 'Desteklenmeyen banka.',
     }))!
 
     await deleteFailedStatementReport('owner-1', entry)
@@ -207,18 +192,17 @@ describe('failed statement upload preference and Storage lifecycle', () => {
     expect(listRecordedFailedStatements('owner-1')).toEqual([])
   })
 
-  it('cleans up all recorded bundles on account wipe even if an object already expired', async () => {
+  it('removes the device reference even if the legacy source object does not exist', async () => {
     const file = new File(['%PDF-1.7\nFixture'], 'ekstre.pdf', { type: 'application/pdf' })
-    await uploadFailedStatement({
+    const entry = (await uploadFailedStatement({
       uid: 'owner-1',
       file,
       sha256: SAMPLE_SHA,
       classification: { errorCode: 'unsupported_bank', reason: 'unsupported_bank' },
-      userMessage: 'Desteklenmeyen banka.',
-    })
+    }))!
     mocks.deleteObject.mockRejectedValueOnce({ code: 'storage/object-not-found' })
 
-    await expect(deleteAllRecordedFailedStatements('owner-1')).resolves.toBeUndefined()
+    await expect(deleteFailedStatementReport('owner-1', entry)).resolves.toBeUndefined()
     expect(listRecordedFailedStatements('owner-1')).toEqual([])
   })
 })

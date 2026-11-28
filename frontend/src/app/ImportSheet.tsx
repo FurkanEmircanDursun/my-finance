@@ -30,7 +30,7 @@ import { PdfPreviewModal } from '../ui/PdfPreview'
 import { useSheets } from './sheets'
 import { useStore } from '../store/AppStore'
 import { useImport } from '../hooks/useImport'
-import { deleteFailedStatementReport, uploadFailedStatement } from '../firebase/failedStatements'
+import { deleteFailedStatementReport, uploadFailedStatement, type FailedStatementDiagnosticRef } from '../firebase/failedStatements'
 import { isPdfFile } from '../ingest/validation'
 import { matchesTypedCardholderName } from '../ingest/ownership'
 import { fold } from '../core/text'
@@ -39,6 +39,7 @@ import { count, money2 } from '../core/money'
 import type { ImportErrorCode, ImportOutcome } from '../domain/types'
 import { importedCardDraft, legacyCardKey } from '../domain/cardLifecycle'
 import { SaveImportedCardOffer } from './SaveImportedCardOffer'
+import { LegalLink } from './legalLinks'
 import '../styles/cards.css'
 
 const ACCEPT = {
@@ -117,7 +118,7 @@ function FailedOutcomesPanel({
 }) {
   const { authUser } = useStore()
   const [expanded, setExpanded] = useState(false)
-  const [uploadedReports, setUploadedReports] = useState<Record<string, NonNullable<ImportOutcome['diagnosticReport']>>>({})
+  const [uploadedReports, setUploadedReports] = useState<Record<string, FailedStatementDiagnosticRef>>({})
   const [uploadState, setUploadState] = useState<Record<string, 'uploading' | 'error'>>({})
   const [reportState, setReportState] = useState<Record<string, 'deleting' | 'deleted' | 'error'>>({})
   if (!failed.length) return null
@@ -135,8 +136,6 @@ function FailedOutcomesPanel({
         file,
         sha256: candidate.sha256,
         classification: candidate.classification,
-        userMessage: candidate.userMessage,
-        parsed: candidate.parsed,
       })
       if (!uploaded) {
         setUploadState((prev) => ({ ...prev, [key]: 'error' }))
@@ -153,7 +152,7 @@ function FailedOutcomesPanel({
     }
   }
 
-  const handleDeleteReport = async (report: NonNullable<ImportOutcome['diagnosticReport']>) => {
+  const handleDeleteReport = async (report: FailedStatementDiagnosticRef) => {
     if (!authUser?.uid || authUser.isAnonymous) return
     setReportState((prev) => ({ ...prev, [report.reportId]: 'deleting' }))
     try {
@@ -192,7 +191,7 @@ function FailedOutcomesPanel({
           const itemKey = `${outcome.fileName}-${index}`
           const meta = errorMeta(outcome.errorCode, outcome.error)
           const file = fileForName(outcome.fileName)
-          const report = outcome.diagnosticReport ?? uploadedReports[itemKey]
+          const report = uploadedReports[itemKey]
           const candidate = outcome.diagnosticCandidate
           const manualStatus = uploadState[itemKey]
           const deleteStatus = report ? reportState[report.reportId] : undefined
@@ -239,7 +238,7 @@ function FailedOutcomesPanel({
                           ? 'Korumalı alandaki kayıt silindi.'
                           : deleteStatus === 'error'
                             ? 'Kayıt silinemedi, tekrar dene.'
-                            : 'Açık rızanla biçim desteği için korumalı alana gönderildi (30 günde otomatik silinir).'}
+                            : 'Teknik rapor gönderildi. Bu ekrandan silebilirsin.'}
                       </span>
                       {deleteStatus !== 'deleted' && (
                         <button
@@ -259,16 +258,16 @@ function FailedOutcomesPanel({
                       <span className="min-w-0 flex-1 leading-relaxed">
                         {manualStatus === 'error'
                           ? 'Tanılama gönderimi tamamlanamadı. Bağlantını kontrol edip tekrar deneyebilirsin.'
-                          : 'Dosya sunucuya gönderilmedi. İstersen banka desteği geliştirmemiz için açık rızanla korumalı alana iletebilirsin (30 günde otomatik silinir).'}
+                          : 'Dosya türü ve hata kodunu içeren teknik raporu paylaşabilirsin. Ekstre, dosya adı ve finans kayıtları cihazında kalır.'}
                       </span>
                       <button
                         type="button"
                         disabled={manualStatus === 'uploading'}
                         onClick={() => { void handleManualConsentUpload(itemKey, file, candidate) }}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-md border border-accent-border bg-accent-soft px-2 py-1 font-medium text-accent-text transition hover:brightness-105 disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent-border bg-accent-soft px-2 py-1 font-medium text-accent-text transition hover:brightness-105 disabled:opacity-50"
                       >
                         <Cloud size={11} aria-hidden="true" />
-                        {manualStatus === 'uploading' ? 'Gönderiliyor…' : 'Açık rızayla gönder'}
+                        {manualStatus === 'uploading' ? 'Gönderiliyor…' : 'Teknik raporu açık rızayla gönder'}
                       </button>
                     </div>
                   )}
@@ -991,6 +990,10 @@ export function ImportSheet({
         title={sharedFiles ? 'Mizan’a gönderilen ekstre' : 'Ekstre yükle'}
         variant="sheet"
       >
+        <div className="mb-4 rounded-[var(--radius)] bg-sunken px-3.5 text-label text-muted">
+          <p className="pt-3">Ekstre cihazında okunur. Onayladığın kayıtlar hesabınla eşitlenir. Tam kart numarası, CVV veya banka şifresi ekleme.</p>
+          <LegalLink document="privacy" />
+        </div>
         {result ? (
           <div className="space-y-4">
             {/* ── Status Hero Card ────────────────────────────────────────────── */}

@@ -14,13 +14,14 @@ const REPORT_C = 'c'.repeat(64)
 const REPORT_D = 'd'.repeat(64)
 const LEGACY_PATHS = ['statement.pdf', 'users/owner/statements/synthetic.pdf', 'users/other/private/synthetic.pdf']
 const pdfBytes = new TextEncoder().encode('%PDF-1.7\nSynthetic rules-test fixture. No statement data.\n')
-const jsonBytes = new TextEncoder().encode(JSON.stringify({ schemaVersion: 1, reportId: REPORT_A }))
+const jsonBytes = new TextEncoder().encode(JSON.stringify({ schemaVersion: 2, reportId: REPORT_A }))
 const csvBytes = new TextEncoder().encode('Tarih,Aciklama,Tutar\n01/11/2026,ORNEK,100.00\n')
 
 const validMetadata = (sha256, overrides = {}) => ({
   errorCode: 'unsupported_bank',
   reason: 'unsupported_bank',
-  appVersion: '2.9.3',
+  appVersion: '3.1.0',
+  schemaVersion: '2',
   sha256,
   createdAt: '2026-11-26T14:00:00.000Z',
   ...overrides,
@@ -74,14 +75,14 @@ for (const identity of ['owner', 'other', null]) {
   })
 }
 
-test('Verified owner can create write-once source + report files, but cannot read, list, or overwrite them', async () => {
+test('Verified owner can upload only the write-once version 2 technical summary', async () => {
   const storage = signedIn('owner').storage()
   const pdfRef = ref(storage, `users/owner/failed-statements/${REPORT_A}/source.pdf`)
   const reportRef = ref(storage, `users/owner/failed-statements/${REPORT_A}/report.json`)
   const csvRef = ref(storage, `users/owner/failed-statements/${REPORT_B}/source.csv`)
   const txtRef = ref(storage, `users/owner/failed-statements/${REPORT_C}/source.txt`)
 
-  await assertSucceeds(uploadBytes(pdfRef, pdfBytes, {
+  await assertFails(uploadBytes(pdfRef, pdfBytes, {
     contentType: 'application/pdf',
     customMetadata: validMetadata(REPORT_A),
   }))
@@ -89,11 +90,11 @@ test('Verified owner can create write-once source + report files, but cannot rea
     contentType: 'application/json',
     customMetadata: validMetadata(REPORT_A),
   }))
-  await assertSucceeds(uploadBytes(csvRef, csvBytes, {
+  await assertFails(uploadBytes(csvRef, csvBytes, {
     contentType: 'text/csv',
     customMetadata: validMetadata(REPORT_B, { errorCode: 'reconciliation', reason: 'skipped_rows' }),
   }))
-  await assertSucceeds(uploadBytes(txtRef, csvBytes, {
+  await assertFails(uploadBytes(txtRef, csvBytes, {
     contentType: 'text/plain',
     customMetadata: validMetadata(REPORT_C, { errorCode: 'unreadable', reason: 'unreadable_text' }),
   }))
@@ -104,25 +105,30 @@ test('Verified owner can create write-once source + report files, but cannot rea
   await assertFails(getDownloadURL(pdfRef))
   await assertFails(getBytes(reportRef))
   await assertFails(listAll(ref(storage, `users/owner/failed-statements/${REPORT_A}`)))
-  await assertFails(updateMetadata(pdfRef, { customMetadata: validMetadata(REPORT_A) }))
+  await assertFails(updateMetadata(reportRef, { customMetadata: validMetadata(REPORT_A) }))
   await assertFails(uploadBytes(pdfRef, pdfBytes, {
     contentType: 'application/pdf',
     customMetadata: validMetadata(REPORT_A),
   }))
 
-  // Owner can delete their own known objects (used for user-requested removal & account deletion).
-  await assertSucceeds(deleteObject(pdfRef))
+  await assertFails(uploadBytes(reportRef, jsonBytes, {
+    contentType: 'application/json',
+    customMetadata: validMetadata(REPORT_A),
+  }))
+
+  // Both previously uploaded source files and current reports are still removable.
+  await assertSucceeds(deleteObject(ref(storage, 'users/owner/failed-statements/' + REPORT_D + '/source.pdf')))
   await assertSucceeds(deleteObject(reportRef))
 })
 
 test('Rejects cross-user, anonymous, and unauthenticated creates and deletes', async () => {
   const path = `users/owner/failed-statements/${REPORT_D}/source.pdf`
-  const newPath = `users/owner/failed-statements/${'e'.repeat(64)}/source.pdf`
-  const opts = { contentType: 'application/pdf', customMetadata: validMetadata('e'.repeat(64)) }
+  const newPath = 'users/owner/failed-statements/' + 'e'.repeat(64) + '/report.json'
+  const opts = { contentType: 'application/json', customMetadata: validMetadata('e'.repeat(64)) }
 
   for (const ctx of [signedIn('other'), anonymous('owner'), env.unauthenticatedContext()]) {
     const storage = ctx.storage()
-    await assertFails(uploadBytes(ref(storage, newPath), pdfBytes, opts))
+    await assertFails(uploadBytes(ref(storage, newPath), jsonBytes, opts))
     await assertFails(deleteObject(ref(storage, path)))
     await assertFails(getBytes(ref(storage, path)))
     await assertFails(listAll(ref(storage, 'users/owner/failed-statements')))
@@ -135,49 +141,57 @@ test('Rejects malformed paths, disallowed filenames, wrong MIME types, invalid m
   const freshId = 'f'.repeat(64)
 
   // Invalid reportId
-  await assertFails(uploadBytes(ref(storage, `users/owner/failed-statements/${badId}/source.pdf`), pdfBytes, {
-    contentType: 'application/pdf',
+  await assertFails(uploadBytes(ref(storage, `users/owner/failed-statements/${badId}/report.json`), jsonBytes, {
+    contentType: 'application/json',
     customMetadata: validMetadata(badId),
   }))
 
   // Disallowed filename
-  await assertFails(uploadBytes(ref(storage, `users/owner/failed-statements/${freshId}/payload.exe`), pdfBytes, {
-    contentType: 'application/pdf',
+  await assertFails(uploadBytes(ref(storage, `users/owner/failed-statements/${freshId}/payload.exe`), jsonBytes, {
+    contentType: 'application/json',
     customMetadata: validMetadata(freshId),
   }))
 
   // MIME mismatch (HTML uploaded as source.pdf)
-  await assertFails(uploadBytes(ref(storage, `users/owner/failed-statements/${freshId}/source.pdf`), pdfBytes, {
+  await assertFails(uploadBytes(ref(storage, `users/owner/failed-statements/${freshId}/report.json`), jsonBytes, {
     contentType: 'text/html',
     customMetadata: validMetadata(freshId),
   }))
 
   // Empty payload
-  await assertFails(uploadBytes(ref(storage, `users/owner/failed-statements/${freshId}/source.pdf`), new Uint8Array(0), {
-    contentType: 'application/pdf',
+  await assertFails(uploadBytes(ref(storage, `users/owner/failed-statements/${freshId}/report.json`), new Uint8Array(0), {
+    contentType: 'application/json',
     customMetadata: validMetadata(freshId),
   }))
 
   // Metadata sha256 mismatch
-  await assertFails(uploadBytes(ref(storage, `users/owner/failed-statements/${freshId}/source.pdf`), pdfBytes, {
-    contentType: 'application/pdf',
+  await assertFails(uploadBytes(ref(storage, `users/owner/failed-statements/${freshId}/report.json`), jsonBytes, {
+    contentType: 'application/json',
     customMetadata: validMetadata('1'.repeat(64)),
   }))
 
   // Unexpected extra metadata key
-  await assertFails(uploadBytes(ref(storage, `users/owner/failed-statements/${freshId}/source.pdf`), pdfBytes, {
-    contentType: 'application/pdf',
+  await assertFails(uploadBytes(ref(storage, `users/owner/failed-statements/${freshId}/report.json`), jsonBytes, {
+    contentType: 'application/json',
     customMetadata: validMetadata(freshId, { injected: 'bad' }),
   }))
 
   // Invalid errorCode enum
-  await assertFails(uploadBytes(ref(storage, `users/owner/failed-statements/${freshId}/source.pdf`), pdfBytes, {
-    contentType: 'application/pdf',
+  await assertFails(uploadBytes(ref(storage, `users/owner/failed-statements/${freshId}/report.json`), jsonBytes, {
+    contentType: 'application/json',
     customMetadata: validMetadata(freshId, { errorCode: 'different_holder' }),
   }))
 
-  // Oversized report.json (> 256 KiB)
-  const bigJson = new Uint8Array(256 * 1024 + 10).fill(0x20)
+  // Reject the metadata protocol used before reports stopped sharing source data.
+  const oldMetadata = validMetadata(freshId)
+  delete oldMetadata.schemaVersion
+  await assertFails(uploadBytes(ref(storage, 'users/owner/failed-statements/' + freshId + '/report.json'), jsonBytes, {
+    contentType: 'application/json',
+    customMetadata: oldMetadata,
+  }))
+
+  // Oversized report.json (> 4 KiB)
+  const bigJson = new Uint8Array(4 * 1024 + 10).fill(0x20)
   await assertFails(uploadBytes(ref(storage, `users/owner/failed-statements/${freshId}/report.json`), bigJson, {
     contentType: 'application/json',
     customMetadata: validMetadata(freshId),

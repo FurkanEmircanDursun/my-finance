@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { fold, normalizeMerchant } from './text'
+import { fold, normalizeMerchant, redactStatementSecrets } from './text'
+
+it('masks card numbers, IBAN and labelled secrets while keeping ordinary references', () => {
+  const original = 'MAĞAZA · 4111 1111 1111 1111 · TR12 3456 7890 1234 5678 9012 34 · CVV: 123 · banka şifresi=example · REF 987654'
+  expect(redactStatementSecrets(original)).toBe(
+    'MAĞAZA · •••• 1111 · [IBAN gizlendi] · CVV: [gizlendi] · banka şifresi=[gizlendi] · REF 987654',
+  )
+})
 
 describe('folding', () => {
   it('maps Turkish characters onto ASCII', () => {

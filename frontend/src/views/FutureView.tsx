@@ -24,6 +24,7 @@ import {
   type DonutSlice,
 } from '../ui/charts'
 import { MoneyValue } from '../ui/MoneyValue'
+import { FinanceNotice } from '../ui/FinanceNotice'
 import { AnimatedProgress, Stagger } from '../ui/motion'
 import { GOAL_STATUS_LABEL, type GoalProgress } from '../analytics/goal'
 import { sliceForecast, type CashFlowForecast } from '../analytics/forecast'
@@ -141,6 +142,7 @@ export function FutureView() {
   return (
     <div className="space-y-5">
       {heading}
+      <FinanceNotice />
 
       {/* ── Row 1: 4-Card Plan & Budget KPI Strip ─────────────────────────── */}
       <Stagger index={0}>

@@ -41,13 +41,13 @@ Grup kimliğini harici grubun URL'sinden al. Xcode Cloud farklı bir build numar
 
 ## Firebase App Distribution
 
-`my-finance-webapp-fd` Firebase projesinde iki kayıtlı uygulama doğrulandı. App Distribution ürün aktivasyonu tamamlanınca proje grubunu mevcut `Testerler ve gruplar` sayfasında belirle. Yeni bir yetkili beta grubu gerekirse ad `Mizan Beta`, önerilen alias `mizan-beta`. Grup alias'ı verildiğinde CLI o gruba dağıtır ve bildirim gönderir. `--upload-only` sürümü test kullanıcısı atamadan yükler. Kullanılabilir CI kimliği için ADC ile `roles/firebaseappdistro.admin` yetkili hizmet hesabı kullan.
+`my-finance-webapp-fd` Firebase projesinde iki kayıtlı uygulama doğrulandı. `Mizan Release QA` grubu için alias `mizan-release-qa`. Grup alias'ı verildiğinde CLI o gruba dağıtır ve mevcut üyelere bildirim gönderir. `--upload-only` sürümü test kullanıcısı atamadan yükler. Kullanılabilir CI kimliği için ADC ile `roles/firebaseappdistro.admin` yetkili hizmet hesabı kullan.
 
 ```bash
 firebase appdistribution:groups:list --project my-finance-webapp-fd
 bash frontend/scripts/distribute-beta.sh artifacts/my-finance-3.1.0-android-release.apk --upload-only
-bash frontend/scripts/distribute-beta.sh artifacts/my-finance-3.1.0-android-release.aab mizan-beta
-bash frontend/scripts/distribute-beta.sh artifacts/ios-ad-hoc/Mizan.ipa mizan-beta
+bash frontend/scripts/distribute-beta.sh artifacts/my-finance-3.1.0-android-release.aab mizan-release-qa
+bash frontend/scripts/distribute-beta.sh artifacts/ios-ad-hoc/Mizan.ipa mizan-release-qa
 ```
 
 APK yüklemesi Play bağlantısı gerektirmez. AAB için Firebase projesi ile Play kaydını bağla ve Play Internal App Sharing koşullarını sağlamış ol. İki Android komutu alternatif paket yollarıdır. iOS için Apple Developer hesabına test cihazı UDID'lerini ekle ve her iki bundle'a uygun Ad Hoc profil kullan. Xcode arşivini Mac'te aşağıdaki komutla imzalı IPA'ya aktar. TestFlight IPA'sı, Firebase App Distribution cihaz kurulumu yerine TestFlight içindir.

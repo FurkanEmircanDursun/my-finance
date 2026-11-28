@@ -14,6 +14,9 @@ import { useNow } from './useNow'
 import { GoogleMark } from './GoogleConnectButton'
 import { AppleMark } from './AppleConnectButton'
 import { UserFacingError } from '../core/errors'
+import { PrivacyPolicyLink } from './legalLinks'
+
+export { PrivacyPolicyLink } from './legalLinks'
 
 /**
  * Hesap ve senkron — the whole cloud story on one screen, and only when asked.
@@ -58,40 +61,6 @@ export function AccountSheet({ open, onClose, startDeletion = false }: { open: b
   )
 }
 
-export function PrivacyPolicyLink() {
-  return (
-    <nav
-      aria-label="Yasal belgeler"
-      className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line pt-3 text-label"
-    >
-      <a
-        className="inline-flex min-h-[44px] items-center font-medium text-accent-text underline-offset-4 hover:underline"
-        href="/privacy.html"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        KVKK &amp; Gizlilik
-      </a>
-      <a
-        className="inline-flex min-h-[44px] items-center text-muted underline-offset-4 hover:text-ink hover:underline"
-        href="/terms.html"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Kullanım koşulları
-      </a>
-      <a
-        className="inline-flex min-h-[44px] items-center text-muted underline-offset-4 hover:text-ink hover:underline"
-        href="/account-deletion.html"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Hesap silme
-      </a>
-    </nav>
-  )
-}
-
 /* ── Signed out ──────────────────────────────────────────────────────────── */
 
 type Busy = 'apple' | 'google' | 'email' | 'create' | 'reset' | null
@@ -105,7 +74,7 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [noMatch, setNoMatch] = useState(false)
-  const [legalAccepted, setLegalAccepted] = useState(false)
+  const [emailTouched, setEmailTouched] = useState(false)
 
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim())
 
@@ -157,10 +126,6 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
   }
 
   const create = () => {
-    if (!legalAccepted) {
-      setError('Yeni hesap oluşturmak için KVKK Aydınlatma Metni ve Kullanım Koşulları onayını işaretle.')
-      return
-    }
     if (password.length < 6) {
       setError('Hesap oluşturmak için şifre en az 6 karakter olmalı.')
       return
@@ -200,6 +165,7 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
 
       <p className="text-body text-muted">
         Kayıtların Firebase hesabında saklanır. Telefonunda ve bilgisayarında aynı hesapla giriş yapabilirsin.
+        Hesabını açmadan önce aşağıdaki yasal belgeleri inceleyebilirsin.
       </p>
 
       <div className="space-y-2.5">
@@ -228,7 +194,7 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
       <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
         <Field
           label="E-posta"
-          hint={email.trim() && !emailOk ? 'Geçerli bir e-posta adresi gir (örn. ad@eposta.com).' : undefined}
+          hint={emailTouched && !emailOk ? 'Geçerli bir e-posta adresi gir (örn. ad@eposta.com).' : undefined}
         >
           <TextInput
             type="email"
@@ -239,7 +205,8 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
             spellCheck={false}
             placeholder="ornek@eposta.com"
             value={email}
-            aria-invalid={Boolean(email.trim() && !emailOk)}
+            aria-invalid={emailTouched && !emailOk}
+            onBlur={() => { if (email.trim()) setEmailTouched(true) }}
             onChange={(e) => edit(setEmail)(e.target.value)}
           />
         </Field>
@@ -276,29 +243,8 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
                 söyleyemiyoruz.
               </p>
             </div>
-            <label className="flex cursor-pointer items-start gap-2.5 text-label leading-relaxed text-muted">
-              <input
-                type="checkbox"
-                checked={legalAccepted}
-                onChange={(e) => {
-                  setLegalAccepted(e.target.checked)
-                  setError(null)
-                }}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]"
-              />
-              <span>
-                <a className="font-medium text-accent-text underline-offset-4 hover:underline" href="/privacy.html" target="_blank" rel="noopener noreferrer">
-                  KVKK Aydınlatma Metni
-                </a>
-                ’ni ve{' '}
-                <a className="font-medium text-accent-text underline-offset-4 hover:underline" href="/terms.html" target="_blank" rel="noopener noreferrer">
-                  Kullanım Koşulları
-                </a>
-                ’nı okudum, kabul ediyorum.
-              </span>
-            </label>
             <div className="flex flex-wrap gap-2">
-              <Button variant="primary" onClick={create} disabled={busy !== null || !legalAccepted}>
+              <Button variant="primary" onClick={create} disabled={busy !== null}>
                 {busy === 'create' ? 'Oluşturuluyor…' : 'Yeni hesap oluştur'}
               </Button>
               <Button onClick={reset} disabled={busy !== null || !emailOk}>
@@ -319,18 +265,6 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
       </form>
       </details>
 
-      <p className="text-label leading-relaxed text-faint">
-        Devam ederek{' '}
-        <a className="text-accent-text underline-offset-4 hover:underline" href="/privacy.html" target="_blank" rel="noopener noreferrer">
-          KVKK Aydınlatma Metni
-        </a>{' '}
-        ve{' '}
-        <a className="text-accent-text underline-offset-4 hover:underline" href="/terms.html" target="_blank" rel="noopener noreferrer">
-          Kullanım Koşulları
-        </a>{' '}
-        hakkında bilgilendirildiğini onaylamış olursun. İsteğe bağlı çökme, kullanım ve performans ölçümleri
-        varsayılan olarak kapalıdır; uygulama kilidi (PIN) hiçbir zaman gönderilmez.
-      </p>
     </div>
   )
 }
@@ -523,8 +457,8 @@ function StatusPanel() {
  */
 function DeleteAccountDialog({ user, onClose }: { user: AuthUser; onClose: () => void }) {
   const { eraseCloud } = useStore()
-  const usesPassword = user.providers.includes('password')
-  const usesAppleOnly = user.providers.includes('apple.com') && !user.providers.includes('google.com')
+  const usesApple = user.providers.includes('apple.com')
+  const usesPassword = !usesApple && user.providers.includes('password')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -535,8 +469,8 @@ function DeleteAccountDialog({ user, onClose }: { user: AuthUser; onClose: () =>
     setBusy(true)
     setError(null)
     try {
-      await reauthenticate(usesPassword ? password : undefined)
-      await eraseCloud({ deleteAccount: true })
+      const nativeIdToken = await reauthenticate(usesPassword ? password : undefined, { revokeApple: usesApple, expectedUid: user.uid })
+      await eraseCloud({ deleteAccount: true, nativeIdToken })
       onClose()
     } catch (err) {
       setError(authErrorMessage(err))
@@ -581,7 +515,7 @@ function DeleteAccountDialog({ user, onClose }: { user: AuthUser; onClose: () =>
           </Field>
         ) : (
           <p className="text-label text-faint">
-            Devam edince {usesAppleOnly ? 'Apple' : 'Google'} kimliğini yeniden doğrulaman istenecek.
+            Devam edince {usesApple ? 'Apple' : 'Google'} kimliğini yeniden doğrulaman istenecek.
           </p>
         )}
         {error && (

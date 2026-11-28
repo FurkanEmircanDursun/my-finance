@@ -2,9 +2,9 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Only authenticated, non-anonymous account owners may deposit failed
-    // statement diagnostic bundles into their own write-once dropbox:
-    //   users/{uid}/failed-statements/{sha256}/source.{pdf|csv|txt}
+    // Signed-in owners may create only version 2 technical summaries in their
+    // write-once dropbox. Legacy source PDFs, CSVs, and text can still be deleted
+    // by their owners, but no client may upload another raw statement here.
     //   users/{uid}/failed-statements/{sha256}/report.json
     //
     // Defense-in-depth guarantees:
@@ -31,23 +31,11 @@ service firebase.storage {
       return fileName in ['source.pdf', 'source.csv', 'source.txt', 'report.json'];
     }
 
-    function isValidPayload(fileName) {
+    function isValidReportPayload() {
       return request.resource != null &&
         request.resource.size > 0 &&
-        (
-          (fileName == 'source.pdf' &&
-            request.resource.contentType == 'application/pdf' &&
-            request.resource.size <= 25 * 1024 * 1024) ||
-          (fileName == 'source.csv' &&
-            request.resource.contentType in ['text/csv', 'application/csv', 'text/plain'] &&
-            request.resource.size <= 5 * 1024 * 1024) ||
-          (fileName == 'source.txt' &&
-            request.resource.contentType == 'text/plain' &&
-            request.resource.size <= 5 * 1024 * 1024) ||
-          (fileName == 'report.json' &&
-            request.resource.contentType == 'application/json' &&
-            request.resource.size <= 256 * 1024)
-        );
+        request.resource.size <= 4 * 1024 &&
+        request.resource.contentType == 'application/json';
     }
 
     function isValidMetadata(reportId) {
@@ -57,6 +45,7 @@ service firebase.storage {
           'reason',
           'appVersion',
           'sha256',
+          'schemaVersion',
           'createdAt'
         ]) &&
         request.resource.metadata.keys().hasOnly([
@@ -64,8 +53,10 @@ service firebase.storage {
           'reason',
           'appVersion',
           'sha256',
+          'schemaVersion',
           'createdAt'
         ]) &&
+        request.resource.metadata.schemaVersion == '2' &&
         request.resource.metadata.sha256 == reportId &&
         request.resource.metadata.errorCode in [
           'unsupported_bank',
@@ -103,8 +94,8 @@ service firebase.storage {
       allow create: if resource == null &&
         isSignedInOwner(uid) &&
         isValidReportId(reportId) &&
-        isValidFileName(fileName) &&
-        isValidPayload(fileName) &&
+        fileName == 'report.json' &&
+        isValidReportPayload() &&
         isValidMetadata(reportId);
 
       // Owners may delete their own known diagnostic report (e.g. account deletion).

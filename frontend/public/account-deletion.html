@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mizan Hesabını ve Verilerini Sil</title>
+  <meta name="description" content="Hesabını uygulama içinden veya web üzerinden silebilirsin.">
+  <title>Mizan hesabını ve verilerini sil · Mizan</title>
   <link rel="icon" href="/favicon.svg">
+  <link rel="canonical" href="https://my-finance-webapp-fd.web.app/hesap-silme">
   <link rel="stylesheet" href="/account-information.css">
 </head>
 <body>
@@ -15,45 +17,38 @@
           <img src="/favicon.svg" alt="" width="34" height="34">
           <span>Mizan</span>
         </a>
-        <a class="trust-back" href="/">Uygulamaya dön →</a>
+        <a class="trust-back" href="/">Uygulamaya dön</a>
       </div>
-      <span class="trust-eyebrow">Hesap &amp; KVKK Veri İmhası</span>
-      <h1>Mizan hesabını ve verilerini kalıcı olarak sil</h1>
-      <p>Hesabını, eşitlenen tüm kayıtlarını ve ilişkili tüm bulut dosyalarını uygulama içinden veya tarayıcıdan anında ve kalıcı olarak silebilirsin.</p>
+      <h1>Mizan hesabını ve verilerini sil</h1>
+      <p>Hesabını uygulama içinden veya web üzerinden silebilirsin.</p>
+
     </header>
-
-    <ol>
-      <li>Mizan hesabınla giriş yap (istersen önce Ayarlar → Veri ve Yedekler bölümünden JSON/CSV yedeğini indirebilirsin).</li>
-      <li><strong>Hesap ve senkron → Veri ve hesap → Hesabımı sil</strong> seçeneğini aç.</li>
-      <li>Güvenlik gereği e-posta şifrenle, Apple ile veya Google ile kimliğini yeniden doğrula.</li>
-      <li><strong>Hesabı kalıcı olarak sil</strong> düğmesini onayladığında silme işlemi atomik olarak tamamlanır.</li>
-    </ol>
-
-    <p><a class="action" href="/?delete-account">Hesap silme ekranını aç</a></p>
-
     <section>
-      <h2>Hangi veriler silinir?</h2>
-      <p>Aşağıdaki verilerin tamamı kalıcı olarak imha edilir ve geri alınamaz:</p>
+      <h2>Hesabını silme adımları</h2>
       <ol>
-        <li>Firebase Authentication oturum hesabın ve yenileme belirteçlerin (token’lar).</li>
-        <li>Cloud Firestore’daki tüm finansal hareketlerin, ekstre kayıtların, kategori kuralların, kart/bütçe/varlık profilin ve hesap tercihlerin.</li>
-        <li>Kayıtlı bildirim cihazı belirteçlerin (FCM pushDevices) ve sunucu tarafı bildirim teslim kayıtların (notificationDeliveries).</li>
-        <li>Açık rızanla herhangi bir cihazdan gönderilmiş olan tüm okunamayan ekstre tanılama dosyaları (Firebase Storage).</li>
-        <li>Oturum kapatılırken bu cihazdaki yerel önbellekler, bekleyen paylaşılan PDF’ler ve yerel hatırlatmalar.</li>
+        <li>Önce indirmek istediğin yedekleri Ayarlar → Veri ve Yedekler bölümünden dışa aktar.</li>
+        <li>Mizan’da Hesap ve senkron → Veri ve hesap → Hesabımı sil yolunu aç. Tarayıcıda doğrudan aşağıdaki düğmeyi kullanabilirsin.</li>
+        <li>Hesabınla yeniden kimliğini doğrula ve <strong>Hesabı kalıcı olarak sil</strong> seçeneğini onayla.</li>
       </ol>
-      <p><strong>Saklanan veri var mı?</strong> Hesabın silindikten sonra Mizan sunucularında seninle ilişkili hiçbir finansal veya kişisel veri saklanmaz. Cihazına manuel olarak indirdiğin JSON/CSV yedeklerini veya banka PDF’lerini kendi cihazından ayrıca silebilirsin.</p>
+      <p><a class="action" href="/?delete-account">Hesap silme ekranını aç</a></p>
     </section>
-
     <section>
-      <h2>Giriş yapamıyor musun? (KVKK Madde 11 Başvurusu)</h2>
-      <p>Hesabına erişemiyorsan veya KVKK kapsamında silme talebinde bulunmak istiyorsan, kayıtlı e-posta adresinden <a href="mailto:[kvkk@domain.com]">[kvkk@domain.com]</a> adresine “Mizan Hesap Silme Talebi” başlığıyla ulaşabilirsin. Kimlik doğrulaması sonrası talebin en geç 30 gün içinde sonuçlandırılır.</p>
+      <h2>Silinen kayıtlar</h2>
+      <p>Silme tamamlandığında Firebase giriş hesabın ve hesabına bağlı etkin Firestore kayıtları kaldırılır. Bu kapsamda işlemler, ekstre özetleri, ayarlar, yasal belge onay kaydı, bildirim kayıtları ve Firebase Storage’da bulunan ekstre tanılamaları silinir. İşlemi yaptığın cihazdaki Mizan önbelleği temizlenir.</p>
+      <p>Kendi indirdiğin dosyaları ve başka çevrimdışı cihazlardaki yerel kopyaları o cihazlardan silebilirsin. Cloud Storage nesneleri etkin alandan kaldırıldıktan sonra 7 günlük sağlayıcı kurtarma süresi uygulanır. Teknik günlükler sağlayıcının saklama sürelerine tabi olabilir.</p>
     </section>
-
+    <section>
+      <h2>Hesabına giremiyorsan</h2>
+      <p>Silme talebini <a href="mailto:my.firebase.servers@gmail.com?subject=Mizan%20hesap%20silme%20talebi">Mizan desteğine</a> kayıtlı e-posta adresinden iletebilirsin. Hesabın sana ait olduğu doğrulandıktan sonra talebin işleme alınır. İlk mesajına şifre, ekstre veya kimlik belgesi ekleme.</p>
+    </section>
     <footer>
-      <p>
-        <a href="/privacy.html">Gizlilik Politikası ve KVKK Aydınlatma Metni</a> ·
-        <a href="/terms.html">Kullanım Koşulları ve Sorumluluk Reddi</a>
-      </p>
+      <nav class="trust-links" aria-label="Yasal belgeler ve destek">
+        <a href="/gizlilik-politikasi">Gizlilik politikası</a>
+        <a href="/kvkk">KVKK aydınlatma metni</a>
+        <a href="/kullanim-kosullari">Kullanım koşulları</a>
+        <a href="/destek">Destek</a>
+        <a href="/hesap-silme" aria-current="page">Hesap silme</a>
+      </nav>
     </footer>
   </main>
 </body>

@@ -1,6 +1,5 @@
 import {
   createUserWithEmailAndPassword,
-  deleteUser,
   EmailAuthProvider,
   getRedirectResult,
   GoogleAuthProvider,
@@ -11,6 +10,7 @@ import {
   onAuthStateChanged,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
+  revokeAccessToken,
   sendPasswordResetEmail,
   signInAnonymously,
   signInWithCredential,
@@ -174,6 +174,20 @@ export async function registerWithEmail(email: string, password: string): Promis
   }
 
   await createUserWithEmailAndPassword(auth, cleaned, password)
+}
+
+/** Upgrade a legacy anonymous account in place, including on credential conflicts. */
+export async function linkLegacySessionEmail(expectedUid: string, email: string, password: string): Promise<void> {
+  const user = getFirebaseAuth().currentUser
+  if (!user?.isAnonymous || user.uid !== expectedUid) {
+    throw new UserFacingError('Oturum değişti. Uygulamayı yeniden açıp tekrar dene.')
+  }
+  try {
+    await linkWithCredential(user, EmailAuthProvider.credential(email.trim(), password))
+  } catch (error) {
+    if (codeOf(error) !== 'auth/email-already-in-use' && codeOf(error) !== 'auth/credential-already-in-use') throw error
+    throw new UserFacingError('Bu e-posta başka bir hesaba bağlı. Kayıtlarını mevcut oturumda korumak için farklı bir e-posta kullan.')
+  }
 }
 
 export async function sendPasswordReset(email: string): Promise<void> {
@@ -374,21 +388,45 @@ export async function signOutSession(expectedUid?: string): Promise<void> {
 }
 
 /** Deleting an account is refused unless the sign-in is recent; this proves it again. */
-export async function reauthenticate(password?: string): Promise<void> {
-  const user = getFirebaseAuth().currentUser
-  if (!user) return
+export async function reauthenticate(password?: string, { revokeApple = false, expectedUid }: {
+  revokeApple?: boolean
+  expectedUid?: string
+} = {}): Promise<string | undefined> {
+  const auth = getFirebaseAuth()
+  const user = auth.currentUser
+  if (!user || (expectedUid && user.uid !== expectedUid)) {
+    throw new UserFacingError('Hesap değişti. Lütfen işlemi yeniden başlat.')
+  }
 
   const usesPassword = user.providerData.some((p) => p.providerId === 'password')
-  if (usesPassword && password !== undefined && user.email) {
+  if (!revokeApple && usesPassword && password !== undefined && user.email) {
     await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password))
     return
   }
 
   const usesApple = user.providerData.some((p) => p.providerId === 'apple.com')
   const usesGoogle = user.providerData.some((p) => p.providerId === 'google.com')
-  if (usesApple && !usesGoogle) {
+  if (usesApple && (revokeApple || !usesGoogle)) {
     if (isNative()) {
       const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication')
+      if (revokeApple) {
+        // The iOS revoke API needs a native Firebase currentUser. A short-lived
+        // native session proves recent auth to the same callable without making
+        // the rest of the app use a second persistent sign-in.
+        try {
+          const result = await FirebaseAuthentication.signInWithApple({ skipNativeAuth: false })
+          if (result.user?.uid !== user.uid) {
+            throw new UserFacingError('Bu Apple hesabı açık Mizan hesabıyla eşleşmiyor.')
+          }
+          const token = result.credential?.authorizationCode ?? result.credential?.accessToken
+          if (!token) throw new UserFacingError('Apple erişimi kaldırılamadı. Apple ile tekrar doğrulayarak yeniden dene.')
+          const { token: nativeIdToken } = await FirebaseAuthentication.getIdToken({ forceRefresh: true })
+          await FirebaseAuthentication.revokeAccessToken({ token })
+          return nativeIdToken
+        } finally {
+          await FirebaseAuthentication.signOut().catch(() => undefined)
+        }
+      }
       const result = await FirebaseAuthentication.signInWithApple({ skipNativeAuth: true })
       const idToken = result.credential?.idToken
       if (!idToken) throw new UserFacingError('Apple girişi tamamlanamadı. Yeniden dene veya başka bir yöntem seç.')
@@ -402,7 +440,12 @@ export async function reauthenticate(password?: string): Promise<void> {
     const provider = new OAuthProvider('apple.com')
     provider.addScope('email')
     provider.addScope('name')
-    await reauthenticateWithPopup(user, provider)
+    const result = await reauthenticateWithPopup(user, provider)
+    if (revokeApple) {
+      const token = OAuthProvider.credentialFromResult(result)?.accessToken
+      if (!token) throw new UserFacingError('Apple erişimi kaldırılamadı. Apple ile tekrar doğrulayarak yeniden dene.')
+      await revokeAccessToken(auth, token)
+    }
     return
   }
 
@@ -418,21 +461,8 @@ export async function reauthenticate(password?: string): Promise<void> {
   await reauthenticateWithPopup(user, new GoogleAuthProvider())
 }
 
-export async function deleteCurrentAccount(expectedUid?: string, alreadyDeletedOnServer = false): Promise<void> {
-  const user = getFirebaseAuth().currentUser
-  if (expectedUid && user?.uid !== expectedUid) throw new UserFacingError('Hesap değişti. Lütfen işlemi yeniden başlat.')
-  if (!user) return
-  await import('../platform/push').then((push) => push.disconnectCloudPush())
-  if (expectedUid && getFirebaseAuth().currentUser?.uid !== expectedUid) throw new UserFacingError('Hesap değişti. Lütfen işlemi yeniden başlat.')
-  if (alreadyDeletedOnServer) {
-    await signOut(getFirebaseAuth()).catch(() => undefined)
-  } else {
-    await deleteUser(user)
-  }
-  if (isNative()) {
-    const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication')
-    await FirebaseAuthentication.signOut().catch(() => undefined)
-  }
+export async function finishDeletedAccountSession(expectedUid: string): Promise<void> {
+  if (getFirebaseAuth().currentUser?.uid === expectedUid) await signOutSession(expectedUid)
 }
 
 // ─── Words for what went wrong ────────────────────────────────────────────────

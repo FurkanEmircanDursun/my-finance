@@ -43,6 +43,7 @@ import { ChartTooltipShell, InteractiveDonutChart } from '../ui/charts'
 import { MoneyValue } from '../ui/MoneyValue'
 import { AnimatedProgress, Stagger } from '../ui/motion'
 import { AssetsView } from './AssetsView'
+import { FinanceNotice } from '../ui/FinanceNotice'
 import './analysis.css'
 
 const axis = { axisLine: false, tickLine: false, tick: { fill: 'var(--text-faint)', fontSize: 11 } } as const
@@ -254,6 +255,7 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
         <div>
           <h1>Varlık & Analiz Merkezi</h1>
           <p>Gelir-gider trendlerin, altın/döviz portföyün ve işyeri alışkanlık radarın</p>
+          <FinanceNotice />
         </div>
         <div className="tx-mode-switch" role="tablist" aria-label="Varlık ve analiz bölümleri">
           <button

@@ -168,6 +168,32 @@ header > p {
   font-size: 0.9375rem;
 }
 
+.trust-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+.trust-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.trust-links [aria-current="page"] {
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a {
+    transition: none;
+  }
+
+  .action:hover {
+    transform: none;
+  }
+}
+
 section {
   margin-top: 1.25rem;
   padding: 1.5rem 1.65rem;

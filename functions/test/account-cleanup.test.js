@@ -40,7 +40,7 @@ test('requires recent authentication before permanently deleting an Auth account
   assert.equal(touched, false)
 })
 
-test('wipes Firestore and Storage atomically while preserving Auth user in wipe mode', async () => {
+test('wipes Firestore and Storage while preserving Auth user in wipe mode', async () => {
   const steps = []
   const result = await executeAccountCleanup({
     auth: { uid: 'user-42', token: { auth_time: NOW - 86_400 } },
@@ -89,4 +89,35 @@ test('tolerates unprovisioned Storage bucket (404) without aborting account dele
     nowSeconds: NOW,
   })
   assert.deepEqual(result, { ok: true, mode: 'delete', deletedStorageFiles: 0, authDeleted: true })
+})
+
+test('rejects cleanup before touching state if the signed-in account changed', async () => {
+  await assert.rejects(
+    () => executeAccountCleanup({
+      auth: { uid: 'owner', token: { auth_time: NOW } },
+      expectedUid: 'another-account',
+      deleteAccount: true,
+      deleteFirestoreUserTree: async () => assert.fail('Firestore cleanup must not run'),
+      deleteStoragePrefix: async () => assert.fail('Storage cleanup must not run'),
+      deleteAuthUser: async () => assert.fail('Auth cleanup must not run'),
+      nowSeconds: NOW,
+    }),
+    (error) => error instanceof AccountCleanupError && error.code === 'permission-denied',
+  )
+})
+
+test('retains the Auth account when a Storage cleanup fails for a real bucket', async () => {
+  const error = Object.assign(new Error('object not found during pagination'), { code: 404 })
+  await assert.rejects(
+    () => executeAccountCleanup({
+      auth: { uid: 'owner', token: { auth_time: NOW } },
+      expectedUid: 'owner',
+      deleteAccount: true,
+      deleteFirestoreUserTree: async () => {},
+      deleteStoragePrefix: async () => { throw error },
+      deleteAuthUser: async () => assert.fail('Auth cleanup must wait for Storage'),
+      nowSeconds: NOW,
+    }),
+    error,
+  )
 })

@@ -152,6 +152,7 @@ async function deleteStoragePrefixObjects(prefix) {
   do {
     const [files, nextQuery] = await bucket.getFiles({
       prefix,
+      versions: true,
       autoPaginate: false,
       maxResults: 200,
       ...(pageToken ? { pageToken } : {}),
@@ -167,8 +168,21 @@ async function deleteStoragePrefixObjects(prefix) {
 
 async function handleCleanupCall(request, deleteAccount) {
   try {
+    let cleanupAuth = request.auth
+    const nativeIdToken = request.data?.nativeIdToken
+    if (deleteAccount && nativeIdToken !== undefined) {
+      if (!cleanupAuth?.uid || typeof nativeIdToken !== 'string' || nativeIdToken.length > 8192) {
+        throw new AccountCleanupError('unauthenticated', 'Authentication is required.')
+      }
+      const decoded = await auth.verifyIdToken(nativeIdToken, true).catch(() => null)
+      if (decoded?.uid !== cleanupAuth.uid || decoded.firebase?.sign_in_provider !== 'apple.com') {
+        throw new AccountCleanupError('permission-denied', 'The signed-in account changed.')
+      }
+      cleanupAuth = { uid: cleanupAuth.uid, token: decoded }
+    }
     const outcome = await executeAccountCleanup({
-      auth: request.auth,
+      auth: cleanupAuth,
+      expectedUid: request.data?.expectedUid,
       deleteAccount,
       deleteFirestoreUserTree: async (uid) => {
         await db.recursiveDelete(db.doc(`users/${uid}`))
@@ -204,8 +218,8 @@ const cleanupOptions = {
   enforceAppCheck: ENFORCE_APP_CHECK,
 }
 
-/** Atomically wipes all Firestore subcollections (incl. server-only receipts) and Storage bundles for the caller. */
+/** Wipes Firestore subcollections and Storage objects for the authenticated caller. */
 export const wipeUserCloudData = onCall(cleanupOptions, (request) => handleCleanupCall(request, false))
 
-/** Atomically deletes all cloud data (Firestore + Storage) and the Firebase Auth user after recent-auth verification. */
+/** Deletes cloud data and closes the Firebase Auth account after recent-auth verification. */
 export const deleteUserAccount = onCall(cleanupOptions, (request) => handleCleanupCall(request, true))
