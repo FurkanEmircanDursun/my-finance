@@ -3,9 +3,9 @@ set -euo pipefail
 
 cd "${CI_PRIMARY_REPOSITORY_PATH:?Xcode Cloud repository path is unavailable}/frontend"
 
-if ! command -v node >/dev/null || [[ "$(node -p 'process.versions.node.split(".")[0]')" != 22 ]]; then
-  if ! brew list --versions node@22 >/dev/null 2>&1; then brew install node@22; fi
-  export PATH="$(brew --prefix node@22)/bin:$PATH"
+if ! command -v node >/dev/null || [[ "$(node -p 'process.versions.node.split(".")[0]')" != 24 ]]; then
+  if ! brew list --versions node@24 >/dev/null 2>&1; then brew install node@24; fi
+  export PATH="$(brew --prefix node@24)/bin:$PATH"
 fi
 
 npm ci --no-audit --no-fund
