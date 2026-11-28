@@ -12,6 +12,7 @@
  * - Caller must be authenticated (`auth.uid` is the sole authority; never trust payload UIDs).
  * - Account deletion requires a recent sign-in (`auth_time` within `MAX_RECENT_AUTH_SECONDS`)
  *   so a stolen stale token cannot permanently destroy an account.
+ * - Account deletion fences writes from other devices before removing data.
  * - Never logs emails, names, tokens, or financial payloads.
  */
 
@@ -51,6 +52,7 @@ export async function executeAccountCleanup({
   auth,
   expectedUid,
   deleteAccount,
+  protectAccountWrites,
   deleteFirestoreUserTree,
   deleteStoragePrefix,
   revokeTokens,
@@ -64,6 +66,7 @@ export async function executeAccountCleanup({
   if (deleteAccount) {
     assertRecentAuth(auth, nowSeconds)
   }
+  const retainWriteProtection = deleteAccount ? await protectAccountWrites(uid) : null
 
   await deleteFirestoreUserTree(uid)
 
@@ -84,6 +87,7 @@ export async function executeAccountCleanup({
     if (revokeTokens) {
       await revokeTokens(uid)
     }
+    await retainWriteProtection()
     await deleteAuthUser(uid)
     authDeleted = true
   }

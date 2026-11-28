@@ -28,8 +28,18 @@ service cloud.firestore {
 
     function isAuthenticated() { return request.auth != null; }
     function isOwner(uid) { return isAuthenticated() && request.auth.uid == uid; }
+
+    // Account erasure is tracked outside the recursively deleted user tree.
+    // Only the Admin SDK can create or change this marker.
+    function allowsAccountWrites(uid) {
+      let marker = /databases/$(database)/documents/accountErasure/$(uid);
+      return !exists(marker) || get(marker).data.expiresAt <= request.time;
+    }
     function validString(value, min, max) {
       return value is string && value.size() >= min && value.size() <= max;
+    }
+    function boundedString(value, max) {
+      return value is string && value.size() <= max;
     }
     function optionalString(data, key, min, max) {
       return !(key in data) || validString(data[key], min, max);
@@ -43,7 +53,7 @@ service cloud.firestore {
     }
     function day(value) {
       // Format/range validation only; calendar semantics stay in the parser.
-      return value is string && value.size() == 10 &&
+      return value is string &&
         value.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
     }
     function nullableDay(value) { return value == null || day(value); }
@@ -101,7 +111,7 @@ service cloud.firestore {
       return data == null || (data is map &&
         data.keys().hasAll(['programme', 'earned', 'spent', 'balance']) &&
         data.keys().hasOnly(['programme', 'earned', 'spent', 'balance']) &&
-        validString(data.programme, 0, 256) && nullableMoney(data.earned) &&
+        boundedString(data.programme, 256) && nullableMoney(data.earned) &&
         nullableMoney(data.spent) && nullableMoney(data.balance));
     }
     function isValidSummary(data) {
@@ -130,12 +140,13 @@ service cloud.firestore {
         data.keys().hasOnly(['id', 'label', 'fileName', 'bank', 'transactionCount',
           'skippedCount', 'periodStart', 'periodEnd', 'dueDate', 'importedAt', 'engine',
           'accountLabel', 'cardId', 'cardholderName', 'summary', 'reconciliation', 'ignored', 'pdfSha256', '_u']) &&
-        validString(data.id, 1, 256) && data.id == id && validString(data.label, 0, 1024) &&
-        validString(data.fileName, 0, 1024) && validString(data.bank, 0, 256) &&
+        validString(data.id, 1, 256) && data.id == id && boundedString(data.label, 1024) &&
+        boundedString(data.fileName, 1024) && boundedString(data.bank, 256) &&
         nonNegativeInteger(data.transactionCount) && nonNegativeInteger(data.skippedCount) &&
         nullableDay(data.periodStart) && nullableDay(data.periodEnd) && nullableDay(data.dueDate) &&
-        milliseconds(data.importedAt) && validString(data.engine, 0, 256) &&
-        optionalString(data, 'accountLabel', 0, 256) && optionalString(data, 'cardId', 1, 256) &&
+        milliseconds(data.importedAt) && boundedString(data.engine, 256) &&
+        (!('accountLabel' in data) || boundedString(data.accountLabel, 256)) &&
+        optionalString(data, 'cardId', 1, 256) &&
         optionalString(data, 'cardholderName', 1, 120) &&
         (!('pdfSha256' in data) || (data.pdfSha256 is string && data.pdfSha256.matches('^[0-9a-f]{64}$'))) &&
         (!('summary' in data) || isValidSummary(data.summary)) &&
@@ -207,36 +218,39 @@ service cloud.firestore {
     match /users/{uid}/legalReceipts/{version} {
       allow get: if isOwner(uid) && request.auth.token.firebase.sign_in_provider != 'anonymous';
       allow create: if isOwner(uid) && request.auth.token.firebase.sign_in_provider != 'anonymous' &&
-        version == '2026-11-28' && isValidLegalReceipt(request.resource.data);
+        version == '2026-11-28' && isValidLegalReceipt(request.resource.data) && allowsAccountWrites(uid);
     }
 
     // Complete owner collection queries used by onSnapshot/account deletion
     // are intentional. No read depends on optional document fields.
     match /users/{uid}/transactions/{id} {
       allow read, delete: if isOwner(uid);
-      allow create, update: if isOwner(uid) && isValidTransaction(request.resource.data, id);
+      allow create, update: if isOwner(uid) && isValidTransaction(request.resource.data, id) &&
+        allowsAccountWrites(uid);
     }
     match /users/{uid}/statements/{id} {
       allow read, delete: if isOwner(uid);
-      allow create, update: if isOwner(uid) && isValidStatement(request.resource.data, id);
+      allow create, update: if isOwner(uid) && isValidStatement(request.resource.data, id) &&
+        allowsAccountWrites(uid);
     }
     match /users/{uid}/rules/{id} {
       allow read, delete: if isOwner(uid);
-      allow create: if isOwner(uid) && isValidCategoryRule(request.resource.data);
+      allow create: if isOwner(uid) && isValidCategoryRule(request.resource.data) && allowsAccountWrites(uid);
       allow update: if isOwner(uid) && isValidCategoryRule(request.resource.data) &&
-        preservesLiveFields(['merchant']);
+        preservesLiveFields(['merchant']) && allowsAccountWrites(uid);
     }
     match /users/{uid}/meta/{id} {
       allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid) &&
         ((id == 'profile' && isValidProfile(request.resource.data)) ||
-         (id == 'prefs' && isValidPreferences(request.resource.data)));
+         (id == 'prefs' && isValidPreferences(request.resource.data))) && allowsAccountWrites(uid);
     }
     match /users/{uid}/pushDevices/{installationId} {
       allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid) &&
         request.auth.token.firebase.sign_in_provider != 'anonymous' &&
-        installationId.matches('^[a-f0-9]{32}$') && isValidPushDevice(request.resource.data);
+        installationId.matches('^[a-f0-9]{32}$') && isValidPushDevice(request.resource.data) &&
+        allowsAccountWrites(uid);
     }
     // Unknown paths, parent user documents, deeper subcollections and server
     // delivery receipts have no client grant.

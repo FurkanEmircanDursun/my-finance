@@ -1,10 +1,15 @@
 import { after, before, test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
+import { doc, setDoc } from 'firebase/firestore'
 import { ref, uploadBytes, getBytes, getMetadata, getDownloadURL, listAll, updateMetadata, deleteObject } from 'firebase/storage'
 
-if (!process.env.FIREBASE_STORAGE_EMULATOR_HOST) {
-  throw new Error('Run through firebase emulators:exec --only storage.')
+if (!process.env.FIREBASE_STORAGE_EMULATOR_HOST || !process.env.FIRESTORE_EMULATOR_HOST) {
+  throw new Error('Run through firebase emulators:exec --only firestore,storage.')
+}
+const projectId = process.env.GCLOUD_PROJECT || 'demo-my-finance-rules'
+if (!projectId.startsWith('demo-')) {
+  throw new Error('Storage cross-service rule tests require a demo Firebase project.')
 }
 
 let env
@@ -35,7 +40,8 @@ const anonymous = (uid = 'anon-user') =>
 
 before(async () => {
   env = await initializeTestEnvironment({
-    projectId: 'demo-my-finance-rules',
+    // The Storage emulator resolves dependent documents in the CLI project.
+    projectId,
     storage: { rules: readFileSync(new URL('../../storage.rules', import.meta.url), 'utf8') },
   })
   await env.withSecurityRulesDisabled(async (context) => {
@@ -119,6 +125,27 @@ test('Verified owner can upload only the write-once version 2 technical summary'
   // Both previously uploaded source files and current reports are still removable.
   await assertSucceeds(deleteObject(ref(storage, 'users/owner/failed-statements/' + REPORT_D + '/source.pdf')))
   await assertSucceeds(deleteObject(reportRef))
+})
+
+test('an active erasure marker denies only the marked owner’s new technical reports', async () => {
+  const ownerUid = 'erasure-owner'
+  const reportId = '1'.repeat(64)
+  const ownerStorage = signedIn(ownerUid).storage()
+  const ownerReport = ref(ownerStorage, `users/${ownerUid}/failed-statements/${reportId}/report.json`)
+  const otherReport = ref(signedIn('other').storage(), `users/other/failed-statements/${reportId}/report.json`)
+  const options = { contentType: 'application/json', customMetadata: validMetadata(reportId) }
+  const mark = expiresAt => env.withSecurityRulesDisabled(context =>
+    setDoc(doc(context.firestore(), 'accountErasure', ownerUid), { expiresAt }),
+  )
+
+  await assertSucceeds(uploadBytes(ownerReport, jsonBytes, options))
+  await mark(new Date(Date.now() + 60 * 60_000))
+  await assertSucceeds(deleteObject(ownerReport))
+  await assertFails(uploadBytes(ownerReport, jsonBytes, options))
+  await assertSucceeds(uploadBytes(otherReport, jsonBytes, options))
+
+  await mark(new Date(0))
+  await assertSucceeds(uploadBytes(ownerReport, jsonBytes, options))
 })
 
 test('Rejects cross-user, anonymous, and unauthenticated creates and deletes', async () => {

@@ -27,6 +27,29 @@ async function createSession() {
   return await response.json()
 }
 
+async function openAnotherSession(email) {
+  const response = await fetch(`http://${authHost}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: 'synthetic-test-password', returnSecureToken: true }),
+  })
+  assert.equal(response.status, 200)
+  return await response.json()
+}
+
+async function syncPreferences(session) {
+  const path = `users/${session.localId}/meta/prefs`
+  return fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${projectId}/databases/(default)/documents/${path}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.idToken}` },
+    body: JSON.stringify({ fields: {
+      theme: { stringValue: 'system' },
+      periodGrouping: { stringValue: 'calendar' },
+      _u: { integerValue: String(Date.now()) },
+    } }),
+  })
+}
+
 async function deleteAccount(idToken, expectedUid) {
   const response = await fetch(`http://${functionsHost}/${projectId}/europe-west1/deleteUserAccount`, {
     method: 'POST',
@@ -41,6 +64,7 @@ test('callable deletes the confirmed synthetic account and its complete scope on
   try {
     const owner = await createSession()
     const other = await createSession()
+    const secondDevice = await openAnotherSession(owner.email)
     const auth = getAuth(app)
     const db = getFirestore(app)
     const bucket = getStorage(app).bucket()
@@ -59,6 +83,7 @@ test('callable deletes the confirmed synthetic account and its complete scope on
       ownerFile.save('synthetic-owner-pdf', { resumable: false }),
       otherFile.save('synthetic-other-report', { resumable: false }),
     ])
+    assert.equal((await syncPreferences(secondDevice)).status, 200)
 
     const mismatch = await deleteAccount(owner.idToken, other.localId)
     assert.equal(mismatch.status, 403)
@@ -72,10 +97,14 @@ test('callable deletes the confirmed synthetic account and its complete scope on
     for (const path of ownerPaths) assert.equal((await db.doc(path).get()).exists, false)
     assert.equal((await ownerFile.exists())[0], false)
     await assert.rejects(auth.getUser(owner.localId), { code: 'auth/user-not-found' })
+    const staleSessionWrite = await syncPreferences(secondDevice)
+    assert.equal(staleSessionWrite.status, 403)
+    assert.equal((await db.doc(`users/${owner.localId}/meta/prefs`).get()).exists, false)
 
     assert.equal((await otherDoc.get()).exists, true)
     assert.equal((await otherFile.exists())[0], true)
     assert.equal((await auth.getUser(other.localId)).uid, other.localId)
+    assert.equal((await syncPreferences(other)).status, 200)
   } finally {
     await deleteApp(app)
   }

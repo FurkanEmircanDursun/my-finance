@@ -10,7 +10,9 @@ setLogLevel('silent')
 let env
 before(async () => {
   env = await initializeTestEnvironment({
-    projectId: 'demo-my-finance-rules',
+    // Storage cross-service rules query the CLI project. Keep the suite's
+    // beforeEach reset in a separate synthetic Firestore namespace.
+    projectId: 'demo-my-finance-firestore-rules',
     firestore: { rules: readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8') },
   })
 })
@@ -64,6 +66,70 @@ const fixtures = () => [
   ['users/owner/transactions/tx-1', transaction()], ['users/owner/statements/st-1', statement()],
   ['users/owner/rules/r_hash', rule()], ['users/owner/meta/profile', profile()], ['users/owner/meta/prefs', prefs()],
 ]
+
+function setErasureMarker(uid, expiresAt) {
+  return env.withSecurityRulesDisabled(context =>
+    setDoc(doc(context.firestore(), 'accountErasure', uid), { expiresAt }),
+  )
+}
+
+test('only the active erasure owner loses create and update access, while reads and deletes still work', async () => {
+  const db = owner()
+  const marker = doc(db, 'accountErasure', 'owner')
+  const expiration = new Date(Date.now() + 60 * 60_000)
+  await assertFails(setDoc(marker, { expiresAt: expiration }))
+
+  for (const [path, data] of fixtures()) await assertSucceeds(setDoc(doc(db, path), data))
+  await assertSucceeds(setDoc(doc(db, devicePath), registration()))
+  await setErasureMarker('owner', expiration)
+
+  await assertFails(getDoc(marker))
+  await assertFails(updateDoc(marker, { expiresAt: new Date(0) }))
+  await assertFails(deleteDoc(marker))
+
+  for (const [path] of fixtures()) {
+    const target = doc(db, path)
+    await assertSucceeds(getDoc(target))
+    await assertFails(updateDoc(target, { _u: time + 1 }))
+  }
+  await assertFails(setDoc(doc(db, devicePath), registration()))
+  await assertFails(setDoc(doc(db, 'users/owner/transactions/new'), transaction('new')))
+  await assertFails(setDoc(doc(db, 'users/owner/statements/new'), statement('new')))
+  await assertFails(setDoc(doc(db, 'users/owner/rules/new'), rule()))
+  await assertFails(setDoc(doc(db, 'users/owner/pushDevices/11111111111111111111111111111111'), registration()))
+  await assertFails(setDoc(doc(db, 'users/owner/legalReceipts/2026-11-28'), {
+    noticeAcknowledged: true, termsAccepted: true, recordedAt: serverTimestamp(),
+  }))
+  await assertSucceeds(deleteDoc(doc(db, 'users/owner/meta/prefs')))
+  await assertFails(setDoc(doc(db, 'users/owner/meta/prefs'), prefs()))
+
+  const other = env.authenticatedContext('other').firestore()
+  await assertSucceeds(setDoc(doc(other, 'users/other/transactions/tx-1'), transaction()))
+})
+
+test('a missing or expired erasure marker preserves a mixed 400-write sync batch', async () => {
+  const db = owner()
+  const entries = fixtures()
+  for (let i = entries.length; i < 400; i++) {
+    const id = `batch-${i}`
+    entries.push([`users/owner/transactions/${id}`, transaction(id)])
+  }
+  const commit = stamp => {
+    const batch = writeBatch(db)
+    for (const [path, data] of entries) batch.set(doc(db, path), { ...data, _u: stamp })
+    return batch.commit()
+  }
+  const last = doc(db, 'users/owner/transactions/batch-399')
+
+  await assertSucceeds(commit(time))
+  await setErasureMarker('owner', new Date(Date.now() + 60 * 60_000))
+  await assertFails(commit(time + 1))
+  assert.equal((await getDoc(last)).get('_u'), time)
+
+  await setErasureMarker('owner', new Date(0))
+  await assertSucceeds(commit(time + 2))
+  assert.equal((await getDoc(last)).get('_u'), time + 2)
+})
 
 test('statement PDF fingerprints must be lowercase SHA-256 and remain owner-only', async () => {
   const path = 'users/owner/statements/st-1'
@@ -174,13 +240,14 @@ test('all supported transaction directions and manual/CSV sources remain writabl
 
 test('statement summaries, reconciliation, ignored rows and reimport update stay compatible', async () => {
   const ref = doc(owner(), 'users/owner/statements/st-1')
-  const data = { ...statement(), cardId: 'card-1', accountLabel: 'Synthetic', ignored: [{ date: '2026-11-14', description: 'Synthetic reward', amount: 10, reason: 'reward-earned', raw: 'Synthetic' }],
+  const data = { ...statement(), cardId: 'card-1', accountLabel: 'Synthetic', cardholderName: 'Synthetic Owner', pdfSha256: 'ab'.repeat(32),
+    ignored: [{ date: '2026-11-14', description: 'Synthetic reward', amount: 10, reason: 'reward-earned', raw: 'Synthetic' }],
     summary: { totalDebt: 100, previousBalance: -100, minPayment: 40, creditLimit: 100000, availableLimit: 99900, cashAdvanceLimit: 50000, interestMonthly: 3.75, previousCutDate: '2026-10-14', nextCutDate: '2026-12-14', nextDueDate: '2026-12-24', loyalty: { programme: 'Synthetic', earned: 10, spent: 0, balance: 10 } },
     reconciliation: { status: 'match', printedDebt: 100, previousBalance: -100, payments: 0, parsedCharges: 200, expectedCharges: 200, delta: 0 } }
   await assertSucceeds(setDoc(ref, data))
   await assertSucceeds(updateDoc(ref, { _u: time + 1000, engine: 'reimport' }))
   await assertSucceeds(updateDoc(ref, { importedAt: time + 1000, _u: time + 1001 }))
-  for (const patch of [{ fileName: 'x'.repeat(1025) }, { id: 'other' }, { summary: { ...data.summary, totalDebt: '100' } }, { reconciliation: { ...data.reconciliation, status: 'invented' } }, { ignored: {} }, { ignored: Array(5001).fill(null) }]) {
+  for (const patch of [{ fileName: 'x'.repeat(1025) }, { id: 'other' }, { periodStart: '2026-10-15\n' }, { summary: { ...data.summary, totalDebt: '100' } }, { reconciliation: { ...data.reconciliation, status: 'invented' } }, { ignored: {} }, { ignored: Array(5001).fill(null) }]) {
     await assertFails(updateDoc(ref, patch))
   }
 })

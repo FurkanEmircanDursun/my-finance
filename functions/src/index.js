@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { FieldPath, FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore'
@@ -24,7 +25,45 @@ const db = getFirestore()
 const auth = getAuth()
 const messaging = getMessaging()
 const DAY_MS = 86_400_000
+const ACCOUNT_CLEANUP_TIMEOUT_SECONDS = 120
+const ACCOUNT_ERASURE_LEASE_MS = (ACCOUNT_CLEANUP_TIMEOUT_SECONDS + 60) * 1000
+// ID tokens may stay usable for one hour, including on a device that signed in
+// just before Auth deleted the user. Leave a buffer for expiry and clock skew.
+const DELETED_ACCOUNT_WRITE_BLOCK_MS = 2 * 60 * 60 * 1000
 const ENFORCE_APP_CHECK = process.env.MIZAN_ENFORCE_APP_CHECK === 'true'
+const accountErasure = db.collection('accountErasure')
+
+async function openAccountWriteFence(uid) {
+  try {
+    await auth.getUser(uid)
+  } catch (error) {
+    if (error?.code === 'auth/user-not-found') {
+      throw new AccountCleanupError('unauthenticated', 'Authentication is required.')
+    }
+    throw error
+  }
+
+  const fence = accountErasure.doc(uid)
+  const operationId = randomUUID()
+  await db.runTransaction(async transaction => {
+    const existing = (await transaction.get(fence)).data()
+    const now = Date.now()
+    if (existing?.leaseUntil?.toMillis() > now) {
+      throw new AccountCleanupError('aborted', 'Account deletion is already in progress.')
+    }
+    const leaseUntil = Timestamp.fromMillis(now + ACCOUNT_ERASURE_LEASE_MS)
+    transaction.set(fence, { operationId, leaseUntil, expiresAt: leaseUntil })
+  })
+
+  // Extend the fence before calling Auth, even if Auth's reply is lost.
+  return () => db.runTransaction(async transaction => {
+    const existing = (await transaction.get(fence)).data()
+    if (existing?.operationId !== operationId) {
+      throw new AccountCleanupError('aborted', 'Account deletion is already in progress.')
+    }
+    transaction.update(fence, { expiresAt: Timestamp.fromMillis(Date.now() + DELETED_ACCOUNT_WRITE_BLOCK_MS) })
+  })
+}
 
 /** One shared hourly job, not one Scheduler job per card or account. */
 export const monthlyStatementReminders = onSchedule({
@@ -82,8 +121,12 @@ export const monthlyStatementReminders = onSchedule({
             }
             verifiedDeviceStillOptedIn = true
             try {
-              await receipt.create({ status: 'claimed', createdAt: FieldValue.serverTimestamp(), expireAt: Timestamp.fromMillis(now.getTime() + 45 * DAY_MS) })
-              return true
+              return await db.runTransaction(async transaction => {
+                const erasure = (await transaction.get(accountErasure.doc(uid))).data()
+                if (erasure?.expiresAt?.toMillis() > Date.now()) return false
+                transaction.create(receipt, { status: 'claimed', createdAt: FieldValue.serverTimestamp(), expireAt: Timestamp.fromMillis(now.getTime() + 45 * DAY_MS) })
+                return true
+              })
             } catch (error) {
               if (error?.code === 6 || error?.code === 'already-exists') return false
               throw error
@@ -110,6 +153,11 @@ export const monthlyStatementReminders = onSchedule({
     await batch.commit()
     return expired.size
   })
+  const removedErasureFences = await cleanupExpiredDeliveries(hour, size => db.runTransaction(async transaction => {
+    const expired = await transaction.get(accountErasure.where('expiresAt', '<=', cutoff).limit(size))
+    expired.docs.forEach(item => transaction.delete(item.ref))
+    return expired.size
+  }))
 
   let removedDiagnostics = 0
   try {
@@ -141,8 +189,8 @@ export const monthlyStatementReminders = onSchedule({
     })
   }
 
-  if (failed) logger.warn('Monthly reminder delivery finished with failures', { sent, failed, removed, removedDiagnostics })
-  else if (sent || removed || removedDiagnostics) logger.info('Monthly reminder delivery finished', { sent, removed, removedDiagnostics })
+  if (failed) logger.warn('Monthly reminder delivery finished with failures', { sent, failed, removed, removedDiagnostics, removedErasureFences })
+  else if (sent || removed || removedDiagnostics || removedErasureFences) logger.info('Monthly reminder delivery finished', { sent, removed, removedDiagnostics, removedErasureFences })
 })
 
 async function deleteStoragePrefixObjects(prefix) {
@@ -184,6 +232,7 @@ async function handleCleanupCall(request, deleteAccount) {
       auth: cleanupAuth,
       expectedUid: request.data?.expectedUid,
       deleteAccount,
+      protectAccountWrites: openAccountWriteFence,
       deleteFirestoreUserTree: async (uid) => {
         await db.recursiveDelete(db.doc(`users/${uid}`))
       },
@@ -214,7 +263,7 @@ const cleanupOptions = {
   memory: '256MiB',
   maxInstances: 10,
   minInstances: 0,
-  timeoutSeconds: 120,
+  timeoutSeconds: ACCOUNT_CLEANUP_TIMEOUT_SECONDS,
   enforceAppCheck: ENFORCE_APP_CHECK,
 }
 

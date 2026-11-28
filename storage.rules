@@ -23,6 +23,11 @@ service firebase.storage {
         request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
+    function allowsAccountWrites(uid) {
+      let marker = /databases/(default)/documents/accountErasure/$(uid);
+      return !firestore.exists(marker) || firestore.get(marker).data.expiresAt <= request.time;
+    }
+
     function isValidReportId(reportId) {
       return reportId.matches('^[0-9a-f]{64}$');
     }
@@ -96,7 +101,8 @@ service firebase.storage {
         isValidReportId(reportId) &&
         fileName == 'report.json' &&
         isValidReportPayload() &&
-        isValidMetadata(reportId);
+        isValidMetadata(reportId) &&
+        allowsAccountWrites(uid);
 
       // Owners may delete their own known diagnostic report (e.g. account deletion).
       allow delete: if isSignedInOwner(uid) &&
