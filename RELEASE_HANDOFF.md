@@ -1,10 +1,68 @@
-# Mizan 3.1.0 sürüm teslimi
+# Mizan sürüm teslimi
+
+## 3.2.0 (37) • 29 Kasım 2026
+
+Android ve iOS ana uygulaması ile iOS paylaşım uzantısı **3.2.0 (37)** sürümünde. Derleme kaynağı `974ee7c2397e2f71cd532f915d157a17c6eb795d`. Test kanalları için [Türkçe sürüm notu](store_release/google-play/tr-TR/changelogs/default.txt) hazır.
+
+### Mobil arayüz
+
+- [Onaylanan kapsam](MOBILE_REFACTOR_SPEC.md) ve [tasarım sistemi](DESIGN.md), Kokpit, yüzeyler, tipografi, güvenli alanlar ve hareket kurallarını tanımlar.
+- Kokpit, seçili dönem için **Net Harcama** ve **Gelirden Kalan** değerlerini sunar. Gelir kaydı yoksa gelir formunu açar. Altı kısayol **İşlemler**, **Kartlar**, **Plan & Bütçe**, **Analiz**, **Varlıklar** ve **Ekstre Yükle**.
+- Beş ana sekmenin gezinme çubuğu sabit uygulama kabuğunda kalır. Alt ekranlar geçmişe kaydedilir ve çubuğun üzerini örter. Aktif ekran değiştiğinde içerik kaydırması, arama, filtreler ve açan öğenin odağı geri yüklenir.
+- İşlem ve gelir ekleme, ekstre yükleme ve PDF önizleme, dönem seçimi, filtreli işlemler, gelir ve sabit giderler, bütçe, ödüller, bulgular, harcama kaynakları, örnek kayıt ve içgörü, arşiv, hesap, kart, varlık ve geçmiş değer formları mobilde tam ekran açılır. Kısa kritik onaylar ortalanmış diyalog kullanır. Ay Analizi günlük harcamaları, dağılımı, dengeyi, içgörüleri, hareketleri ve keşfi içerir.
+
+### Doğrulama
+
+Eski WebKit desteği için kabuk, dinamik viewport birimi yoksa ölçülen alanı veya 100vh değerini kullanır. Yerel WebKit simülasyonu build 36’da 0 px olan içerik alanını 719 px olarak ölçtü. 780 px görünür alanda içerik 655 px, geri dönüş kaydırması 190 px olarak korundu. Bu ölçüm modern WebKit’te özellikleri devre dışı bırakan bir simülasyondur. [iOS 15 kabuk simülasyonu](output/playwright/mizan-mobile-refactor/ios15-shell-smoke.json) · [WebKit viewport desteği](https://webkit.org/blog/12445/new-webkit-features-in-safari-15-4/)
+
+| Playwright görünümü | Sonuç |
+| --- | --- |
+| 360 × 800 | Yatay taşma 0 px. Gelirli ve gelirsiz Kokpit kaydırmadan sığdı. |
+| 390 × 844 | Yatay taşma 0 px. Kokpit kaydırmadan sığdı. Çubuk DOM kimliği ve konumu sabit. |
+| 430 × 932 | Yatay taşma 0 px. Açık ve koyu temada altı kısayol görünür. |
+| 1440 × 900 | Masaüstü rayı, özet düzeni ve 95 satırlı ekstre erişimi doğrulandı. |
+
+TypeScript, Vite üretim derlemesi ve Firestore emülatörüyle birlikte 917 test geçti. Chromium, ekstre dönüşünde kart kaydırmasını **290 px**, filtreli işlem listesini **96 px** olarak geri yükledi. WebKit mobilde kart kaydırması **377 px**, öğe odağı ve tarayıcı geri/ileri davranışı korundu. PDF önizleme, yakınlaştırma, kuyruk, dönem seçimi, kart seçicisi, arşiv, gelir formu, metin seçimi ve kısa onay diyaloğu doğrulandı. Hassas üretim verisi yerine yerel Firebase emülatörleri ve sentetik hesaplar kullanıldı.
+
+[18 Chromium kontrolü ve kaynak commit’i](output/playwright/mizan-mobile-refactor/final-build-37/summary.json) · [Gelirli mobil](output/playwright/mizan-mobile-refactor/final-build-37/mobile-populated.json) · [Gelirsiz mobil](output/playwright/mizan-mobile-refactor/final-build-37/mobile-no-income.json) · [Masaüstü](output/playwright/mizan-mobile-refactor/final-build-37/desktop-populated.json) · [WebKit](output/playwright/mizan-mobile-refactor/webkit-history-result.json) · [Tam ekran akışlar](output/playwright/mizan-mobile-refactor/extra-flows.json)
+
+### Dağıtım
+
+**Android.** İmzalı APK ve AAB **3.2.0 (37)**, paket kimliği `com.faraday.followfinance`. İki pakette önceki sürümün sertifikası ve üretim derlemesiyle eşleşen 79 web dosyası doğrulandı. Gradle mevcut Crashlytics eşleme yükleme görevini çalıştırdı. [APK imza ve paket doğrulaması](artifacts/my-finance-3.2.0-android-release.apk.verification.json)
+
+- `C:\antigravity-project\my-finance\artifacts\my-finance-3.2.0-android-release.apk` • SHA-256 `23758bc86e9799147009948c07956bc68984e55877661d772e3530c7b598a9d0`
+- `C:\antigravity-project\my-finance\artifacts\my-finance-3.2.0-android-release.aab` • SHA-256 `5130a036527470cf4c51a50772eb4cf5eea3dc6d1990b85325ab208537e7838e`
+
+Firebase, APK’yi Türkçe sürüm notlarıyla **Mizan Release QA** grubuna dağıttı. Google Play için imzalı AAB hazır. Son konsol kontrolünde Dahili Test build 32, Kapalı Test Alpha build 35 olarak görünüyordu. [Firebase Android 37](https://console.firebase.google.com/project/my-finance-webapp-fd/appdistribution/app/android:com.faraday.followfinance/releases/6s9q0k72pt8ag) · [Google Play paket listesi](https://play.google.com/console/u/1/developers/7645506570390696530/app/4972243356468454840/releases/overview)
+
+**iOS Ad Hoc.** GitHub Actions, ana uygulamayı ve paylaşım uzantısını **3.2.0 (37)** olarak arşivledi. Her iki imza ve Ad Hoc profil doğrulandı. Şifreli iş çıktısından elde edilen IPA, Türkçe sürüm notlarıyla **Mizan Release QA** grubuna dağıtıldı. [Ad Hoc işi](https://github.com/FurkanEmircanDursun/my-finance/actions/runs/46196824700) · [Firebase iOS 37](https://console.firebase.google.com/project/my-finance-webapp-fd/appdistribution/app/ios:com.faraday.followfinance/releases/5ufrpr0t5tcmo)
+
+- `C:\antigravity-project\my-finance\artifacts\mizan-3.2.0-ios-build37-adhoc.ipa` • SHA-256 `63416b089cea8087fdcaea7dd82ff1f928f41e2c0b32b965f7af7f9ca67e7e50`
+
+**TestFlight.** Apple, **3.2.0 (37)** imzalı yüklemesini 29 Kasım 01.42’de (TSİ) kabul etti. Xcode yükleme kaydındaki son Apple durumu **Processing**. Dahili gruptaki erişim doğrulaması bekliyor. [TestFlight işi](https://github.com/FurkanEmircanDursun/my-finance/actions/runs/46196824818)
+
+**GitHub Actions ve Xcode Cloud.** Her iki iOS işi standart `macos-26` çalıştırıcıda başarıyla tamamlandı. Simülatör derlemesi ve iOS paylaşım testleri geçti. Bu çalışmalar kotaya takılmadı. Hesap geneli kota dökümü mevcut kimlikle görülemedi. Xcode Cloud yedeği için bir Mac’te `frontend/ios/App/App.xcodeproj` dosyasını açıp `App` şeması üzerinden ilk bağlantıyı kur ve GitHub erişimini onayla. Hazır `frontend/ios/App/ci_scripts/ci_post_clone.sh` betiği Node 24, paket kurulumu, test, web derlemesi ve Capacitor eşitlemesini yürütür. Ortam ayarları dağıtım belgesinde. [Standart çalıştırıcılar](https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job) · [Xcode Cloud ayarları](store_release/DISTRIBUTION.md#xcode-cloud-ve-testflight)
+
+Fiziksel cihaz kurulumu, testçi hesabıyla ilk açılış ve canlı senkronizasyon doğrulaması bekliyor. iOS imzalama işlemindeki geçici yerel dosyalar Windows kullanıcı hesabına kısıtlı dizinde duruyor. Komut denetimi temizlik işlemini engelledi.
+
+### Mağaza konsollarında kalan adımlar
+
+Tarayıcı denetimi Opera’daki etkin sayfanın adresini doğrulayamadığında sona erdi. Google CLI kimliği Android Publisher OAuth kapsamına sahip değil. Depoda Play yayınına yetkili bir Actions kimliği de bulunamadı. App Store Connect yüklemesinde kullanılan Developer rolüyle yapılan işlem imzalı paketin gönderimiydi. Dahili gruba elle ekleme için Account Holder, Admin veya App Manager yetkisi gerekiyor. [Google Play Developer API erişimi](https://developers.google.com/android-publisher/getting_started) · [Apple grup yönetimi](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-testers-to-builds/)
+
+1. **Google Play Dahili Test.** [Mizan yayın konsolunu](https://play.google.com/console/u/1/developers/7645506570390696530/app/4972243356468454840/releases/overview) aç. **Test edin ve yayınlayın → Test etme → Dahili test → Yeni sürüm oluştur** yolunu izleyip `C:\antigravity-project\my-finance\artifacts\my-finance-3.2.0-android-release.aab` dosyasını yükle. **3.2.0 (37)** ve **Dahili test** alanlarını doğrula. [Türkçe notu](store_release/google-play/tr-TR/changelogs/default.txt) ekle, kaydet, önizle ve dahili testi başlat. Paket zaten kütüphanede görünürse **Kitaplıktan ekle** ile build 37’yi seç. [Google Play dahili test akışı](https://support.google.com/googleplay/android-developer/answer/9859348)
+2. **TestFlight Dahili Test.** [Mizan Dahili Test iç grubunun Builds sayfasını](https://appstoreconnect.apple.com/teams/ee7af116-2ddf-4aa6-b87d-782e59792a27/apps/6838442964/testflight/groups/bee7a52f-141a-4a18-ace0-f276a08d23a4) aç. Apple işleme tamamlandıktan sonra build 37 grupta görünmüyorsa **Builds + → 3.2.0 (37) → Next → Add** seç. **What to Test** alanına sürüm notunu gir. **Testing** durumunu doğrula. [Apple grup yönetimi](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)
+
+### Build 36 kayıtları
+
+Eski WebKit uyumluluğu için build 37 hazırlandı. Build 36’nın imzalı Android dosyaları [build-36 klasöründe](artifacts/build-36) saklanıyor. Android build 36 QA grubuna dağıtıldı. iOS build 36 TestFlight’a yüklendi ve Ad Hoc IPA olarak yerelde üretildi. [Android Firebase 36](https://console.firebase.google.com/project/my-finance-webapp-fd/appdistribution/app/android:com.faraday.followfinance/releases/258irts9r0q98) · [TestFlight 36 işi](https://github.com/FurkanEmircanDursun/my-finance/actions/runs/46195257161) · [iOS build 36 IPA](artifacts/mizan-3.2.0-ios-build36-adhoc.ipa)
+
+## 3.1.0 (35) • 28 Kasım 2026
 
 28 Kasım 2026 · Android ve iOS yerel build numarası 35
 
 [Canlı Mizan](https://my-finance-webapp-fd.web.app/) · [Mağaza giriş paketi](store_release/README.md)
 
-## 1. Tamamlanan Değişiklikler
+### 1. Tamamlanan Değişiklikler
 
 - İlk açılışta ekstre, kategori takibi, bütçe ve varlıklar ile gizlilik dört etkileşimli adımda anlatılıyor. İlerleme göstergesi, **Atla** ve Ayarlar’dan tekrar izleme var.
 - Sürüm giriş kapısı açık oturumu güvenli biçimde kapatıyor ve hesabın yeniden doğrulanmasını istiyor. Eşitlenmemiş yerel kayıtları koruyor. Eski anonim hesaplara aynı UID üzerinden e-posta bağlanabiliyor.
@@ -14,7 +72,7 @@
 - İkinci turda 360, 390, 768 ve 1440 px’de ana sayfa, PDF önizleme ve dosya kuyruğu kontrolleri en az 44 × 44 px ölçüldü. 360 px’de takvim günleri 44 × 54 px. PDF sayfa değiştirme, yakınlaştırma ve dosya kaldırma çalıştı. Dar güvenli alan benzetiminde kaydırma takvimle sınırlı kaldı. Alt **Vazgeç** ve başarılı kaydetme eylemleri pencereyi doğrudan kapatır. [Dokunma alanı ölçümleri](output/playwright/mizan-3.1/touch-targets.json)
 - Tekrarlı Windows Chromium ölçümlerinde sekme geçişlerinin p95 kare aralığı 7,0–7,1 ms, modal kapanışının 7,0–13,8 ms oldu. Modal açılışında p95 7,1 ms ve her tekrarda 41,6–69,4 ms aralığında bir tepe görüldü. Fiziksel cihazda sürekli 60 fps, titreşim ve çentik davranışı ölçülmedi. [Kare örnekleri](output/playwright/mizan-3.1/warmed-frames.json)
 
-## 2. Hukuki ve KVKK Düzeltmeleri
+### 2. Hukuki ve KVKK Düzeltmeleri
 
 - Gizlilik, KVKK aydınlatma ve kullanım koşullarına giriş, ilk kullanım ve Ayarlar’dan erişilebiliyor. Koşul kabulü ve aydınlatma bildirimi, hesap UID’si altında **2026-11-28** metin sürümü ve Firestore sunucu zamanıyla kaydediliyor. İsteğe bağlı ölçüm ve tanılama ayrı tercihler.
 - Banka logoları tipografik banka rozetleriyle değiştirildi. Analiz, varlık ve gelecek ekranları yatırım ve hukuki/mali tavsiye feragatini gösteriyor. Piyasa verisi hakları ve atıflar [içerik hakları notunda](docs/MIZAN_CONTENT_RIGHTS.md).
@@ -41,7 +99,7 @@ Güncel hesap silme sayfası geçici oturum kaydını açıklıyor. Ortak yasal 
 - [Destek](https://my-finance-webapp-fd.web.app/destek)
 - [Hesap ve Veri Silme](https://my-finance-webapp-fd.web.app/hesap-silme)
 
-## 3. Build, Dağıtım ve Test Durumu
+### 3. Build, Dağıtım ve Test Durumu
 
 | Alan | Doğrulanan durum |
 | --- | --- |
@@ -60,7 +118,7 @@ Android SHA-256
 
 [Mağaza metinleri, veri beyanları, sentetik ekstre, inceleme notları ve ekran görüntüsü planı](store_release/README.md)
 
-## 4. Sadece Benim Yapmam Gereken Manuel Adımlar
+### 4. Sadece Benim Yapmam Gereken Manuel Adımlar
 
 1. KVKK için tam veri sorumlusu unvanını, resmî başvuru kanalını ve yurt dışı aktarım dayanağını doğrula. Gerekli sözleşme veya imza tamamlandığında [aydınlatma metni](frontend/public/kvkk.html), [gizlilik politikası](frontend/public/privacy.html) ve [kullanım koşullarında](frontend/public/terms.html) etkilenen bilgileri ve yayınlanan metin sürümlerini güncelle. Destek adresi teknik destek ve hesap silme yönlendirmesi için yayında.
 2. Google Play 3.1.0 (35) Kapalı Test incelemesinin sonucunu [yayın özetinden](https://play.google.com/console/u/1/developers/7645506570390696530/app/4972243356468454840/publishing) takip et. Geliştirici hesabı ayrıca Şubat 2027’ye kadar [satıcı statüsü beyanı](https://play.google.com/console/u/1/developers/7645506570390696530/home) istiyor.
