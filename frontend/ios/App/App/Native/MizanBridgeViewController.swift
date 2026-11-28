@@ -15,7 +15,7 @@ final class MizanBridgeViewController: CAPBridgeViewController {
 final class MizanHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "MizanHapticsPlugin"
     let jsName = "MizanHaptics"
-    let pluginMethods = [CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise)]
+    let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise)].compactMap { $0 }
 
     @objc func play(_ call: CAPPluginCall) {
         guard let style = call.getString("style") else {
