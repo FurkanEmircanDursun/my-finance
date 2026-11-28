@@ -2,7 +2,7 @@ name: Mizan iOS beta
 
 on:
   push:
-    tags: ['mizan-ios-v*']
+    tags: ['mizan-ios-v*', 'mizan-ios-qa-v*']
   workflow_dispatch:
     inputs:
       upload_to_testflight:
@@ -36,17 +36,31 @@ jobs:
       - name: Verify the release tag matches the app version
         if: github.ref_type == 'tag'
         run: |
-          node -e 'const expected = "mizan-ios-v" + require("./package.json").version; const tag = process.env.GITHUB_REF_NAME; if (tag !== expected && !(tag?.startsWith(expected) && /^-retry-[1-9]\d*$/.test(tag.slice(expected.length)))) throw new Error(`Expected release tag ${expected}`)'
+          node <<'NODE'
+          const fs = require('node:fs')
+          const tag = process.env.GITHUB_REF_NAME
+          const version = require('./package.json').version
+          const build = fs.readFileSync('android/app/build.gradle', 'utf8').match(/^\s*versionCode ([1-9]\d*)\s*$/m)?.[1]
+          if (!build) throw new Error('Expected a positive Android versionCode')
+          const expected = tag?.startsWith('mizan-ios-qa-v')
+            ? `mizan-ios-qa-v${version}-build-${build}`
+            : `mizan-ios-v${version}`
+          const retry = tag?.startsWith(expected) && /^-retry-[1-9]\d*$/.test(tag.slice(expected.length))
+          if (tag !== expected && !retry) throw new Error(`Expected ${expected} or ${expected}-retry-N`)
+          NODE
       - run: npm ci
-      - run: npm run build
-      - name: Include the production Firebase plugin graph
+      - name: Build with production Firebase configuration
         env:
+          MIZAN_FIREBASE_WEB_ENV: ${{ secrets.MIZAN_FIREBASE_WEB_ENV }}
           MIZAN_FIREBASE_IOS_PLIST: ${{ secrets.MIZAN_FIREBASE_IOS_PLIST }}
         run: |
+          : "${MIZAN_FIREBASE_WEB_ENV:?Configure the Firebase web environment secret}"
           : "${MIZAN_FIREBASE_IOS_PLIST:?Configure the iOS Firebase plist secret}"
           umask 077
+          printf '%s\n' "$MIZAN_FIREBASE_WEB_ENV" > .env.production.local
           printf '%s\n' "$MIZAN_FIREBASE_IOS_PLIST" > ios/App/App/GoogleService-Info.plist
           plutil -lint ios/App/App/GoogleService-Info.plist
+          npm run build
       - run: npm run ios:sync && npm run ios:validate
       - name: Check share inbox and build the simulator app
         run: |
@@ -54,6 +68,28 @@ jobs:
           "$RUNNER_TEMP/mizan-share-tests"
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Verify the unsigned device archive
+        if: startsWith(github.ref, 'refs/tags/mizan-ios-qa-v')
+        run: |
+          archive="$RUNNER_TEMP/Mizan-QA.xcarchive"
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$archive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= archive
+          app="$archive/Products/Applications/App.app"
+          share="$app/PlugIns/MizanShare.appex"
+          version="$(node -p 'require("./package.json").version')"
+          build="$(awk '$1 == "versionCode" { print $2 }' android/app/build.gradle)"
+          for bundle in "$app" "$share"; do
+            test "$(plutil -extract CFBundleShortVersionString raw -o - "$bundle/Info.plist")" = "$version"
+            test "$(plutil -extract CFBundleVersion raw -o - "$bundle/Info.plist")" = "$build"
+            executable="$(plutil -extract CFBundleExecutable raw -o - "$bundle/Info.plist")"
+            xcrun vtool -show-build "$bundle/$executable" | grep -Eq '^[[:space:]]*platform[[:space:]]+IOS[[:space:]]*$'
+          done
+          test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Info.plist")" = com.faraday.followfinance
+          test "$(plutil -extract CFBundleIdentifier raw -o - "$share/Info.plist")" = com.faraday.followfinance.share
+          test "$(plutil -extract ITSAppUsesNonExemptEncryption raw -o - "$app/Info.plist")" = false
+          cmp -s dist/index.html "$app/public/index.html"
+          printf 'Verified app and share extension in unsigned iOS %s (%s) archive.\n' "$version" "$build"
 
   testflight:
     if: >-
