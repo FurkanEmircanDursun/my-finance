@@ -664,7 +664,7 @@ describe('documents written by an older version', () => {
     expect(local.snapshot.profile.monthlyIncome).toBe(0)
     local.engine.stop()
   })
-  it('are migrated into the device, replaced by stamped copies, and purged', async () => {
+  it('keeps legacy financial rows while removing the retired PIN document', async () => {
     const { cloud, device } = world()
     const old = tx('legacy-1', { statementId: 'st-old', description: 'YEREL MARKET', merchant: 'YEREL MARKET' })
     cloud.seedLegacy(UID, { kind: 'transactions', id: old.id, data: old })
@@ -680,23 +680,36 @@ describe('documents written by an older version', () => {
     const migratedId = a.snapshot.transactions[0].id
     expect(migratedId).not.toBe('legacy-1')
 
-    // …the old documents are gone, the PIN hash with them, and stamped copies took their place.
-    expect(cloud.has(UID, 'transactions', 'legacy-1')).toBe(false)
+    // The raw financial source is still recoverable; the retired PIN is not.
+    expect(cloud.has(UID, 'transactions', 'legacy-1')).toBe(true)
     expect(cloud.has(UID, 'settings', 'settings')).toBe(false)
     expect(JSON.stringify(cloud.contents(UID))).not.toMatch(/deadbeef|lockPin/)
     expect(cloud.contents(UID).find((d) => d.id === migratedId)?.u).toBeGreaterThan(0)
   })
 
-  it('reach a second device only once, in their migrated form', async () => {
+  it('uses the canonical edit and tombstone on new devices while retaining the legacy source', async () => {
     const { cloud, device } = world()
     const old = tx('legacy-1', { statementId: 'st-old' })
     cloud.seedLegacy(UID, { kind: 'transactions', id: old.id, data: old })
 
-    await device('phone').connect()
-    const b = device('laptop')
-    await b.connect()
+    const phone = device('phone')
+    await phone.connect()
+    const [canonicalId] = phone.ids
+    expect(canonicalId).not.toBe(old.id)
+    await phone.edit(snapshot => ({
+      ...snapshot,
+      transactions: snapshot.transactions.map(row => ({ ...row, amount: 1200 })),
+    }))
 
-    expect(b.snapshot.transactions).toHaveLength(1)
-    expect(b.snapshot.transactions[0].id).not.toBe('legacy-1')
+    const laptop = device('laptop')
+    await laptop.connect()
+    expect(laptop.ids).toEqual([canonicalId])
+    expect(laptop.tx(canonicalId)?.amount).toBe(1200)
+    await phone.edit(snapshot => ({ ...snapshot, transactions: [] }))
+
+    const tablet = device('tablet')
+    await tablet.connect()
+    expect(tablet.ids).toEqual([])
+    expect(cloud.has(UID, 'transactions', old.id)).toBe(true)
   })
 })

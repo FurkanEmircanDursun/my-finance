@@ -1,0 +1,163 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Mizan v3 bucketed low-read data model (sync/buckets.ts, sync/firestoreTransport.ts):
+    //   users/{uid}/meta/syncIndex             Manifest of bucket revision counters
+    //   users/{uid}/meta/profile               Financial profile (also read by reminders function)
+    //   users/{uid}/meta/prefs                 Account preferences (also read by reminders function)
+    //   users/{uid}/meta/rules                 All merchant category rules in 1 bucket doc
+    //   users/{uid}/txMonths/{YYYY-MM[#N]}     Monthly transaction buckets (<= 1000 items/shard)
+    //   users/{uid}/statementYears/{YYYY[#N]}  Yearly statement summary buckets (<= 500 items/shard)
+    //   users/{uid}/pushDevices/{id}           Android FCM push device registrations
+    //   users/{uid}/legalReceipts/{version}    Immutable terms acceptance and privacy-notice acknowledgment
+    //   users/{uid}/notificationDeliveries/*   Server-only receipts (Admin SDK / IAM only)
+    //
+    // Legacy per-item collections (transactions, statements, rules) and retired
+    // meta/settings + meta/schema documents are permanently denied by default-deny.
+    // Device PIN/settings are never accepted in cloud writes.
+    // Every sync document has _u: nonnegative safe-integer milliseconds.
+    // Tombstones contain exactly _u and _d:true.
+
+    function isAuthenticated() { return request.auth != null; }
+    function isOwner(uid) { return isAuthenticated() && request.auth.uid == uid; }
+    function validString(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+    function safeInteger(value) {
+      return value is int && math.abs(value) <= 9007199254740991;
+    }
+    function nonNegativeInteger(value) { return safeInteger(value) && value >= 0; }
+    function milliseconds(value) {
+      return value is int && value >= 0 && value <= 253402300799999;
+    }
+    function month(value) {
+      return value is string && value.size() == 7 && value.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
+    }
+    function validTxBucketId(id) {
+      return id.matches('^[0-9]{4}-(0[1-9]|1[0-2])(#[2-9]|#[1-9][0-9])?$');
+    }
+    function validStatementYearId(id) {
+      return id.matches('^([0-9]{4}|unassigned)(#[2-9]|#[1-9][0-9])?$');
+    }
+    function boundedList(value, max) { return value is list && value.size() <= max; }
+    function boundedMap(value, max) { return value is map && value.size() <= max; }
+    function validVersion(data) { return data is map && milliseconds(data._u); }
+    function isValidTombstone(data) {
+      return ('_d' in data) && data._d == true && data.keys().hasOnly(['_u', '_d']) && validVersion(data);
+    }
+    function isLive(data) { return validVersion(data) && !('_d' in data); }
+
+    function isValidGoal(data) {
+      return data == null || (data is map &&
+        data.keys().hasAll(['targetAmount', 'targetMonth', 'startMonth', 'startingAmount']) &&
+        data.keys().hasOnly(['targetAmount', 'targetMonth', 'startMonth', 'startingAmount']) &&
+        nonNegativeInteger(data.targetAmount) && nonNegativeInteger(data.startingAmount) &&
+        month(data.targetMonth) && month(data.startMonth));
+    }
+
+    function isValidProfile(data) {
+      return isValidTombstone(data) || (isLive(data) &&
+        data.keys().hasAll(['monthlyIncome', 'spendingLimit', 'currentBalance', 'budgets', 'goal', '_u']) &&
+        data.keys().hasOnly(['monthlyIncome', 'spendingLimit', 'currentBalance', 'budgets', 'goal',
+          'cards', 'archivedCards', 'assets', 'assetValuations', '_u']) &&
+        nonNegativeInteger(data.monthlyIncome) && nonNegativeInteger(data.spendingLimit) &&
+        safeInteger(data.currentBalance) && boundedList(data.budgets, 100) && isValidGoal(data.goal) &&
+        (!('cards' in data) || boundedList(data.cards, 1000)) &&
+        (!('archivedCards' in data) || boundedList(data.archivedCards, 1000)) &&
+        (!('assets' in data) || boundedList(data.assets, 10000)) &&
+        (!('assetValuations' in data) || boundedList(data.assetValuations, 240)));
+    }
+
+    function isValidReminderPreferences(data) {
+      return data is map && data.keys().hasAll(['enabled', 'hour']) &&
+        data.keys().hasOnly(['enabled', 'hour', 'cloudPush']) &&
+        data.enabled is bool && data.hour is int && data.hour >= 0 && data.hour <= 23 &&
+        (!('cloudPush' in data) || data.cloudPush is bool);
+    }
+
+    function isValidPreferences(data) {
+      return isValidTombstone(data) || (isLive(data) &&
+        data.keys().hasAll(['theme', 'periodGrouping', '_u']) &&
+        data.keys().hasOnly(['theme', 'periodGrouping', 'reminders', 'onboardingSeen', '_u']) &&
+        data.theme in ['light', 'dark', 'system'] && data.periodGrouping in ['calendar', 'statement', null] &&
+        (!('onboardingSeen' in data) || data.onboardingSeen is bool) &&
+        (!('reminders' in data) || isValidReminderPreferences(data.reminders)));
+    }
+
+    function isValidBucketDoc(data, maxItems) {
+      return isLive(data) &&
+        data.keys().hasAll(['_u']) &&
+        data.keys().hasOnly(['_u', 'items']) &&
+        (!('items' in data) || boundedMap(data.items, maxItems));
+    }
+
+    function isValidSyncIndex(data) {
+      return isLive(data) &&
+        data.keys().hasAll(['_u', 'schemaVersion']) &&
+        data.keys().hasOnly(['_u', 'schemaVersion', 'months', 'statementYears', 'rulesRev', 'profileRev', 'prefsRev']) &&
+        data.schemaVersion == 3 &&
+        (!('months' in data) || boundedMap(data.months, 1200)) &&
+        (!('statementYears' in data) || boundedMap(data.statementYears, 200)) &&
+        (!('rulesRev' in data) || nonNegativeInteger(data.rulesRev)) &&
+        (!('profileRev' in data) || nonNegativeInteger(data.profileRev)) &&
+        (!('prefsRev' in data) || nonNegativeInteger(data.prefsRev));
+    }
+
+    function isValidPushDevice(data) {
+      return data.keys().hasAll(['token', 'enabled', 'hour', 'timeZone', 'updatedAt']) &&
+        data.keys().hasOnly(['token', 'enabled', 'hour', 'timeZone', 'updatedAt']) &&
+        validString(data.token, 20, 4096) && data.enabled is bool &&
+        data.hour is int && data.hour >= 0 && data.hour <= 23 &&
+        data.timeZone == 'Europe/Istanbul' && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidLegalReceipt(data) {
+      return data.keys().hasAll(['noticeAcknowledged', 'termsAccepted', 'recordedAt']) &&
+        data.keys().hasOnly(['noticeAcknowledged', 'termsAccepted', 'recordedAt']) &&
+        data.noticeAcknowledged == true && data.termsAccepted == true &&
+        data.recordedAt == request.time;
+    }
+
+    match /users/{uid}/legalReceipts/{version} {
+      allow get: if isOwner(uid) && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow create: if isOwner(uid) && request.auth.token.firebase.sign_in_provider != 'anonymous' &&
+        version == '2026-11-28' && isValidLegalReceipt(request.resource.data);
+    }
+
+    match /users/{uid}/txMonths/{bucketId} {
+      allow read: if isOwner(uid);
+      allow delete: if isOwner(uid) && validTxBucketId(bucketId);
+      allow create, update: if isOwner(uid) && validTxBucketId(bucketId) &&
+        isValidBucketDoc(request.resource.data, 1000);
+    }
+
+    match /users/{uid}/statementYears/{yearId} {
+      allow read: if isOwner(uid);
+      allow delete: if isOwner(uid) && validStatementYearId(yearId);
+      allow create, update: if isOwner(uid) && validStatementYearId(yearId) &&
+        isValidBucketDoc(request.resource.data, 500);
+    }
+
+    match /users/{uid}/meta/{id} {
+      allow get, delete: if isOwner(uid) && id in ['profile', 'prefs', 'rules', 'syncIndex'];
+      allow create, update: if isOwner(uid) &&
+        ((id == 'profile' && isValidProfile(request.resource.data)) ||
+         (id == 'prefs' && isValidPreferences(request.resource.data)) ||
+         (id == 'rules' && isValidBucketDoc(request.resource.data, 5000)) ||
+         (id == 'syncIndex' && isValidSyncIndex(request.resource.data)));
+    }
+
+    match /users/{uid}/pushDevices/{installationId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) &&
+        request.auth.token.firebase.sign_in_provider != 'anonymous' &&
+        installationId.matches('^[a-f0-9]{32}$') && isValidPushDevice(request.resource.data);
+    }
+
+    // Retired single-doc collections (transactions, statements, rules), unknown
+    // meta documents (settings, schema), parent user documents, deeper
+    // subcollections and server delivery receipts are unconditionally denied.
+    match /{document=**} { allow read, write: if false; }
+  }
+}

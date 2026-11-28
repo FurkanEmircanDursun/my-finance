@@ -256,14 +256,15 @@ export class SyncEngine {
     const now = this.clock()
     let local = base ?? this.o.getSnapshot()
 
-    // Documents an older version wrote carry no stamp and old ids: bring them in,
-    // then clear them out.
+    // Bring unstamped legacy records into the local ledger while retaining the
+    // source rows. Only the retired device settings document is purged.
     const legacy = remote.docs.filter((d) => d.legacy)
     const docs = remote.docs.filter((d) => !d.legacy)
     const purges: Purge[] = []
 
     if (legacy.length) {
-      const adopted = adoptLegacy(legacy, local)
+      const stamped = new Set(docs.map(doc => keyOf(doc.kind, doc.id)))
+      const adopted = adoptLegacy(legacy, local, this.ledger, stamped)
       purges.push(...adopted.purges)
       if (!isEmptyChange(adopted.change)) {
         this.o.apply(adopted.change)
@@ -426,7 +427,12 @@ function mergeWrites(writes: Write[]): Write[] {
  * stamped copies replace them. The old `settings` document is purged without
  * being read at all: it held the PIN hash, which has no business being there.
  */
-function adoptLegacy(docs: RemoteDoc[], local: Snapshot): { change: RemoteChange; purges: Purge[] } {
+function adoptLegacy(
+  docs: RemoteDoc[],
+  local: Snapshot,
+  ledger: Ledger,
+  stamped: ReadonlySet<string>,
+): { change: RemoteChange; purges: Purge[] } {
   const live = (kind: string) => docs.filter((d) => d.kind === kind && !d.deleted).map((d) => d.data)
 
   const migrated = migratePersisted({
@@ -443,7 +449,11 @@ function adoptLegacy(docs: RemoteDoc[], local: Snapshot): { change: RemoteChange
     for (const kind of KINDS as readonly Kind[]) {
       const held = new Set((local[kind] as Array<{ id: string; merchant?: string }>).map((e) => docIdOf(kind, e)))
       change.upsert[kind] = (migrated.state[kind] as Array<{ id: string; merchant?: string }>).filter(
-        (e) => !held.has(docIdOf(kind, e)),
+        (entity) => {
+          const id = docIdOf(kind, entity)
+          const key = keyOf(kind, id)
+          return !held.has(id) && !stamped.has(key) && !ledger[key]
+        },
       ) as never
     }
   }
@@ -454,7 +464,7 @@ function adoptLegacy(docs: RemoteDoc[], local: Snapshot): { change: RemoteChange
   if (profile?.data && untouched) change.profile = profile.data as Snapshot['profile']
 
   const purges: Purge[] = docs
-    .filter((d) => (KINDS as readonly string[]).includes(d.kind) || d.kind === 'settings')
+    .filter((d) => d.kind === 'settings')
     .map((d) => ({ purge: true as const, kind: d.kind, id: d.id }))
 
   return { change, purges }

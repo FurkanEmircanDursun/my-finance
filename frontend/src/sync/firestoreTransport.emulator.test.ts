@@ -5,7 +5,8 @@ import { createScopedFirestoreTransport } from './firestoreTransport'
 import type { RemoteSnapshot } from './transport'
 
 const database = vi.hoisted(() => ({ current: null as Firestore | null }))
-vi.mock('../firebase/db', () => ({ getFirebaseDb: () => database.current, hasPersistentCache: () => false }))
+vi.mock('../firebase/db', () => ({ getFirebaseDb: () => database.current }))
+vi.mock('../firebase/config', () => ({ ensureAppCheckReady: async () => {} }))
 
 const address = process.env.FIRESTORE_EMULATOR_HOST
 

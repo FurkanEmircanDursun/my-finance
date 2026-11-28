@@ -1,142 +1,61 @@
 import {
-  deleteField, doc, FieldPath, getDocFromCache, getDocFromServer, increment, onSnapshot,
-  writeBatch, type DocumentData, type DocumentReference, type DocumentSnapshot, type Unsubscribe,
+  collection, doc, getDocFromServer, getDocsFromServer, limit, onSnapshot, orderBy, query, where,
+  writeBatch, type DocumentData, type Query, type Unsubscribe,
 } from 'firebase/firestore'
+import { getFirebaseDb } from '../firebase/db'
 import { ensureAppCheckReady } from '../firebase/config'
-import { getFirebaseDb, hasPersistentCache } from '../firebase/db'
-import { keyOf, SINGLES, type Kind, type RemoteDoc, type Single, type Write } from './model'
+import {
+  createScopedFirestoreTransport as createBucketedScope,
+  firestoreTransport as bucketedTransport,
+} from './bucketedFirestoreTransport'
+import { KINDS, SINGLES, keyOf, type Kind, type RemoteDoc, type Single } from './model'
 import { isPurge, type CommitOp, type Listener, type SyncTransport } from './transport'
 import { monthOf, todayKey } from '../core/date'
-import type { Statement, Transaction } from '../domain/types'
-import {
-  chooseShardForBase, clearAllLocalBucketRevs, emptySyncIndex, estimateJsonBytes,
-  latestMonthFromIndex, loadLocalBucketRevs, MAX_OPS_PER_DOC_WRITE, MAX_STATEMENTS_PER_SHARD,
-  MAX_TX_PER_SHARD, parseSyncIndex, saveLocalBucketRevs, statementYearOf, SYNC_SCHEMA_VERSION,
-  txBucketIdsForPeriod, txMonthOf, type ShardStats, type SyncIndex,
-} from './buckets'
 
 /**
- * Mizan v3 low-read bucketed Firestore transport:
+ * The account's documents, as Firestore holds them:
  *
- *   users/{uid}/meta/syncIndex             Single live listener per client (~1 KB manifest)
- *   users/{uid}/meta/profile               Financial profile (read by monthlyStatementReminders)
- *   users/{uid}/meta/prefs                 Account preferences (read by monthlyStatementReminders)
- *   users/{uid}/meta/rules                 All merchant category rules in 1 document
- *   users/{uid}/statementYears/{YYYY[#N]}  All statement summaries for a year in 1 document
- *   users/{uid}/txMonths/{YYYY-MM[#N]}     All transactions for a month in 1 document
+ *   users/{uid}/transactions/{id}   one document per transaction
+ *   users/{uid}/statements/{id}
+ *   users/{uid}/rules/{id}          id derived from the merchant
+ *   users/{uid}/meta/profile        the financial profile
+ *   users/{uid}/meta/prefs          theme and period grouping — nothing device-specific
+ *   users/{uid}/meta/settings       retired: held a PIN hash; no financial fields consumed
  *
- * Every commit atomically updates the affected bucket document(s) using
- * `mergeFields` on individual `items.<id>` map entries (preventing cross-device
- * overwrites on sibling items) and increments each bucket's revision counter in
- * `meta/syncIndex` inside the same `writeBatch`.
- *
- * Native devices with persistent cache compare `meta/syncIndex` revisions
- * against locally persisted bucket revisions and serve unchanged buckets from
- * `getDocFromCache` (0 server reads). Web clients fetch only the buckets present
- * in `meta/syncIndex` (~5 reads on startup, ~16 reads for a full year).
+ * Every document carries its version stamp `_u`, and a deleted one is reduced to
+ * `{ _u, _d: true }`. Whatever a document held besides those two fields is the
+ * entity itself, untouched, so what is in the console is what is in the app.
  */
 
-interface AccountTracker {
-  txBucket: Map<string, string>
-  stmtBucket: Map<string, string>
-  shardStats: Map<string, ShardStats>
-  knownTxBuckets: Set<string>
-  knownStmtBuckets: Set<string>
-  pendingOwnBumps: Map<string, number>
-}
-
-const trackers = new Map<string, AccountTracker>()
-
-function trackerFor(uid: string): AccountTracker {
-  let tracker = trackers.get(uid)
-  if (!tracker) {
-    tracker = {
-      txBucket: new Map(),
-      stmtBucket: new Map(),
-      shardStats: new Map(),
-      knownTxBuckets: new Set(),
-      knownStmtBuckets: new Set(),
-      pendingOwnBumps: new Map(),
-    }
-    trackers.set(uid, tracker)
-  }
-  return tracker
-}
-
-function isOfflineNow(): boolean {
-  return typeof navigator !== 'undefined' && navigator.onLine === false
-}
-
-function stripped(data: DocumentData): { u: number; deleted: boolean; rest: DocumentData } {
+const stripped = (data: DocumentData): { u: number; deleted: boolean; legacy: boolean; rest: DocumentData } => {
   const { _u, _d, ...rest } = data
-  return { u: typeof _u === 'number' ? _u : 0, deleted: _d === true, rest }
+  return { u: typeof _u === 'number' ? _u : 0, deleted: _d === true, legacy: typeof _u !== 'number', rest }
 }
 
-function unpackBucketItems(
-  uid: string,
-  kind: Kind,
-  bucketKey: string,
-  bucketId: string,
-  data: DocumentData | undefined,
-): RemoteDoc[] {
-  const tracker = trackerFor(uid)
-  const rawItems = data?.items
-  if (!rawItems || typeof rawItems !== 'object' || Array.isArray(rawItems)) {
-    tracker.shardStats.set(bucketKey, { count: 0, bytes: 0 })
-    return []
-  }
-
-  const out: RemoteDoc[] = []
-  let count = 0
-  let bytes = 0
-
-  for (const [id, rawEntry] of Object.entries(rawItems as Record<string, unknown>)) {
-    if (!rawEntry || typeof rawEntry !== 'object' || Array.isArray(rawEntry)) continue
-    count++
-    bytes += estimateJsonBytes(rawEntry)
-    const { u, deleted, rest } = stripped(rawEntry as DocumentData)
-    if (kind === 'transactions') {
-      tracker.txBucket.set(id, bucketId)
-      tracker.knownTxBuckets.add(bucketId)
-    } else if (kind === 'statements') {
-      tracker.stmtBucket.set(id, bucketId)
-      tracker.knownStmtBuckets.add(bucketId)
-    }
-    out.push({ kind, id, u, deleted, legacy: false, data: deleted ? undefined : rest })
-  }
-
-  tracker.shardStats.set(bucketKey, { count, bytes })
-  return out
+interface Source {
+  /** Whether this source has delivered a snapshot confirmed by the server. */
+  confirmed: boolean
 }
 
-function bucketRefFor(db: ReturnType<typeof getFirebaseDb>, uid: string, bucketKey: string): DocumentReference {
-  const slash = bucketKey.indexOf('/')
-  const col = bucketKey.slice(0, slash)
-  const id = bucketKey.slice(slash + 1)
-  return doc(db, 'users', uid, col, id)
-}
+// Production accounts and older clients share the per-document layout.
+// Preview the bucket layout only with a disposable local Firebase project.
+const bucketPreview = import.meta.env.DEV && import.meta.env.MODE === 'bucket-preview' &&
+  import.meta.env.VITE_FIREBASE_PROJECT_ID?.startsWith('demo-') &&
+  Boolean(import.meta.env.VITE_FIREBASE_FIRESTORE_EMULATOR)
 
-function indexRevFor(index: SyncIndex, bucketKey: string): number {
-  if (bucketKey === 'meta/profile') return index.profileRev
-  if (bucketKey === 'meta/prefs') return index.prefsRev
-  if (bucketKey === 'meta/rules') return index.rulesRev
-  if (bucketKey.startsWith('txMonths/')) return index.months[bucketKey.slice('txMonths/'.length)] ?? 0
-  if (bucketKey.startsWith('statementYears/')) return index.statementYears[bucketKey.slice('statementYears/'.length)] ?? 0
-  return 0
-}
-
-/** Keep older month buckets dormant until needed. Migration still sees the complete account. */
+/** Keep older month queries dormant until needed. Migration still sees the complete account. */
 export function createScopedFirestoreTransport() {
+  if (bucketPreview) return createBucketedScope()
   const requested = new Set<string>()
   let latestMonth: string | undefined
   let addPeriod: ((period: string) => void) | undefined
   return {
-    commit: firestoreTransport.commit,
+    commit: accountTransport.commit,
     listen: (uid: string, listener: Listener) => listen(uid, listener, {
       requested,
       getLatest: () => latestMonth,
-      setLatest: (month) => { latestMonth = month },
-      register: (add) => { addPeriod = add },
+      setLatest: month => { latestMonth = month },
+      register: add => { addPeriod = add },
     }),
     requestPeriod(period: string) {
       if (requested.has('all') || requested.has(period)) return
@@ -154,668 +73,226 @@ interface ScopedTransactions {
 }
 
 function listen(uid: string, listener: Listener, scope?: ScopedTransactions): Unsubscribe {
-  const db = getFirebaseDb()
-  const persistent = hasPersistentCache()
-  const tracker = trackerFor(uid)
-  const persistedRevs = persistent ? loadLocalBucketRevs(uid) : new Map<string, number>()
-
-  const known = new Map<string, RemoteDoc>()
-  const statementsById = new Map<string, Partial<Statement>>()
-  const loadedRevs = new Map<string, number>()
-  const prevBucketItemIds = new Map<string, Set<string>>()
-  const confirmedPeriods = new Set<string>()
-  const cachedPeriods = new Set<string>()
-  const activePeriods = new Set<string>()
-
-  let currentIndex: SyncIndex = emptySyncIndex()
-  let previousIndex: SyncIndex = emptySyncIndex()
-  let hasServerIndex = false
-  let announcedServer = false
-  let announcedCache = false
   let stopped = false
-  let unsubIndex: Unsubscribe | null = null
-  let workChain: Promise<void> = Promise.resolve()
-
-  const persistRevsIfNative = () => {
-    if (!persistent) return
-    saveLocalBucketRevs(uid, persistedRevs)
+  let unsubscribe: Unsubscribe | undefined
+  void ensureAppCheckReady().then(() => {
+    if (!stopped) unsubscribe = subscribe(uid, listener, scope)
+  }).catch(error => { if (!stopped) listener.onError(error) })
+  return () => {
+    stopped = true
+    unsubscribe?.()
   }
+}
 
-  const recordDoc = (remote: RemoteDoc): boolean => {
-    const key = keyOf(remote.kind, remote.id)
-    const prev = known.get(key)
-    if (prev && prev.u === remote.u && prev.deleted === remote.deleted) return false
-    if (prev && remote.u < prev.u) return false
-    known.set(key, remote)
-    if (remote.kind === 'statements') {
-      if (remote.deleted) statementsById.delete(remote.id)
-      else if (remote.data) statementsById.set(remote.id, remote.data as Partial<Statement>)
-    }
-    return true
-  }
+function subscribe(uid: string, listener: Listener, scope?: ScopedTransactions): Unsubscribe {
+  const db = getFirebaseDb()
+  const unsubscribers: Unsubscribe[] = []
 
-  const fetchBucket = async (
-    bucketKey: string,
-    targetRev: number,
-    cacheOnly: boolean,
-  ): Promise<{ docs: RemoteDoc[]; fromCache: boolean; hadCrossMonthExit?: boolean }> => {
-    if (targetRev <= 0) return { docs: [], fromCache: cacheOnly }
+  // Everything the account has, so the first delivery can be the whole of it.
+  const known = new Map<string, RemoteDoc>()
+  const sources: Source[] = []
+  const scopedUnsubscribers = new Map<string, Unsubscribe>()
+  const confirmedPeriods = new Set<string>()
+  const confirming = new Map<string, number>()
+  const firstPeriodChanges = new Map<string, RemoteDoc[]>()
+  const checkingExits = new Set<string>()
+  let announced = false
+  let armed = !scope
+  let stopped = false
+  let requireHistory: (() => void) | undefined
+  let foundUnstampedTransaction = false
 
-    const ref = bucketRefFor(db, uid, bucketKey)
-    let snap: DocumentSnapshot | null = null
-    let fromCache = cacheOnly
-
-    if (cacheOnly) {
-      try {
-        snap = await getDocFromCache(ref)
-      } catch {
-        snap = null
-      }
-    } else if (persistent && persistedRevs.get(bucketKey) === targetRev) {
-      // Server syncIndex confirmed this exact revision; serve directly from persistent local cache (0 reads).
-      try {
-        const cached = await getDocFromCache(ref)
-        if (cached.exists()) {
-          snap = cached
-          fromCache = false
-        }
-      } catch {
-        // Cache evicted or absent: fall through to server read below.
+  const emit = (changed: RemoteDoc[], fromCache: boolean, period?: string) => {
+    if (scope && !confirmedPeriods.has('all')) {
+      foundUnstampedTransaction ||= changed.some(row => row.kind === 'transactions' && row.legacy)
+      if (foundUnstampedTransaction) {
+        // The canonical copy may have moved periods or become a date-less
+        // tombstone. Reconcile both versions together before adopting the source.
+        requireHistory?.()
+        return
       }
     }
-
-    if (!snap && !cacheOnly) {
-      try {
-        snap = await getDocFromServer(ref)
-        fromCache = false
-      } catch (error) {
-        if (!persistent) throw error
-        try {
-          snap = await getDocFromCache(ref)
-          fromCache = true
-        } catch {
-          throw error
-        }
-      }
-    }
-
-    if (!fromCache && snap) {
-      loadedRevs.set(bucketKey, targetRev)
-      if (persistent) persistedRevs.set(bucketKey, targetRev)
-    }
-
-    if (!snap || !snap.exists()) return { docs: [], fromCache }
-    const data = snap.data()
-
-    if (bucketKey === 'meta/profile' || bucketKey === 'meta/prefs') {
-      const single = bucketKey.slice('meta/'.length) as Single
-      const { u, deleted, rest } = stripped(data)
-      const remote: RemoteDoc = { kind: single, id: single, u, deleted, legacy: false, data: deleted ? undefined : rest }
-      return { docs: recordDoc(remote) ? [remote] : [], fromCache }
-    }
-
-    if (bucketKey === 'meta/rules') {
-      const items = unpackBucketItems(uid, 'rules', bucketKey, 'rules', data)
-      const changed = items.filter(recordDoc)
-      return { docs: changed, fromCache }
-    }
-
-    if (bucketKey.startsWith('statementYears/')) {
-      const yearId = bucketKey.slice('statementYears/'.length)
-      const items = unpackBucketItems(uid, 'statements', bucketKey, yearId, data)
-      const changed = items.filter(recordDoc)
-      return { docs: changed, fromCache }
-    }
-
-    if (bucketKey.startsWith('txMonths/')) {
-      const monthBucketId = bucketKey.slice('txMonths/'.length)
-      const items = unpackBucketItems(uid, 'transactions', bucketKey, monthBucketId, data)
-      const nextIds = new Set(items.map((item) => item.id))
-      const prevIds = prevBucketItemIds.get(bucketKey)
-      let hadCrossMonthExit = false
-      if (prevIds) {
-        for (const id of prevIds) {
-          if (!nextIds.has(id)) hadCrossMonthExit = true
-        }
-      }
-      prevBucketItemIds.set(bucketKey, nextIds)
-      const changed = items.filter(recordDoc)
-      return { docs: changed, fromCache, hadCrossMonthExit }
-    }
-
-    return { docs: [], fromCache }
-  }
-
-  const desiredBucketsFor = (index: SyncIndex, periods: Iterable<string>): string[] => {
-    const keys = new Set<string>()
-    if (index.profileRev > 0) keys.add('meta/profile')
-    if (index.prefsRev > 0) keys.add('meta/prefs')
-    if (index.rulesRev > 0) keys.add('meta/rules')
-    for (const yearId of Object.keys(index.statementYears)) {
-      keys.add(`statementYears/${yearId}`)
-    }
-    if (!scope) {
-      for (const monthBucketId of Object.keys(index.months)) {
-        keys.add(`txMonths/${monthBucketId}`)
-      }
-    } else {
-      for (const period of periods) {
-        for (const monthBucketId of txBucketIdsForPeriod(index, period, statementsById)) {
-          keys.add(`txMonths/${monthBucketId}`)
-        }
-      }
-    }
-    return [...keys]
-  }
-
-  const shouldFetchBucket = (bucketKey: string, targetRev: number, cacheOnly: boolean): boolean => {
-    if (targetRev <= 0) return false
-    if (cacheOnly) return !loadedRevs.has(bucketKey)
-
-    const prevRev = loadedRevs.get(bucketKey) ?? 0
-    if (prevRev === targetRev) return false
-
-    // Own-write echo suppression: if the server counter incremented by the exact
-    // number of batches we just committed AND we already hold this bucket locally
-    // (or just created it from rev 0), skip the redundant round-trip read.
-    const ownBumps = tracker.pendingOwnBumps.get(bucketKey) ?? 0
-    if (ownBumps > 0 && targetRev - prevRev === ownBumps && (prevRev > 0 || targetRev === ownBumps)) {
-      tracker.pendingOwnBumps.delete(bucketKey)
-      loadedRevs.set(bucketKey, targetRev)
-      if (persistent) persistedRevs.set(bucketKey, targetRev)
-      return false
-    }
-
-    // Foreign or concurrent write arrived: clear own counter and pull merged server copy.
-    if (ownBumps > 0) tracker.pendingOwnBumps.delete(bucketKey)
-    return true
-  }
-
-  const loadCoreAndPeriods = async (
-    index: SyncIndex,
-    periodsToLoad: string[],
-    cacheOnly: boolean,
-  ): Promise<{ changed: RemoteDoc[]; anyFromCache: boolean }> => {
-    // 1. Load statements first so `statement:<id>` period resolution knows cycle dates.
-    const preKeys: string[] = []
-    if (index.profileRev > 0) preKeys.push('meta/profile')
-    if (index.prefsRev > 0) preKeys.push('meta/prefs')
-    if (index.rulesRev > 0) preKeys.push('meta/rules')
-    for (const yearId of Object.keys(index.statementYears)) {
-      preKeys.push(`statementYears/${yearId}`)
-    }
-
-    const coreToFetch = preKeys.filter((k) => shouldFetchBucket(k, indexRevFor(index, k), cacheOnly))
-    const changed: RemoteDoc[] = []
-    let anyFromCache = cacheOnly
-
-    if (coreToFetch.length) {
-      const results = await Promise.all(
-        coreToFetch.map((k) => fetchBucket(k, indexRevFor(index, k), cacheOnly)),
-      )
-      for (const r of results) {
-        if (r.fromCache) anyFromCache = true
-        changed.push(...r.docs)
-      }
-    }
-
-    if (stopped) return { changed, anyFromCache }
-
-    // 2. Now resolve & fetch transaction month buckets for requested periods.
-    const allDesired = desiredBucketsFor(index, periodsToLoad)
-    const txToFetch = allDesired.filter(
-      (k) => k.startsWith('txMonths/') && shouldFetchBucket(k, indexRevFor(index, k), cacheOnly),
-    )
-
-    let hadCrossMonthExit = false
-    if (txToFetch.length) {
-      const results = await Promise.all(
-        txToFetch.map((k) => fetchBucket(k, indexRevFor(index, k), cacheOnly)),
-      )
-      for (const r of results) {
-        if (r.fromCache) anyFromCache = true
-        if (r.hadCrossMonthExit) hadCrossMonthExit = true
-        changed.push(...r.docs)
-      }
-    }
-
-    // If a remote device moved a transaction out of a loaded month via deleteField(),
-    // also pull any other month whose revision bumped in this same syncIndex change
-    // so the moved row's new date arrives immediately.
-    if (hadCrossMonthExit && !cacheOnly && !stopped) {
-      const alreadyFetched = new Set(txToFetch)
-      const siblingBumped = Object.entries(index.months)
-        .filter(([bucketId, rev]) => rev > (previousIndex.months[bucketId] ?? 0))
-        .map(([bucketId]) => `txMonths/${bucketId}`)
-        .filter((k) => !alreadyFetched.has(k) && shouldFetchBucket(k, indexRevFor(index, k), false))
-      if (siblingBumped.length) {
-        const siblingResults = await Promise.all(
-          siblingBumped.map((k) => fetchBucket(k, indexRevFor(index, k), false)),
-        )
-        for (const r of siblingResults) changed.push(...r.docs)
-      }
-    }
-
-    persistRevsIfNative()
-    return { changed, anyFromCache }
-  }
-
-  const enqueueWork = (task: () => Promise<void>) => {
-    workChain = workChain.then(() => (stopped ? undefined : task())).catch((error) => {
-      if (!stopped) listener.onError(error)
-    })
-  }
-
-  const handleIndexSnapshot = async (snap: DocumentSnapshot) => {
-    if (stopped) return
-    const fromCache = snap.metadata.fromCache
-    const allowOfflineCache = persistent && isOfflineNow() && !announcedServer
-
-    if (fromCache && !allowOfflineCache) return
-    // Ignore local optimistic echoes of our own syncIndex increments until the server confirms them.
-    if (snap.metadata.hasPendingWrites && !allowOfflineCache) return
-
-    const index = snap.exists() ? parseSyncIndex(snap.data()) : emptySyncIndex()
-    const prevIdx = currentIndex
-    previousIndex = prevIdx
-    currentIndex = index
-
-    for (const m of Object.keys(index.months)) tracker.knownTxBuckets.add(m)
-    for (const y of Object.keys(index.statementYears)) tracker.knownStmtBuckets.add(y)
-
-    if (!snap.exists() && !fromCache) {
-      // Account has no cloud data yet (or was wiped remotely).
-      loadedRevs.clear()
-      if (persistent) {
-        persistedRevs.clear()
-        persistRevsIfNative()
-      }
-    }
-
-    if (scope) {
-      const latest = latestMonthFromIndex(index) ?? monthOf(todayKey())
-      if (!scope.getLatest() || (!announcedServer && !fromCache)) {
-        scope.setLatest(latest)
-      }
-      if (scope.requested.has('all')) {
-        activePeriods.add('all')
-      } else {
-        activePeriods.add(scope.getLatest()!)
-        for (const p of scope.requested) activePeriods.add(p)
-      }
-    }
-
-    const periodsList = scope ? [...activePeriods] : []
-    const { changed, anyFromCache } = await loadCoreAndPeriods(index, periodsList, fromCache)
-    if (stopped) return
-
-    if (!fromCache && !anyFromCache) {
-      hasServerIndex = true
-      const newlyConfirmed: string[] = []
-      if (scope) {
-        for (const p of periodsList) {
-          if (!confirmedPeriods.has(p)) {
-            confirmedPeriods.add(p)
-            newlyConfirmed.push(p)
-          }
-        }
-      }
-
-      if (!announcedServer) {
-        announcedServer = true
-        announcedCache = true
-        listener.onSnapshot({
-          docs: [...known.values()],
-          full: !scope,
-          fromCache: false,
-          ...(scope ? { periods: [...confirmedPeriods] } : {}),
-        })
-      } else if (changed.length || newlyConfirmed.length) {
-        listener.onSnapshot({
-          docs: changed,
-          full: false,
-          fromCache: false,
-          ...(newlyConfirmed.length ? { periods: newlyConfirmed } : {}),
-        })
-      }
+    if (!announced) {
+      // The first delivery is the cloud's entire contents — and it must come
+      // from the *server*. A cache that is stale or partial is not "the
+      // contents", and treating it as such would re-send documents the cloud
+      // already has under a newer stamp, overwriting another device's work.
+      if (!armed || !sources.every((s) => s.confirmed)) return
+      announced = true
+      listener.onSnapshot({ docs: [...known.values()], full: !scope, fromCache: false,
+        ...(scope ? { periods: [...confirmedPeriods] } : {}) })
       return
     }
+    if (changed.length || period) listener.onSnapshot({ docs: changed, full: false, fromCache,
+      ...(period ? { periods: [period] } : {}) })
+  }
 
-    // Offline cache bootstrap on native devices.
-    if (allowOfflineCache && !announcedCache) {
-      announcedCache = true
-      if (scope) {
-        for (const p of periodsList) cachedPeriods.add(p)
-      }
-      listener.onSnapshot({
-        docs: [...known.values()],
-        full: false,
-        fromCache: true,
-        ...(scope ? { periods: [...cachedPeriods] } : {}),
-      })
+  const watch = (name: string, ref: Query, toDoc: (id: string, data: DocumentData) => RemoteDoc | null, period?: string) => {
+    const source: Source = { confirmed: false }
+    if (!announced) sources.push(source)
+    let lastPeriodIds = new Set<string>()
+    let active = true
+    const unsubscribe =
+      onSnapshot(
+        ref,
+        { includeMetadataChanges: true },
+        (snapshot) => {
+          if (!active || (period && snapshot.metadata.fromCache)) return
+          const firstConfirmation = !source.confirmed && !snapshot.metadata.fromCache
+          let changed: RemoteDoc[] = []
+          const changes = period && (period !== 'all' || firstConfirmation)
+            ? snapshot.docs.map(doc => ({ doc, type: 'added' as const }))
+            : snapshot.docChanges({ includeMetadataChanges: true })
+          const nextPeriodIds = period && period !== 'all' ? new Set(snapshot.docs.map(doc => doc.id)) : null
+          const exited = nextPeriodIds ? [...lastPeriodIds].filter(id => !nextPeriodIds.has(id)) : []
+          if (nextPeriodIds) lastPeriodIds = nextPeriodIds
+          for (const change of changes) {
+            // Our own writes echo back before the server confirms them; the
+            // engine already knows about them.
+            if (change.doc.metadata.hasPendingWrites) continue
+            if (change.type === 'removed') {
+              // Hard deletes only ever come from the purge of legacy documents.
+              // (`meta` holds the singletons, which are keyed by their own name.)
+              known.delete(name === 'meta' ? `${change.doc.id}/${change.doc.id}` : `${name}/${change.doc.id}`)
+              continue
+            }
+            const remote = toDoc(change.doc.id, change.doc.data())
+            if (!remote) continue
+            const key = keyOf(remote.kind, remote.id)
+            if (period && !firstConfirmation && !remote.legacy && known.get(key)?.u === remote.u) continue
+            known.set(key, remote)
+            changed.push(remote)
+          }
+          if (!snapshot.metadata.fromCache) source.confirmed = true
+          let finishedPeriod: string | undefined
+          if (period && firstConfirmation) {
+            const pending = (confirming.get(period) ?? 1) - 1
+            confirming.set(period, pending)
+            if (pending === 0) {
+              confirmedPeriods.add(period)
+              finishedPeriod = period
+              changed = (firstPeriodChanges.get(period) ?? []).concat(changed)
+              firstPeriodChanges.delete(period)
+            } else {
+              firstPeriodChanges.set(period, changed)
+              return
+            }
+          }
+          emit(changed, snapshot.metadata.fromCache, finishedPeriod)
+          for (const id of exited) {
+            // Tombstones have no date. Read the post-image to distinguish a
+            // deletion from a move to another period, even after reconnect.
+            if (checkingExits.has(id)) continue
+            checkingExits.add(id)
+            void getDocFromServer(doc(db, 'users', uid, name, id)).then(result => {
+              if (stopped || confirmedPeriods.has('all') || !result.exists()) return
+              const remote = toDoc(id, result.data())
+              if (remote) {
+                const key = keyOf(remote.kind, remote.id)
+                if ((known.get(key)?.u ?? -1) < remote.u) known.set(key, remote)
+                emit([remote], false)
+              }
+            }).catch(error => { if (active) listener.onError(error) })
+              .finally(() => checkingExits.delete(id))
+          }
+          if (period === 'all' && firstConfirmation) {
+            for (const [key, stop] of scopedUnsubscribers) {
+              if (key !== 'all') { stop(); scopedUnsubscribers.delete(key) }
+            }
+          }
+        },
+        (error) => listener.onError(error),
+      )
+    return () => { active = false; unsubscribe() }
+  }
+
+  const entity = (kind: Kind, id: string, data: DocumentData): RemoteDoc => {
+    const { u, deleted, legacy, rest } = stripped(data)
+    return { kind, id, u, deleted, legacy, data: deleted ? undefined : rest }
+  }
+  for (const kind of KINDS as readonly Kind[]) {
+    if (scope && kind === 'transactions') continue
+    unsubscribers.push(watch(kind, collection(db, 'users', uid, kind), (id, data) => entity(kind, id, data)))
+  }
+
+  // The three small documents under `meta` arrive as a collection of their own.
+  unsubscribers.push(watch('meta', collection(db, 'users', uid, 'meta'), (id, data) => {
+    const { u, deleted, legacy, rest } = stripped(data)
+    if (id === 'settings') return { kind: 'settings', id, u: 0, deleted: false, legacy: true, data: undefined }
+    if (!(SINGLES as readonly string[]).includes(id)) return null
+    return { kind: id as Single, id, u, deleted, legacy, data: deleted ? undefined : rest }
+  }))
+
+  if (scope) {
+    const transactions = collection(db, 'users', uid, 'transactions')
+    const add = (period: string) => {
+      if (stopped || scopedUnsubscribers.has(period) || confirmedPeriods.has('all')) return
+      const refs = period === 'all' ? [transactions] : period.startsWith('statement:')
+        ? [query(transactions, where('statementId', '==', period.slice('statement:'.length)))]
+        : transactionsForMonth(transactions, period)
+      confirming.set(period, refs.length)
+      const stops = refs.map(ref => watch('transactions', ref, (id, data) => entity('transactions', id, data), period))
+      scopedUnsubscribers.set(period, () => stops.forEach(stop => stop()))
     }
-  }
-
-  const requestAdditionalPeriod = (period: string) => {
-    if (stopped || activePeriods.has('all') || activePeriods.has(period)) return
-    activePeriods.add(period)
-
-    enqueueWork(async () => {
-      if (stopped || !hasServerIndex) return
-      const cacheOnly = persistent && isOfflineNow()
-      const { changed, anyFromCache } = await loadCoreAndPeriods(currentIndex, [period], cacheOnly)
-      if (stopped) return
-
-      if (!cacheOnly && !anyFromCache) {
-        confirmedPeriods.add(period)
-        listener.onSnapshot({
-          docs: changed,
-          full: false,
-          fromCache: false,
-          periods: [period],
-        })
-      } else if (cacheOnly && announcedCache) {
-        cachedPeriods.add(period)
-        listener.onSnapshot({
-          docs: changed,
-          full: false,
-          fromCache: true,
-          periods: [period],
-        })
+    requireHistory = () => add('all')
+    const start = async () => {
+      if (!scope.requested.has('all') && !scope.getLatest()) {
+        const latest = await Promise.all(['date', 'billedOn'].map(field =>
+          getDocsFromServer(query(transactions, orderBy(field, 'desc'), limit(1))),
+        ))
+        if (stopped) return
+        const date = latest.flatMap(snapshot => snapshot.docs.map(row => row.get('billedOn') ?? row.get('date')))
+          .filter((day): day is string => typeof day === 'string').sort().pop()
+        scope.setLatest(monthOf(date ?? todayKey()))
       }
-    })
+      if (stopped) return
+      if (scope.requested.has('all')) add('all')
+      else {
+        add(scope.getLatest()!)
+        scope.requested.forEach(add)
+      }
+      scope.register(add)
+      armed = true
+    }
+    void start().catch(error => { if (!stopped) listener.onError(error) })
   }
-
-  const start = async () => {
-    await ensureAppCheckReady()
-    if (stopped) return
-    scope?.register(requestAdditionalPeriod)
-    const syncIndexRef = doc(db, 'users', uid, 'meta', 'syncIndex')
-    unsubIndex = onSnapshot(
-      syncIndexRef,
-      { includeMetadataChanges: true },
-      (snap) => {
-        enqueueWork(() => handleIndexSnapshot(snap))
-      },
-      (error) => {
-        if (!stopped) listener.onError(error)
-      },
-    )
-  }
-
-  void start().catch((error) => {
-    if (!stopped) listener.onError(error)
-  })
 
   return () => {
     stopped = true
     scope?.register()
-    unsubIndex?.()
-    unsubIndex = null
+    unsubscribers.forEach(stop => stop())
+    scopedUnsubscribers.forEach(stop => stop())
   }
 }
 
-interface BucketWriteEntry {
-  id: string
-  payload: Record<string, unknown> | ReturnType<typeof deleteField>
-  u: number
+function transactionsForMonth(transactions: Query, month: string): Query[] {
+  const start = `${month}-01`
+  const end = `${month}-31`
+  // A multi-field range query implicitly orders by both fields and drops
+  // manual/legacy rows that have no billedOn. Each branch uses one index.
+  return ['date', 'billedOn'].map(field =>
+    query(transactions, where(field, '>=', start), where(field, '<=', end)),
+  )
 }
 
-function pushBucketWrite(map: Map<string, BucketWriteEntry[]>, bucketId: string, entry: BucketWriteEntry): void {
-  const list = map.get(bucketId)
-  if (list) list.push(entry)
-  else map.set(bucketId, [entry])
-}
-
-async function commitOps(uid: string, ops: CommitOp[]): Promise<void> {
-  const writes = ops.filter((op): op is Write => !isPurge(op))
-  if (!writes.length) return
-
-  await ensureAppCheckReady()
-  const db = getFirebaseDb()
-  const tracker = trackerFor(uid)
-
-  let profileWrite: Write | null = null
-  let prefsWrite: Write | null = null
-  const ruleEntries: BucketWriteEntry[] = []
-  const stmtWrites = new Map<string, BucketWriteEntry[]>()
-  const txWrites = new Map<string, BucketWriteEntry[]>()
-  const updatedTxLocations: Array<{ id: string; bucketId: string }> = []
-  const updatedStmtLocations: Array<{ id: string; bucketId: string }> = []
-
-  let maxU = 0
-  for (const w of writes) {
-    if (w.u > maxU) maxU = w.u
-
-    if (w.kind === 'profile') {
-      profileWrite = w
-      continue
-    }
-    if (w.kind === 'prefs') {
-      prefsWrite = w
-      continue
-    }
-    if (w.kind === 'rules') {
-      const payload = w.deleted ? { _u: w.u, _d: true } : { ...(w.data as DocumentData), _u: w.u }
-      ruleEntries.push({ id: w.id, payload, u: w.u })
-      continue
-    }
-
-    if (w.kind === 'statements') {
-      const payload = w.deleted ? { _u: w.u, _d: true } : { ...(w.data as DocumentData), _u: w.u }
-      const existingBucket = tracker.stmtBucket.get(w.id)
-      if (w.deleted) {
-        const target = existingBucket ?? 'unassigned'
-        pushBucketWrite(stmtWrites, target, { id: w.id, payload, u: w.u })
-        updatedStmtLocations.push({ id: w.id, bucketId: target })
-      } else {
-        const targetYear = statementYearOf(w.data as Partial<Statement>)
-        if (existingBucket && existingBucket.split('#')[0] === targetYear) {
-          pushBucketWrite(stmtWrites, existingBucket, { id: w.id, payload, u: w.u })
-          updatedStmtLocations.push({ id: w.id, bucketId: existingBucket })
-        } else {
-          const entryBytes = estimateJsonBytes(payload)
-          const targetBucket = chooseShardForBase(
-            targetYear,
-            tracker.knownStmtBuckets,
-            tracker.shardStats,
-            MAX_STATEMENTS_PER_SHARD,
-            entryBytes,
-          )
-          tracker.knownStmtBuckets.add(targetBucket)
-          const statsKey = `statementYears/${targetBucket}`
-          const prevStats = tracker.shardStats.get(statsKey) ?? { count: 0, bytes: 0 }
-          tracker.shardStats.set(statsKey, { count: prevStats.count + 1, bytes: prevStats.bytes + entryBytes })
-          if (existingBucket && existingBucket !== targetBucket) {
-            // Statement cycle year changed: remove from previous year bucket cleanly.
-            pushBucketWrite(stmtWrites, existingBucket, { id: w.id, payload: deleteField(), u: w.u })
-          }
-          pushBucketWrite(stmtWrites, targetBucket, { id: w.id, payload, u: w.u })
-          updatedStmtLocations.push({ id: w.id, bucketId: targetBucket })
-        }
-      }
-      continue
-    }
-
-    if (w.kind === 'transactions') {
-      const payload = w.deleted ? { _u: w.u, _d: true } : { ...(w.data as DocumentData), _u: w.u }
-      const existingBucket = tracker.txBucket.get(w.id)
-      if (w.deleted) {
-        const target = existingBucket ?? monthOf(todayKey())
-        pushBucketWrite(txWrites, target, { id: w.id, payload, u: w.u })
-        updatedTxLocations.push({ id: w.id, bucketId: target })
-      } else {
-        const targetMonth = txMonthOf(w.data as Partial<Transaction>)
-        if (existingBucket && existingBucket.split('#')[0] === targetMonth) {
-          pushBucketWrite(txWrites, existingBucket, { id: w.id, payload, u: w.u })
-          updatedTxLocations.push({ id: w.id, bucketId: existingBucket })
-        } else {
-          const entryBytes = estimateJsonBytes(payload)
-          const targetBucket = chooseShardForBase(
-            targetMonth,
-            tracker.knownTxBuckets,
-            tracker.shardStats,
-            MAX_TX_PER_SHARD,
-            entryBytes,
-          )
-          tracker.knownTxBuckets.add(targetBucket)
-          const statsKey = `txMonths/${targetBucket}`
-          const prevStats = tracker.shardStats.get(statsKey) ?? { count: 0, bytes: 0 }
-          tracker.shardStats.set(statsKey, { count: prevStats.count + 1, bytes: prevStats.bytes + entryBytes })
-          if (existingBucket && existingBucket !== targetBucket) {
-            // Transaction moved to another month: remove from old bucket via deleteField()
-            // so the old month never resurrects a stale copy or shadows the live move with a tombstone.
-            pushBucketWrite(txWrites, existingBucket, { id: w.id, payload: deleteField(), u: w.u })
-          }
-          pushBucketWrite(txWrites, targetBucket, { id: w.id, payload, u: w.u })
-          updatedTxLocations.push({ id: w.id, bucketId: targetBucket })
-        }
-      }
-    }
-  }
-
-  // Split any single bucket with > MAX_OPS_PER_DOC_WRITE entries across sequential
-  // rounds so every batch touches each document at most once with bounded mergeFields.
-  interface DocStep {
-    bucketKey: string
-    ref: DocumentReference
-    kind: 'single' | 'bucket'
-    singleWrite?: Write
-    entries?: BucketWriteEntry[]
-  }
-
-  const rounds: DocStep[][] = []
-  const ensureRound = (idx: number): DocStep[] => {
-    while (rounds.length <= idx) rounds.push([])
-    return rounds[idx]
-  }
-
-  if (profileWrite) {
-    ensureRound(0).push({
-      bucketKey: 'meta/profile',
-      ref: doc(db, 'users', uid, 'meta', 'profile'),
-      kind: 'single',
-      singleWrite: profileWrite,
-    })
-  }
-  if (prefsWrite) {
-    ensureRound(0).push({
-      bucketKey: 'meta/prefs',
-      ref: doc(db, 'users', uid, 'meta', 'prefs'),
-      kind: 'single',
-      singleWrite: prefsWrite,
-    })
-  }
-  for (let i = 0; i < ruleEntries.length; i += MAX_OPS_PER_DOC_WRITE) {
-    ensureRound(Math.floor(i / MAX_OPS_PER_DOC_WRITE)).push({
-      bucketKey: 'meta/rules',
-      ref: doc(db, 'users', uid, 'meta', 'rules'),
-      kind: 'bucket',
-      entries: ruleEntries.slice(i, i + MAX_OPS_PER_DOC_WRITE),
-    })
-  }
-  for (const [yearId, entries] of stmtWrites) {
-    for (let i = 0; i < entries.length; i += MAX_OPS_PER_DOC_WRITE) {
-      ensureRound(Math.floor(i / MAX_OPS_PER_DOC_WRITE)).push({
-        bucketKey: `statementYears/${yearId}`,
-        ref: doc(db, 'users', uid, 'statementYears', yearId),
-        kind: 'bucket',
-        entries: entries.slice(i, i + MAX_OPS_PER_DOC_WRITE),
-      })
-    }
-  }
-  for (const [bucketId, entries] of txWrites) {
-    for (let i = 0; i < entries.length; i += MAX_OPS_PER_DOC_WRITE) {
-      ensureRound(Math.floor(i / MAX_OPS_PER_DOC_WRITE)).push({
-        bucketKey: `txMonths/${bucketId}`,
-        ref: doc(db, 'users', uid, 'txMonths', bucketId),
-        kind: 'bucket',
-        entries: entries.slice(i, i + MAX_OPS_PER_DOC_WRITE),
-      })
-    }
-  }
-
-  for (const stepGroup of rounds) {
-    if (!stepGroup.length) continue
-    const batch = writeBatch(db)
-    const touchedKeys: string[] = []
-    const indexPatch: Record<string, unknown> = {
-      schemaVersion: SYNC_SCHEMA_VERSION,
-      _u: maxU || Date.now(),
-    }
-    const monthsPatch: Record<string, unknown> = {}
-    const yearsPatch: Record<string, unknown> = {}
-
-    for (const step of stepGroup) {
-      touchedKeys.push(step.bucketKey)
-
-      if (step.kind === 'single' && step.singleWrite) {
-        const w = step.singleWrite
-        if (w.deleted) batch.set(step.ref, { _u: w.u, _d: true })
-        else batch.set(step.ref, { ...(w.data as DocumentData), _u: w.u })
-        if (step.bucketKey === 'meta/profile') indexPatch.profileRev = increment(1)
-        else if (step.bucketKey === 'meta/prefs') indexPatch.prefsRev = increment(1)
-        continue
-      }
-
-      if (step.kind === 'bucket' && step.entries?.length) {
-        const itemsObj: Record<string, unknown> = {}
-        const mergeFields: Array<string | FieldPath> = ['_u']
-        let bucketU = 0
-        for (const entry of step.entries) {
-          if (entry.u > bucketU) bucketU = entry.u
-          itemsObj[entry.id] = entry.payload
-          mergeFields.push(new FieldPath('items', entry.id))
-        }
-        batch.set(step.ref, { _u: bucketU || maxU || Date.now(), items: itemsObj }, { mergeFields })
-
-        if (step.bucketKey === 'meta/rules') {
-          indexPatch.rulesRev = increment(1)
-        } else if (step.bucketKey.startsWith('txMonths/')) {
-          monthsPatch[step.bucketKey.slice('txMonths/'.length)] = increment(1)
-        } else if (step.bucketKey.startsWith('statementYears/')) {
-          yearsPatch[step.bucketKey.slice('statementYears/'.length)] = increment(1)
-        }
-      }
-    }
-
-    if (Object.keys(monthsPatch).length) indexPatch.months = monthsPatch
-    if (Object.keys(yearsPatch).length) indexPatch.statementYears = yearsPatch
-
-    const syncIndexRef = doc(db, 'users', uid, 'meta', 'syncIndex')
-    batch.set(syncIndexRef, indexPatch, { merge: true })
-
-    for (const key of touchedKeys) {
-      tracker.pendingOwnBumps.set(key, (tracker.pendingOwnBumps.get(key) ?? 0) + 1)
-    }
-
-    try {
-      await batch.commit()
-    } catch (error) {
-      for (const key of touchedKeys) {
-        const left = (tracker.pendingOwnBumps.get(key) ?? 1) - 1
-        if (left <= 0) tracker.pendingOwnBumps.delete(key)
-        else tracker.pendingOwnBumps.set(key, left)
-      }
-      throw error
-    }
-  }
-
-  for (const { id, bucketId } of updatedTxLocations) tracker.txBucket.set(id, bucketId)
-  for (const { id, bucketId } of updatedStmtLocations) tracker.stmtBucket.set(id, bucketId)
-}
-
-/** Resets in-memory bucket tracking (primarily for tests and explicit session teardown). */
-export function resetFirestoreTransportTracking(uid?: string): void {
-  if (uid) trackers.delete(uid)
-  else trackers.clear()
-  if (!uid) clearAllLocalBucketRevs()
-}
-
-export const firestoreTransport: SyncTransport = {
+const accountTransport: SyncTransport = {
   listen,
-  commit: commitOps,
+  async commit(uid: string, ops: CommitOp[]): Promise<void> {
+    await ensureAppCheckReady()
+    const db = getFirebaseDb()
+    const batch = writeBatch(db)
+
+    for (const op of ops) {
+      const isSingle = (SINGLES as readonly string[]).includes(op.kind) || op.kind === 'settings'
+      const ref = isSingle ? doc(db, 'users', uid, 'meta', op.id) : doc(db, 'users', uid, op.kind, op.id)
+
+      if (isPurge(op)) batch.delete(ref)
+      else if (op.deleted) batch.set(ref, { _u: op.u, _d: true })
+      else batch.set(ref, { ...(op.data as DocumentData), _u: op.u })
+    }
+
+    await batch.commit()
+  },
 }
 
-// Re-export SINGLES check invariant so unused-import checks stay clean if referenced externally.
-void SINGLES
+export const firestoreTransport = bucketPreview ? bucketedTransport : accountTransport
