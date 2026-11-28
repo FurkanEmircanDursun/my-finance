@@ -63,13 +63,25 @@ assert.ok(!extensionInfo.NSExtension.NSExtensionAttributes.NSExtensionActivation
 const appInfo = plist.readFileSync(path('App/Info.plist'))
 assert.ok(appInfo.CFBundleDocumentTypes.some((entry) => entry.LSItemContentTypes.includes('com.adobe.pdf')))
 const config = JSON.parse(readFileSync(path('App/capacitor.config.json'), 'utf8'))
+const swift = readFileSync(path('CapApp-SPM/Package.swift'), 'utf8')
+assert.ok(!swift.includes('node_modules/@capacitor-firebase/app-check'), 'The vendor app-check path shadows the Google Swift package identity')
 if (existsSync(path('App/GoogleService-Info.plist'))) {
   const firebase = plist.readFileSync(path('App/GoogleService-Info.plist'))
   assert.ok(existsSync(path('Firebase/GoogleService-Info.plist')), 'Firebase must be copied into a synchronized resource folder')
   assert.ok(appTarget.fileSystemSynchronizedGroups.some(({ value }) => unquote(objects.PBXFileSystemSynchronizedRootGroup[value].path) === 'Firebase'))
   assert.ok(appInfo.CFBundleURLTypes.some((entry) => entry.CFBundleURLSchemes.includes(firebase.REVERSED_CLIENT_ID)))
+  const vendor = '../../node_modules/@capacitor-firebase/app-check'
+  const { version: pluginVersion } = JSON.parse(readFileSync(path(`${vendor}/package.json`), 'utf8'))
+  const alias = `Packages/${pluginVersion}/CapacitorFirebaseAppCheck`
+  assert.ok(swift.includes(`.package(name: "CapacitorFirebaseAppCheck", path: "${alias}")`))
+  assert.ok(swift.includes('.product(name: "CapacitorFirebaseAppCheck", package: "CapacitorFirebaseAppCheck")'))
+  assert.ok(config.packageClassList.includes('FirebaseAppCheckPlugin'))
+  const stage = `CapApp-SPM/${alias}`
+  assert.deepEqual(readFileSync(path(`${stage}/Package.swift`)), readFileSync(path(`${vendor}/Package.swift`)))
+  assert.deepEqual(readdirSync(path(`${stage}/ios/Plugin`)).sort(), readdirSync(path(`${vendor}/ios/Plugin`)).sort())
 } else {
   assert.ok(!config.packageClassList.includes('FirebaseAuthenticationPlugin'), 'Missing Firebase config must not crash offline startup')
+  assert.ok(!config.packageClassList.includes('FirebaseAppCheckPlugin') && !swift.includes('CapacitorFirebaseAppCheck'), 'Offline builds must omit native App Check')
 }
 assert.ok(readdirSync(path('Shared')).includes('SharedPdfInbox.swift'))
 assert.ok(readdirSync(path('Shared')).includes('SharedPdfGeneration.swift'))

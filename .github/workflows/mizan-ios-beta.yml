@@ -39,6 +39,14 @@ jobs:
           node -e 'const expected = "mizan-ios-v" + require("./package.json").version; const tag = process.env.GITHUB_REF_NAME; if (tag !== expected && !(tag?.startsWith(expected) && /^-retry-[1-9]\d*$/.test(tag.slice(expected.length)))) throw new Error(`Expected release tag ${expected}`)'
       - run: npm ci
       - run: npm run build
+      - name: Include the production Firebase plugin graph
+        env:
+          MIZAN_FIREBASE_IOS_PLIST: ${{ secrets.MIZAN_FIREBASE_IOS_PLIST }}
+        run: |
+          : "${MIZAN_FIREBASE_IOS_PLIST:?Configure the iOS Firebase plist secret}"
+          umask 077
+          printf '%s\n' "$MIZAN_FIREBASE_IOS_PLIST" > ios/App/App/GoogleService-Info.plist
+          plutil -lint ios/App/App/GoogleService-Info.plist
       - run: npm run ios:sync && npm run ios:validate
       - name: Check share inbox and build the simulator app
         run: |

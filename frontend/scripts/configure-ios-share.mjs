@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import xcode from 'xcode'
 import plist from 'simple-plist'
@@ -50,6 +50,24 @@ main.firstTarget.fileSystemSynchronizedGroups = [native, shared]
 extension.fileSystemSynchronizedGroups = [share, shared]
 const firebaseConfig = new URL('../ios/App/App/GoogleService-Info.plist', import.meta.url)
 if (existsSync(firebaseConfig)) {
+  const manifest = new URL('../ios/App/CapApp-SPM/Package.swift', import.meta.url)
+  const vendor = new URL('../node_modules/@capacitor-firebase/app-check/', import.meta.url)
+  const { version } = JSON.parse(readFileSync(new URL('package.json', vendor), 'utf8'))
+  const alias = `Packages/${version}/CapacitorFirebaseAppCheck`
+  const stage = new URL(`${alias}/`, manifest)
+  const swift = readFileSync(manifest, 'utf8')
+  const dependency = /(?<=\.package\(name: "CapacitorFirebaseAppCheck", path: ")[^"]+/.exec(swift)
+  if (!dependency) throw new Error('Run npm run ios:sync to add the registered App Check plugin')
+
+  // SwiftPM identifies local packages by path basename. The npm package's
+  // app-check identity otherwise shadows Google's remote AppCheckCore package.
+  mkdirSync(stage, { recursive: true })
+  for (const file of ['Package.swift', 'LICENSE']) copyFileSync(new URL(file, vendor), new URL(file, stage))
+  cpSync(new URL('ios/Plugin', vendor), new URL('ios/Plugin', stage), { recursive: true, dereference: true })
+  if (dependency[0] !== alias) {
+    writeFileSync(manifest, swift.slice(0, dependency.index) + alias + swift.slice(dependency.index + dependency[0].length))
+  }
+
   const firebaseFolder = new URL('../ios/App/Firebase/', import.meta.url)
   mkdirSync(firebaseFolder, { recursive: true })
   copyFileSync(firebaseConfig, new URL('GoogleService-Info.plist', firebaseFolder))
