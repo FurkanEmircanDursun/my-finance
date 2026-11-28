@@ -547,7 +547,12 @@ function Shell() {
   return (
     <>
       {showTour && <ReleaseTour replay onDone={closeTour} legalLinks={<PrivacyPolicyLink />} />}
-      <div className="finance-app" ref={workspace} hidden={showTour}>
+      <div
+        className="finance-app"
+        data-inert-fallback={!('inert' in HTMLElement.prototype) || undefined}
+        ref={workspace}
+        hidden={showTour}
+      >
         <a
           className="workspace-skip"
           href="#main-content"
@@ -674,6 +679,7 @@ const WorkspaceRouteFrame = memo(function WorkspaceRouteFrame({
       tabIndex={-1}
       aria-hidden={inactive || undefined}
       data-active={active || undefined}
+      data-cockpit={view === 'overview' || undefined}
       data-underlying={underlying || undefined}
       data-detail={secondary || undefined}
       data-enter={frame.animateOnMount && secondary || undefined}

@@ -1,3 +1,4 @@
 Kokpit artık aylık net harcamayı ve gelirden kalanı tek ekranda gösteriyor. İşlemler, kartlar, plan, analiz, varlıklar ve ekstre yükleme için altı kısayol eklendi.
 Detaylar ve formlar tam ekranda açılıyor. Geri döndüğünde arama, filtreler, sekme ve kaydırma konumu korunuyor.
 Açık ve koyu tema, dokunma alanları ve ekran okuyucu odağı mobil kullanım için iyileştirildi.
+Eski iOS sürümlerinde ekran boyutu uyumu iyileştirildi.
