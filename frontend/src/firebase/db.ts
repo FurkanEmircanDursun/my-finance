@@ -1,6 +1,6 @@
 import {
   clearIndexedDbPersistence, connectFirestoreEmulator, initializeFirestore, memoryLocalCache, terminate,
-  persistentLocalCache, persistentSingleTabManager,
+  persistentLocalCache, persistentSingleTabManager, waitForPendingWrites,
   type Firestore,
 } from 'firebase/firestore'
 import { getFirebaseApp } from './config'
@@ -52,6 +52,23 @@ export function getFirebaseDb(): Firestore {
     connectFirestoreEmulator(dbInstance, endpoint.hostname, Number(endpoint.port))
   }
   return dbInstance
+}
+
+export async function confirmFirebaseDeviceWrites(): Promise<void> {
+  if (!hasPersistentCache()) return
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([
+      waitForPendingWrites(getFirebaseDb()),
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(new UserFacingError(
+          'Bu cihazda eşitlenmeyi bekleyen kayıtlar var. İnternet bağlantısını kontrol edip yeniden dene.',
+        )), 10_000)
+      }),
+    ])
+  } finally {
+    clearTimeout(timeout)
+  }
 }
 
 /** Drops only SDK-local cached records, never a Firestore document. */

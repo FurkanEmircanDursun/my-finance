@@ -576,7 +576,7 @@
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  min-height: 40px;
+  min-height: 44px;
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--accent-text);
@@ -737,7 +737,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 13px;
   border-radius: 10px;
   border: 1px solid var(--line);
@@ -800,7 +800,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 10px;
   border-radius: 8px;
   border: 1px solid transparent;
@@ -855,8 +856,8 @@
 .mom-pair-nav button {
   display: inline-grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 8px;
   color: var(--text-muted);
   transition: background-color var(--dur-micro) var(--ease-smooth), color var(--dur-micro) var(--ease-smooth);
@@ -904,7 +905,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 11px;
   border-radius: 9px;
   border: 1px solid var(--line);
@@ -1025,16 +1026,5 @@
   }
   .mom-row__bar-track {
     display: none;
-  }
-  .analysis-period-pill,
-  .mom-filter-tab {
-    min-height: 44px;
-  }
-  .mom-pair-nav button {
-    width: 44px;
-    height: 44px;
-  }
-  .analysis-month-chip {
-    min-height: 40px;
   }
 }

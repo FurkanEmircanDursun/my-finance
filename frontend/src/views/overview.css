@@ -759,7 +759,7 @@
 }
 
 .overview-data summary {
-  min-height: 42px;
+  min-height: 44px;
   padding-block: 8px;
   color: var(--text-muted);
   cursor: pointer;

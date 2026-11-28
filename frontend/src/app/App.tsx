@@ -36,6 +36,10 @@ import { useReminderSync } from './useReminderSync'
 import { consumePendingReminder, REMINDER_OPEN } from '../platform/reminders'
 import { Brand } from '../ui/Brand'
 import { firebaseErrorMessage } from '../firebase/errors'
+import { ReleaseEntryGate } from './ReleaseEntryGate'
+import { ReleaseTour } from './ReleaseTour'
+import { AccountLegalGate } from './AccountLegalGate'
+import { PrivacyPolicyLink } from './legalLinks'
 
 const OverviewView = lazy(() =>
   import('../views/OverviewView').then((m) => ({ default: m.OverviewView })),
@@ -54,7 +58,7 @@ const TransactionsView = lazy(() => import('../views/TransactionsSheet').then((m
 const StatementView = lazy(() => import('../views/StatementView').then((m) => ({ default: m.StatementView })))
 const SettingsPage = lazy(() => import('./SettingsSheet').then((m) => ({ default: m.SettingsPage })))
 const AccountSignInForm = lazy(() => import('./AccountSheet').then((m) => ({ default: m.AccountSignInForm })))
-const PrivacyPolicyLink = lazy(() => import('./AccountSheet').then((m) => ({ default: m.PrivacyPolicyLink })))
+const AccountSheet = lazy(() => import('./AccountSheet').then((m) => ({ default: m.AccountSheet })))
 
 function readHash(): AppRoute {
   return parseRoute(window.location.hash)
@@ -62,6 +66,15 @@ function readHash(): AppRoute {
 
 export default function App() {
   const { state, authReady, authUser, sync, syncNow, sessionBusy, sessionError, dataEpoch } = useStore()
+  const [deletionRequested, setDeletionRequested] = useState(() =>
+    new URLSearchParams(window.location.search).has('delete-account'),
+  )
+  const dismissDeletionRequest = useCallback(() => {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('delete-account')
+    window.history.replaceState(window.history.state, '', url)
+    setDeletionRequested(false)
+  }, [])
 
   useTheme(state.settings.theme)
   useNativeTheme(state.settings.theme)
@@ -90,43 +103,62 @@ export default function App() {
     <>
       <SplashScreen ready={authReady} />
       <UpdateGate>
-        {!authReady || !authUser || !state.hydrated || sessionBusy ? (
-          <WorkspaceAccess key={dataEpoch} />
-        ) : (
-          <Locked key={dataEpoch}>
-            <ExploreProvider key={dataEpoch}>
-              <FeedbackProvider>
-                <SheetProvider>
-                  <Introduced>
-                    {sessionError && (
-                      <p role="alert" className="mx-5 mt-4 rounded-[var(--radius)] border border-warning/30 bg-warning-soft p-4 text-body text-warning">
-                        {sessionError}
-                      </p>
-                    )}
-                    {(sync.status === 'offline' || sync.status === 'error') && (
-                      <aside className="workspace-sync-notice" aria-live="polite">
-                        <p>
-                          {sync.error || 'Bağlantı kesildi.'}{' '}
-                          {sync.pending > 0 && 'Bekleyen değişiklikler kaydedilene kadar Mizan’ı açık tut.'}
-                        </p>
-                        <Button size="sm" onClick={syncNow}>
-                          Yeniden eşitle
-                        </Button>
-                      </aside>
-                    )}
-                    <Shell />
-                  </Introduced>
-                </SheetProvider>
-              </FeedbackProvider>
-            </ExploreProvider>
-          </Locked>
-        )}
+        <ReleaseEntryGate deletionRequested={deletionRequested}>
+          {!authReady || !authUser || !state.hydrated || sessionBusy ? (
+            <WorkspaceAccess key={dataEpoch} onCancelDeletion={deletionRequested ? dismissDeletionRequest : undefined} />
+          ) : (
+            <Locked key={dataEpoch}>
+              {deletionRequested ? (
+                <main className="workspace-access">
+                  <section className="workspace-access__panel">
+                    <Brand size={40} />
+                    <h1>Hesap silme</h1>
+                    <Button onClick={dismissDeletionRequest}>Mizan’a dön</Button>
+                  </section>
+                  <FeedbackProvider>
+                    <Suspense fallback={<p role="status">Hesap işlemleri yükleniyor…</p>}>
+                      <AccountSheet open startDeletion onClose={dismissDeletionRequest} />
+                    </Suspense>
+                  </FeedbackProvider>
+                </main>
+              ) : (
+              <ExploreProvider key={dataEpoch}>
+                <FeedbackProvider>
+                  <SheetProvider>
+                    <AccountLegalGate>
+                      <Introduced>
+                        {sessionError && (
+                          <p role="alert" className="mx-5 mt-4 rounded-[var(--radius)] border border-warning/30 bg-warning-soft p-4 text-body text-warning">
+                            {sessionError}
+                          </p>
+                        )}
+                        {(sync.status === 'offline' || sync.status === 'error') && (
+                          <aside className="workspace-sync-notice" aria-live="polite">
+                            <p>
+                              {sync.error || 'Bağlantı kesildi.'}{' '}
+                              {sync.pending > 0 && 'Bekleyen değişiklikler kaydedilene kadar Mizan’ı açık tut.'}
+                            </p>
+                            <Button size="sm" onClick={syncNow}>
+                              Yeniden eşitle
+                            </Button>
+                          </aside>
+                        )}
+                        <Shell />
+                      </Introduced>
+                    </AccountLegalGate>
+                  </SheetProvider>
+                </FeedbackProvider>
+              </ExploreProvider>
+              )}
+            </Locked>
+          )}
+        </ReleaseEntryGate>
       </UpdateGate>
     </>
   )
 }
 
-function WorkspaceAccess() {
+function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }) {
   const {
     authReady,
     authUser,
@@ -145,7 +177,14 @@ function WorkspaceAccess() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [demoPreview, setDemoPreview] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
   const retry = sync.status === 'offline' || sync.status === 'error' || !!sessionError
+
+  useEffect(() => {
+    if (authReady && !sessionBusy && !authUser && !demoPreview) {
+      heading.current?.focus({ preventScroll: true })
+    }
+  }, [authReady, sessionBusy, authUser, demoPreview])
 
   async function run(operation: () => Promise<void>) {
     setBusy(true)
@@ -170,12 +209,12 @@ function WorkspaceAccess() {
             </Button>
           </div>
           <p className="rounded-[var(--radius)] border border-accent-border bg-accent-soft px-3.5 py-2.5 text-label text-accent-text">
-            Hesap açmadan Mizan bütçe kokpitini deneyimliyorsun. Bu veriler yalnızca tarayıcıda örnek olarak gösterilir, kaydedilmez.
+            Mizan bütçesini hesap açmadan deneyebilirsin. Bu değerler örnektir ve kayıtlarına eklenmez.
           </p>
           <BudgetPlayground />
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
             <p className="text-label text-faint">
-              Tahmini bilgi amaçlıdır; yatırım veya finansal danışmanlık değildir.
+              Bilgilendirme amaçlıdır. Yatırım, hukuki veya mali tavsiye değildir.
             </p>
             <Button variant="primary" onClick={() => setDemoPreview(false)}>
               Kendi bütçeni oluştur
@@ -190,7 +229,9 @@ function WorkspaceAccess() {
     <main className="workspace-access">
       <section className="workspace-access__panel">
         <Brand size={40} subtitle="Ayın dengesi, senin elinde" animated />
-        <h1>{authUser ? 'Hesabın hazırlanıyor' : 'Mizan’a giriş yap'}</h1>
+        <h1 ref={heading} tabIndex={-1}>
+          {authUser ? 'Hesabın hazırlanıyor' : onCancelDeletion ? 'Hesap silmek için giriş yap' : 'Mizan’a giriş yap'}
+        </h1>
         {(error || sessionError || authError) && (
           <p role="alert" className="rounded-[var(--radius)] bg-negative-soft px-3.5 py-2.5 text-label font-medium text-negative">
             {error || sessionError || authError}
@@ -211,9 +252,13 @@ function WorkspaceAccess() {
             {authError && <Button onClick={retryAuth}>Bağlantıyı yeniden dene</Button>}
             <Suspense fallback={<Skeleton className="h-28 w-full" />}>
               <AccountSignInForm upgrading={false} />
-              <Button variant="ghost" className="w-full" onClick={() => setDemoPreview(true)}>
-                Giriş yapmadan örnek bütçeyi incele
-              </Button>
+              {onCancelDeletion ? (
+                <Button variant="ghost" onClick={onCancelDeletion}>Mizan’a dön</Button>
+              ) : (
+                <Button variant="ghost" className="w-full" onClick={() => setDemoPreview(true)}>
+                  Giriş yapmadan örnek bütçeyi incele
+                </Button>
+              )}
               <PrivacyPolicyLink />
             </Suspense>
           </>
@@ -314,6 +359,15 @@ function Shell() {
   const { state, dispatch, authUser, loadedPeriods, historyReady, requestPeriod, sync, syncNow } = useStore()
   const { openImport, openEntry, openCards, openCardDetail } = useSheets()
   const [route, setRoute] = useState<AppRoute>(readHash)
+  const [showTour, setShowTour] = useState(false)
+  const tourOrigin = useRef<{ element: HTMLElement; scrollTop: number } | null>(null)
+  const openTour = useCallback(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      tourOrigin.current = { element: document.activeElement, scrollTop: window.scrollY }
+    }
+    setShowTour(true)
+  }, [])
+  const closeTour = useCallback(() => setShowTour(false), [])
   const view = route.view
   const period =
     view === 'assets' || view === 'settings'
@@ -399,8 +453,16 @@ function Shell() {
     document.getElementById('main-content')?.focus({ preventScroll: true })
   }, [view, route.cardId, route.statementId])
 
-  return (
-    <div className="finance-app">
+  useEffect(() => {
+    if (showTour || !tourOrigin.current) return
+    const { element, scrollTop } = tourOrigin.current
+    element.focus({ preventScroll: true })
+    window.scrollTo(0, scrollTop)
+    tourOrigin.current = null
+  }, [showTour])
+
+  const workspace = (
+    <div className="finance-app" style={showTour ? { display: 'none' } : undefined}>
       <a
         className="workspace-skip"
         href="#main-content"
@@ -443,7 +505,7 @@ function Shell() {
                 type="button"
                 onClick={() => dispatch({ type: 'dismissNotices' })}
                 aria-label="Kapat"
-                className="-mr-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-accent-text hover:bg-accent/15"
+                className="-mr-1 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-accent-text hover:bg-accent/15"
               >
                 <X size={16} />
               </button>
@@ -490,7 +552,7 @@ function Shell() {
                   />
                 )}
                 {view === 'assets' && <AssetsView />}
-                {view === 'settings' && <SettingsPage onClose={() => goBack()} />}
+                {view === 'settings' && <SettingsPage onClose={() => goBack()} onShowOnboarding={openTour} />}
               </div>
             </Suspense>
           )}
@@ -498,6 +560,13 @@ function Shell() {
         <BottomNav view={view} onSelect={setView} onAdd={openEntry} />
       </div>
     </div>
+  )
+
+  return (
+    <>
+      {showTour && <ReleaseTour replay onDone={closeTour} legalLinks={<PrivacyPolicyLink />} />}
+      {workspace}
+    </>
   )
 }
 

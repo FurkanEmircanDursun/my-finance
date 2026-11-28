@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   ArrowDownLeft,
   ArrowLeft,
@@ -9,8 +9,6 @@ import {
   Home,
   LockKeyhole,
   ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
   Wallet,
 } from 'lucide-react'
 import { useStore } from '../store/AppStore'
@@ -29,7 +27,6 @@ import { hapticImpact, hapticTap } from '../platform/haptics'
 import './onboarding.css'
 
 const steps = [
-  { label: 'Mizan’ı tanı', icon: SlidersHorizontal },
   { label: 'Gelirini ekle', icon: Wallet },
   { label: 'Hatırlatmaları seç', icon: Bell },
 ]
@@ -69,7 +66,6 @@ export function BudgetPlayground() {
     <section className="onb-preview" aria-labelledby="preview-title">
       <div className="onb-preview-heading">
         <div>
-          <span className="onb-eyebrow">Canlı Önizleme</span>
           <h2 id="preview-title">Bir ayı deneyimle.</h2>
         </div>
         <span className="onb-sample-label">Örnek bütçe</span>
@@ -200,6 +196,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(0)
   const [amount, setAmount] = useState('')
   const [savedIncome, setSavedIncome] = useState(false)
+  const amountErrorId = useId()
+  const parsedAmount = entryAmount(amount)
   const heading = useRef<HTMLHeadingElement>(null)
   const incomeSaving = useRef(false)
   const finishing = useRef(false)
@@ -249,11 +247,11 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     dispatch({ type: 'setFilters', filters: { month: thisMonth } })
     hapticImpact()
     setSavedIncome(true)
-    setStep(2)
+    setStep(1)
   }
 
   return (
-    <main className={`mizan-onboarding ${step === 0 ? 'onb-welcome' : 'onb-setting-up'}`}>
+    <main className="mizan-onboarding onb-setting-up">
       <header className="onb-header">
         <Brand size={36} animated />
         <button
@@ -267,233 +265,175 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 
       <div className="onb-layout">
         <aside className="onb-story">
-          {step === 0 && (
-            <span className="onb-badge">
-              <Sparkles size={13} /> Yeni Nesil Kişisel Finans
-            </span>
-          )}
-          <h1
-            ref={step === 0 ? heading : undefined}
-            tabIndex={step === 0 ? -1 : undefined}
-          >
-            {step === 0 ? (
-              <>
-                Ayın dengesi,
-                <br />
-                <span>senin elinde.</span>
-              </>
-            ) : (
-              <>
-                Küçük adımlar.
-                <br />
-                <span>Daha net bir ay.</span>
-              </>
-            )}
-          </h1>
+          <h2>İlk adımlar</h2>
           <p>
-            {step === 0
-              ? 'Kartların, günlük giderlerin, varlıkların ve gelirin. Mizan hepsini tek bir yüksek hassasiyetli kokpitte buluşturur.'
-              : 'Sana uygun bir başlangıç yapalım. Her adımı atlayabilir, dilediğinde Ayarlar’dan değiştirebilirsin.'}
+            İstersen ilk gelirini ekle ve hatırlatmaları aç. Kurulumu daha sonra da yapabilirsin.
           </p>
 
-          {step === 0 ? (
+          <ol className="onb-steps" aria-label="Kurulum adımları">
+            {steps.map(({ label, icon: Icon }, index) => (
+              <li
+                key={label}
+                aria-current={step === index ? 'step' : undefined}
+                className={index < step ? 'onb-step-complete' : ''}
+              >
+                <span>
+                  {index < step ? <Check size={15} /> : <Icon size={16} />}
+                </span>
+                <strong>{label}</strong>
+              </li>
+            ))}
+          </ol>
+        </aside>
+
+        <section
+          key={step}
+          className="onb-form-panel rise-in"
+          aria-labelledby="onb-step-title"
+        >
+          <div
+            className="onb-step-progress"
+            aria-label={`Kurulum adımı ${step + 1}, toplam ${steps.length}`}
+          >
+            {steps.map((item, index) => (
+              <span
+                key={item.label}
+                className={index <= step ? 'onb-progress-done' : ''}
+              />
+            ))}
+          </div>
+
+          <h1 id="onb-step-title" ref={heading} tabIndex={-1}>
+            {step === 0 ? 'Bu ayki gelirini ekle.' : 'Hatırlatmalarını seç.'}
+          </h1>
+
+          {step === 0 && (
             <>
-              <div className="onb-start-actions">
-                <Button
-                  variant="primary"
-                  className="onb-primary"
+              <p>
+                Bugünün tarihine gelir kaydı eklenir. Gelirden kalan tutar anında hesaplanır.
+              </p>
+              {hasIncome || savedIncome ? (
+                <div className="space-y-4">
+                  <p className="onb-saved" role="status">
+                    <Check size={17} /> Bu ay için gelirin zaten kayıtlı.
+                  </p>
+                  <Button
+                    variant="primary"
+                    className="onb-primary w-full"
+                    onClick={() => {
+                      hapticTap()
+                      setStep(1)
+                    }}
+                  >
+                    Devam et <ArrowRight size={17} />
+                  </Button>
+                </div>
+              ) : (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    saveIncome()
+                  }}
+                  className="onb-income-form"
+                >
+                  <div className="onb-quick-amounts" aria-label="Hızlı tutar seçenekleri">
+                    {['35.000', '50.000', '75.000', '100.000'].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          hapticTap()
+                          setAmount(preset)
+                        }}
+                        aria-pressed={amount === preset}
+                      >
+                        ₺{preset}
+                      </button>
+                    ))}
+                  </div>
+                  <Field label="Bu ay aldığın toplam gelir (₺)" hint="Örnek: 45.000,00">
+                    <TextInput
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={amount}
+                      placeholder="0,00"
+                      maxLength={18}
+                      onChange={(event) => setAmount(event.target.value)}
+                      aria-invalid={amount !== '' && parsedAmount === null}
+                      aria-describedby={amount !== '' && parsedAmount === null ? amountErrorId : undefined}
+                    />
+                  </Field>
+                  {amount && parsedAmount === null && (
+                    <p id={amountErrorId} role="alert" className="text-label text-negative">
+                      Geçerli bir tutar yaz. Örnek: 45.000,00
+                    </p>
+                  )}
+                  {parsedAmount !== null && (
+                    <p className="text-label text-positive num">
+                      Kaydedilecek gelir: {money2(parsedAmount)}
+                    </p>
+                  )}
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    className="onb-primary w-full"
+                    disabled={parsedAmount === null}
+                  >
+                    Geliri kaydet ve devam et <ArrowRight size={17} />
+                  </Button>
+                </form>
+              )}
+              {!hasIncome && !savedIncome && (
+                <button
+                  type="button"
+                  className="onb-quiet-action onb-skip"
                   onClick={() => {
                     hapticTap()
                     setStep(1)
                   }}
                 >
-                  Mizan’a başla <ArrowRight size={17} />
-                </Button>
-              </div>
-              <ul className="onb-pillars">
-                <li>
-                  <ShieldCheck size={16} />
-                  <span>PDF ekstrelerin cihazında ayrıştırılır, bankanla kuruşu kuruşuna doğrulanır.</span>
-                </li>
-                <li>
-                  <LockKeyhole size={16} />
-                  <span>Kayıtların yalnızca senin Firebase hesabında saklanır.</span>
-                </li>
-              </ul>
+                  Gelirimi sonra ekleyeceğim <ArrowRight size={15} />
+                </button>
+              )}
             </>
-          ) : (
-            <ol className="onb-steps" aria-label="Kurulum adımları">
-              {steps.map(({ label, icon: Icon }, index) => (
-                <li
-                  key={label}
-                  aria-current={step === index ? 'step' : undefined}
-                  className={index < step ? 'onb-step-complete' : ''}
-                >
-                  <span>
-                    {index < step ? <Check size={15} /> : <Icon size={16} />}
-                  </span>
-                  <strong>{label}</strong>
-                </li>
-              ))}
-            </ol>
           )}
-        </aside>
 
-        {step === 0 ? (
-          <BudgetPlayground />
-        ) : (
-          <section
-            key={step}
-            className="onb-form-panel rise-in"
-            aria-labelledby="onb-step-title"
+          {step === 1 && (
+            <>
+              <p>
+                Kartının ekstre kesim ve veri giriş gününde nazik hatırlatma al. Tarihleri dilediğinde Kartlarım’dan değiştirebilirsin.
+              </p>
+              <NotificationSettings />
+              <p className="rounded-[var(--radius)] border border-line bg-sunken px-3.5 py-2.5 text-label leading-relaxed text-muted">
+                <ShieldCheck size={14} className="mr-1.5 inline-block text-accent-text" aria-hidden="true" />
+                Gizlilik önceliklidir: isteğe bağlı çökme raporları, kullanım/performans ölçümleri ve okunamayan
+                ekstre hata paylaşımı varsayılan olarak kapalıdır. Dilediğinde Ayarlar → Bulut ve Gizlilik
+                bölümünden yönetebilirsin.
+              </p>
+              <div className="onb-finish">
+                <Button
+                  variant="primary"
+                  className="onb-primary w-full"
+                  onClick={() => finish()}
+                >
+                  Mizan’ı aç <ArrowRight size={17} />
+                </Button>
+                <span>Her şey hazır. Ayın dengesi seni bekliyor.</span>
+              </div>
+            </>
+          )}
+
+          {step > 0 && <button
+            type="button"
+            className="onb-quiet-action onb-back"
+            onClick={() => {
+              hapticTap()
+              setStep((current) => current - 1)
+            }}
           >
-            <div
-              className="onb-step-progress"
-              aria-label={`Kurulum adımı ${step + 1}, toplam ${steps.length}`}
-            >
-              {steps.map((item, index) => (
-                <span
-                  key={item.label}
-                  className={index <= step ? 'onb-progress-done' : ''}
-                />
-              ))}
-            </div>
-
-            <h2 id="onb-step-title" ref={heading} tabIndex={-1}>
-              {[
-                '',
-                'Bu ayki gelirini ekle.',
-                'Tarihleri aklında tutma.',
-              ][step]}
-            </h2>
-
-            {step === 1 && (
-              <>
-                <p>
-                  Bugünün tarihine gelir kaydı eklenir. Gelirden kalan tutar anında hesaplanır.
-                </p>
-                {hasIncome || savedIncome ? (
-                  <div className="space-y-4">
-                    <p className="onb-saved" role="status">
-                      <Check size={17} /> Bu ay için gelirin zaten kayıtlı.
-                    </p>
-                    <Button
-                      variant="primary"
-                      className="onb-primary w-full"
-                      onClick={() => {
-                        hapticTap()
-                        setStep(2)
-                      }}
-                    >
-                      Devam et <ArrowRight size={17} />
-                    </Button>
-                  </div>
-                ) : (
-                  <form
-                    onSubmit={(event) => {
-                      event.preventDefault()
-                      saveIncome()
-                    }}
-                    className="onb-income-form"
-                  >
-                    <div className="onb-quick-amounts" aria-label="Hızlı tutar seçenekleri">
-                      {['35.000', '50.000', '75.000', '100.000'].map((preset) => (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => {
-                            hapticTap()
-                            setAmount(preset)
-                          }}
-                          aria-pressed={amount === preset}
-                        >
-                          ₺{preset}
-                        </button>
-                      ))}
-                    </div>
-                    <Field label="Bu ay aldığın toplam gelir (₺)" hint="Örnek: 45.000,00">
-                      <TextInput
-                        inputMode="decimal"
-                        autoComplete="off"
-                        value={amount}
-                        placeholder="0,00"
-                        maxLength={18}
-                        onChange={(event) => setAmount(event.target.value)}
-                        aria-invalid={amount !== '' && entryAmount(amount) === null}
-                      />
-                    </Field>
-                    {amount && entryAmount(amount) === null && (
-                      <p role="alert" className="text-label text-negative">
-                        Geçerli bir tutar yaz. Örnek: 45.000,00
-                      </p>
-                    )}
-                    {entryAmount(amount) !== null && (
-                      <p className="text-label text-positive num">
-                        Kaydedilecek gelir: {money2(entryAmount(amount)!)}
-                      </p>
-                    )}
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      className="onb-primary w-full"
-                      disabled={entryAmount(amount) === null}
-                    >
-                      Geliri kaydet ve devam et <ArrowRight size={17} />
-                    </Button>
-                  </form>
-                )}
-                {!hasIncome && !savedIncome && (
-                  <button
-                    type="button"
-                    className="onb-quiet-action onb-skip"
-                    onClick={() => {
-                      hapticTap()
-                      setStep(2)
-                    }}
-                  >
-                    Gelirimi sonra ekleyeceğim <ArrowRight size={15} />
-                  </button>
-                )}
-              </>
-            )}
-
-            {step === 2 && (
-              <>
-                <p>
-                  Kartının ekstre kesim ve veri giriş gününde nazik hatırlatma al. Tarihleri dilediğinde Kartlarım’dan değiştirebilirsin.
-                </p>
-                <NotificationSettings />
-                <p className="rounded-[var(--radius)] border border-line bg-sunken px-3.5 py-2.5 text-label leading-relaxed text-muted">
-                  <ShieldCheck size={14} className="mr-1.5 inline-block text-accent-text" aria-hidden="true" />
-                  Gizlilik önceliklidir: isteğe bağlı çökme raporları, kullanım/performans ölçümleri ve okunamayan
-                  ekstre hata paylaşımı varsayılan olarak kapalıdır. Dilediğinde Ayarlar → Bulut ve Gizlilik
-                  bölümünden yönetebilirsin.
-                </p>
-                <div className="onb-finish">
-                  <Button
-                    variant="primary"
-                    className="onb-primary w-full"
-                    onClick={() => finish()}
-                  >
-                    Mizan’ı aç <ArrowRight size={17} />
-                  </Button>
-                  <span>Her şey hazır. Ayın dengesi seni bekliyor.</span>
-                </div>
-              </>
-            )}
-
-            <button
-              type="button"
-              className="onb-quiet-action onb-back"
-              onClick={() => {
-                hapticTap()
-                setStep((current) => current - 1)
-              }}
-            >
-              <ArrowLeft size={15} /> Önceki adım
-            </button>
-          </section>
-        )}
+            <ArrowLeft size={15} /> Önceki adım
+          </button>}
+        </section>
       </div>
     </main>
   )

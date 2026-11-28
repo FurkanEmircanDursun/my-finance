@@ -188,6 +188,14 @@
   .mizan-modal-panel[data-dragging] {
     transition: none;
   }
+
+  .mizan-modal-native::backdrop {
+    transition: opacity 150ms ease-out;
+  }
+
+  .mizan-modal-native[data-dismissing]::backdrop {
+    opacity: 0;
+  }
 }
 
 @keyframes mizan-modal-enter {

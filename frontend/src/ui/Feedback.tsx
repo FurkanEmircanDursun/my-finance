@@ -36,7 +36,8 @@ export function FeedbackHost() {
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [feedback, setFeedback] = useState<ActiveFeedback | null>(null)
   const [hosts, setHosts] = useState<HTMLElement[]>([])
-  const [paused, setPaused] = useState(false)
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
   const hostsRef = useRef<HTMLElement[]>([])
   const seqRef = useRef(0)
 
@@ -57,6 +58,8 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 
   const showFeedback = useCallback((next: Feedback) => {
     const currentTopHost = hostsRef.current[hostsRef.current.length - 1] ?? null
+    setHovered(false)
+    setFocused(false)
     setFeedback({
       ...next,
       id: ++seqRef.current,
@@ -66,13 +69,13 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 
   // Auto-dismiss after 6.5s (with Undo) or 4.2s (info only), pausing on hover/focus
   useEffect(() => {
-    if (!feedback || paused) return
+    if (!feedback || hovered || focused) return
     const ttl = feedback.undo ? 6500 : 4200
     const timer = window.setTimeout(() => {
       setFeedback((current) => (current?.id === feedback.id ? null : current))
     }, ttl)
     return () => window.clearTimeout(timer)
-  }, [feedback, paused])
+  }, [feedback, hovered, focused])
 
   // Only render inside targetHost if that exact host is still mounted; otherwise render on document.body
   const activeHost =
@@ -87,13 +90,15 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             <div
               key={feedback.id}
               className={`save-feedback${activeHost ? ' save-feedback-inline' : ''}`}
-              onMouseEnter={() => setPaused(true)}
-              onMouseLeave={() => setPaused(false)}
-              onFocus={() => setPaused(true)}
-              onBlur={() => setPaused(false)}
+              onMouseEnter={() => setHovered(true)}
+              onMouseLeave={() => setHovered(false)}
+              onFocus={() => setFocused(true)}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
+              }}
             >
               <div role="status" className="save-feedback-message">
-                <span className="save-check">
+                <span className="save-check" aria-hidden="true">
                   <Check size={16} strokeWidth={2.5} />
                 </span>
                 <span>{feedback.message}</span>
@@ -116,7 +121,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                 aria-label="Bildirimi kapat"
                 onClick={() => setFeedback(null)}
               >
-                <X size={16} />
+                <X size={16} aria-hidden="true" />
               </button>
             </div>,
             activeHost ?? document.body,

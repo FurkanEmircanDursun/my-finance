@@ -1,4 +1,5 @@
 import Capacitor
+import UIKit
 import WebKit
 
 final class MizanBridgeViewController: CAPBridgeViewController {
@@ -6,6 +7,35 @@ final class MizanBridgeViewController: CAPBridgeViewController {
         webView?.allowsBackForwardNavigationGestures = true
         bridge?.registerPluginInstance(SharedPdfPlugin())
         bridge?.registerPluginInstance(MizanNavigationGesturesPlugin())
+        bridge?.registerPluginInstance(MizanHapticsPlugin())
+    }
+}
+
+@objc(MizanHapticsPlugin)
+final class MizanHapticsPlugin: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "MizanHapticsPlugin"
+    let jsName = "MizanHaptics"
+    let pluginMethods = [CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise)]
+
+    @objc func play(_ call: CAPPluginCall) {
+        guard let style = call.getString("style") else {
+            call.reject("Missing haptic style")
+            return
+        }
+        DispatchQueue.main.async {
+            switch style {
+            case "selection":
+                UISelectionFeedbackGenerator().selectionChanged()
+            case "impact":
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            case "warning":
+                UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            default:
+                call.reject("Unknown haptic style")
+                return
+            }
+            call.resolve()
+        }
     }
 }
 

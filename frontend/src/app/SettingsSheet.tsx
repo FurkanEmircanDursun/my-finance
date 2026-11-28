@@ -4,9 +4,9 @@ import { trackScreen } from '../platform/analytics'
 import {
   ArrowLeft,
   ChevronDown,
+  Compass,
   CreditCard,
   Database,
-  ExternalLink,
   FileText,
   History,
   Lock,
@@ -35,8 +35,12 @@ import { CloudServicesSettings } from './CloudServicesSettings'
 import { hapticTap } from '../platform/haptics'
 import { isSafeLocalOcrEndpoint } from '../ingest/extract'
 import { Stagger } from '../ui/motion'
+import { PrivacyPolicyLink } from './legalLinks'
 
-export function SettingsPage({ onClose }: { onClose: () => void }) {
+export function SettingsPage({ onClose, onShowOnboarding }: {
+  onClose: () => void
+  onShowOnboarding: () => void
+}) {
   useEffect(() => {
     trackScreen('settings')
   }, [])
@@ -197,51 +201,23 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
           title="Gizlilik, KVKK ve yasal"
           note="6698 sayılı KVKK hakların, yasal metinler ve veri taşınabilirliği."
         >
-          <div className="flex flex-wrap gap-2">
-            <a
-              href="/privacy.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius)] border border-line bg-sunken px-3.5 text-label font-medium text-ink transition hover:border-accent-border hover:bg-hover"
-            >
-              KVKK &amp; Gizlilik Politikası <ExternalLink size={13} aria-hidden="true" />
-            </a>
-            <a
-              href="/terms.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius)] border border-line bg-sunken px-3.5 text-label font-medium text-ink transition hover:border-accent-border hover:bg-hover"
-            >
-              Kullanım Koşulları <ExternalLink size={13} aria-hidden="true" />
-            </a>
-            <a
-              href="/account-deletion.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius)] border border-line bg-sunken px-3.5 text-label font-medium text-ink transition hover:border-accent-border hover:bg-hover"
-            >
-              Hesap ve Veri Silme <ExternalLink size={13} aria-hidden="true" />
-            </a>
-          </div>
+          <PrivacyPolicyLink />
           <p className="text-label leading-relaxed text-faint">
             Mizan kişisel bütçe takip aracıdır; yatırım, vergi veya finansal danışmanlık sunmaz ve resmî banka kaydı
             yerine geçmez.
           </p>
         </Block>
 
+        <Block
+          icon={<Compass size={17} />}
+          title="Mizan’ı keşfet"
+          note="Ekstre, harcama, bütçe ve gizlilik özelliklerini örnek verilerle dene."
+        >
+          <Button onClick={onShowOnboarding}>Tanıtımı yeniden izle</Button>
+        </Block>
+
         <Disclosure icon={<SlidersHorizontal size={17} />} title="Gelişmiş">
           <div className="space-y-6">
-            <Field label="Tanıtım" hint="Uygulamanın ne yaptığını anlatan etkileşimli giriş ekranları">
-              <Button
-                onClick={() => {
-                  onClose()
-                  dispatch({ type: 'setSettings', settings: { onboardingSeen: false } })
-                }}
-              >
-                Kurulum rehberini aç
-              </Button>
-            </Field>
-
             <div>
               <label className="flex cursor-pointer items-start gap-3 text-body text-muted">
                 <input

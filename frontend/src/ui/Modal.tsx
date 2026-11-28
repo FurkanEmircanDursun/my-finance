@@ -51,12 +51,28 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
   closeRef.current = onClose
 
   const closing = useRef(false)
+  const exitAnimation = useRef<Animation | null>(null)
   const dismiss = useCallback(() => {
     const layer = dialogRef.current ?? fallbackRef.current
     if (closing.current || openStack[openStack.length - 1]?.layer !== layer) return
     closing.current = true
-    dialogRef.current?.close()
-    closeRef.current()
+    const finish = () => {
+      dialogRef.current?.close()
+      closeRef.current()
+    }
+    const target = dialogRef.current ?? panelRef.current
+    if (!target?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finish()
+      return
+    }
+    const sheet = window.matchMedia('(max-width: 639px)').matches
+    layer?.setAttribute('data-dismissing', '')
+    const animation = target.animate(
+      { opacity: 0, transform: sheet ? 'translateY(26px)' : 'translateY(5px) scale(.98)' },
+      { duration: 150, easing: 'ease-out', fill: 'forwards' },
+    )
+    exitAnimation.current = animation
+    void animation.finished.then(finish, () => {})
   }, [])
   const titleId = useId()
   const descriptionId = useId()
@@ -112,6 +128,7 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
     return () => {
       window.removeEventListener('popstate', onHistoryTraversal)
       stopViewport?.()
+      exitAnimation.current?.cancel()
       const wasTop = openStack[openStack.length - 1] === item
       openStack.splice(openStack.indexOf(item), 1)
       if (!openStack.length) setOverlayBackHandler(null)
@@ -183,6 +200,10 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
       data-modal-size={layout}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
+      onCancel={(event) => {
+        event.preventDefault()
+        dismiss()
+      }}
       {...backdropEvents}
     >{panel}</dialog>
   ) : (

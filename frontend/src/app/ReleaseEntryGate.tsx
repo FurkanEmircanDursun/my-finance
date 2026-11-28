@@ -1,0 +1,153 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useStore } from '../store/AppStore'
+import { firebaseErrorMessage } from '../firebase/errors'
+import { Brand } from '../ui/Brand'
+import { Button, Field, TextInput } from '../ui/primitives'
+import { ReleaseTour } from './ReleaseTour'
+import { LegalLink, PrivacyPolicyLink } from './legalLinks'
+
+export const RELEASE_ENTRY_VERSION = '3.1.0'
+const entryVersionKey = 'mizan:release-entry-version'
+
+function enteredRelease() {
+  try {
+    if (localStorage.getItem(entryVersionKey) === RELEASE_ENTRY_VERSION) return true
+  } catch { /* Try tab storage when persistent storage is restricted. */ }
+  try {
+    return sessionStorage.getItem(entryVersionKey) === RELEASE_ENTRY_VERSION
+  } catch {
+    return false
+  }
+}
+
+/** Shows the release tour before access to the workspace, even with restored Auth credentials. */
+export function ReleaseEntryGate({ children, deletionRequested }: { children: ReactNode; deletionRequested: boolean }) {
+  const { authReady, authUser, logoutForRelease, refreshAuthUser } = useStore()
+  const [entered, setEntered] = useState(enteredRelease)
+  const [linkUid, setLinkUid] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const running = useRef(false)
+
+  const complete = useCallback(() => {
+    try {
+      localStorage.setItem(entryVersionKey, RELEASE_ENTRY_VERSION)
+    } catch {
+      try { sessionStorage.setItem(entryVersionKey, RELEASE_ENTRY_VERSION) } catch { /* Continue in memory. */ }
+    }
+    setEntered(true)
+  }, [])
+
+  useEffect(() => {
+    if (linkUid && authUser?.uid === linkUid && !authUser.isAnonymous) complete()
+  }, [authUser, complete, linkUid])
+
+  const enter = async () => {
+    if (running.current) return
+    if (authUser?.isAnonymous) {
+      setLinkUid(authUser.uid)
+      return
+    }
+    if (!authUser) {
+      complete()
+      return
+    }
+    running.current = true
+    setPending(true)
+    setError(null)
+    try {
+      await logoutForRelease(authUser.uid)
+      complete()
+    } catch (cause) {
+      setError(firebaseErrorMessage(cause, 'session'))
+    } finally {
+      running.current = false
+      setPending(false)
+    }
+  }
+
+  if (entered || !authReady || deletionRequested) return <>{children}</>
+  if (linkUid && linkUid === authUser?.uid && authUser.isAnonymous) {
+    return (
+      <LegacySessionLink
+        uid={linkUid}
+        onBack={() => setLinkUid(null)}
+        onLinked={refreshAuthUser}
+      />
+    )
+  }
+  return (
+    <ReleaseTour
+      onDone={() => void enter()}
+      returning={Boolean(authUser && !authUser.isAnonymous)}
+      pending={pending}
+      error={error}
+      legalLinks={<PrivacyPolicyLink />}
+    />
+  )
+}
+
+function LegacySessionLink({ uid, onBack, onLinked }: {
+  uid: string
+  onBack: () => void
+  onLinked: () => void
+}) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const busy = useRef(false)
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (busy.current) return
+    busy.current = true
+    setSubmitting(true)
+    setError(null)
+    try {
+      const { linkLegacySessionEmail } = await import('../firebase/auth')
+      await linkLegacySessionEmail(uid, email, password)
+      onLinked()
+    } catch (cause) {
+      setError(firebaseErrorMessage(cause, 'auth'))
+    } finally {
+      busy.current = false
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <main className="workspace-access">
+      <section className="workspace-access__panel">
+        <Brand size={36} />
+        <h1>Bu oturuma giriş bilgisi ekle</h1>
+        <p className="text-body text-muted">
+          Eski oturumunda giriş bilgisi bulunmuyor. Kullanılmamış bir e-posta ve şifre ekleyerek aynı hesabı ve kayıtlarını koru.
+        </p>
+        <PrivacyPolicyLink />
+        <form onSubmit={submit} className="grid gap-4">
+          <Field label="E-posta">
+            <TextInput required type="email" name="email" autoComplete="email" value={email}
+              onChange={event => setEmail(event.target.value)} />
+          </Field>
+          <Field label="Yeni şifre" hint="En az 6 karakter kullan.">
+            <TextInput required type="password" name="password" autoComplete="new-password" minLength={6}
+              value={password} onChange={event => setPassword(event.target.value)} />
+          </Field>
+          <div className="text-label text-muted">
+            <LegalLink document="terms" />
+            <label className="flex min-h-11 items-center gap-3">
+              <input type="checkbox" className="size-5 shrink-0 accent-[var(--accent)]" required />
+              Kullanım koşullarını kabul ediyorum.
+            </label>
+          </div>
+          {error && <p role="alert" className="text-body text-negative">{error}</p>}
+          <Button type="submit" variant="primary" disabled={submitting}>
+            {submitting ? 'Giriş bilgisi ekleniyor…' : 'Giriş bilgisi ekle'}
+          </Button>
+        </form>
+        <Button variant="ghost" disabled={submitting} onClick={onBack}>Tanıtıma dön</Button>
+      </section>
+    </main>
+  )
+}

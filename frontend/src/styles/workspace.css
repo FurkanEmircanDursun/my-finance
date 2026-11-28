@@ -666,7 +666,7 @@
   align-items: center;
   justify-content: safe center;
   padding-block: max(1.5rem, var(--safe-top)) max(2.25rem, var(--safe-bottom));
-  padding-inline: 1rem;
+  padding-inline: max(1rem, var(--safe-left)) max(1rem, var(--safe-right));
   position: relative;
 }
 
