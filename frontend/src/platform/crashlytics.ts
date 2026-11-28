@@ -4,15 +4,18 @@ import { isAndroid, isIOS, isNative } from './index'
 export const CRASHLYTICS_UPDATED = 'mizan:crashlytics-updated'
 
 const PREF_KEY = 'mizan:crashlytics-enabled'
-const MAX_MESSAGE_LENGTH = 240
-const MAX_STACK_FRAMES = 25
+const MAX_STACK_FRAMES = 12
+const ERROR_NAMES = new Set(['Error', 'TypeError', 'ReferenceError', 'RangeError', 'SyntaxError', 'URIError', 'FirebaseError'])
+const ASSET_LOCATION = /^\/?assets\/[a-z\d_-]{1,80}\.js$/i
+
+type CrashSource = 'app' | 'react_error_boundary' | 'window_error' | 'unhandled_rejection'
 
 type WebCrashlyticsSdk = typeof import('firebase/crashlytics')
 type WebCrashlyticsInstance = import('firebase/crashlytics').Crashlytics
 
 let webSdk: WebCrashlyticsSdk | null = null
 let webInstance: WebCrashlyticsInstance | null = null
-let nativeInitialized = false
+let nativeConfiguration = Promise.resolve()
 let listenersCleanup: (() => void) | null = null
 
 function safeAppVersion(): string {
@@ -47,54 +50,26 @@ export function crashlyticsEnabled(): boolean {
   }
 }
 
-/**
- * Strips emails, card/IBAN-like digit sequences, and currency amounts so
- * financial or personal data never leaves the device in a crash report.
- */
-export function sanitizeCrashMessage(raw: unknown): string {
-  const text =
-    raw instanceof Error
-      ? `${raw.name || 'Error'}: ${raw.message || 'Unknown error'}`
-      : typeof raw === 'string'
-        ? raw
-        : 'Unexpected error'
-  return text
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
-    .replace(/\bTR\d{2}[\s-]?(?:\d[\s-]?){20,26}\b/gi, '[redacted-iban]')
-    .replace(/\b(?:\d[ -]?){12,19}\b/g, '[redacted-number]')
-    .replace(/(?:₺|TL|TRY|USD|EUR|\$|€)\s*\d[\d.,]*/gi, '[redacted-amount]')
-    .replace(/\d[\d.,]*\s*(?:₺|TL|TRY|USD|EUR)\b/gi, '[redacted-amount]')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, MAX_MESSAGE_LENGTH) || 'Unexpected error'
+function crashErrorName(error: unknown): string {
+  return error instanceof Error && ERROR_NAMES.has(error.name) ? error.name : 'Error'
 }
 
-function parseStackFrames(stack?: string): Array<{ fileName?: string; functionName?: string; lineNumber?: number }> {
-  if (!stack) return []
-  const frames: Array<{ fileName?: string; functionName?: string; lineNumber?: number }> = []
-  for (const rawLine of stack.split('\n')) {
+interface AssetFrame { fileName: string; lineNumber: number; column: number }
+
+function parseAssetFrames(error: unknown): AssetFrame[] {
+  if (!(error instanceof Error) || !error.stack || typeof location === 'undefined') return []
+  const frames: AssetFrame[] = []
+  const page = new URL(location.href)
+  for (const rawLine of error.stack.split('\n', MAX_STACK_FRAMES * 2)) {
     if (frames.length >= MAX_STACK_FRAMES) break
     const line = rawLine.trim()
-    if (!line || !line.includes(':')) continue
-    // V8/Chrome: "at fnName (file:line:col)" or "at file:line:col"
-    const v8 = /^at\s+(?:([^\s(]+)\s+\()?([^()\s]+):(\d+):\d+\)?$/.exec(line)
-    if (v8) {
-      frames.push({
-        ...(v8[1] ? { functionName: v8[1].slice(0, 120) } : {}),
-        fileName: v8[2].slice(0, 200),
-        lineNumber: Number(v8[3]),
-      })
-      continue
-    }
-    // WebKit/Safari: "fnName@file:line:col"
-    const webkit = /^([^@\s]*)@([^\s]+):(\d+):\d+$/.exec(line)
-    if (webkit) {
-      frames.push({
-        ...(webkit[1] ? { functionName: webkit[1].slice(0, 120) } : {}),
-        fileName: webkit[2].slice(0, 200),
-        lineNumber: Number(webkit[3]),
-      })
-    }
+    const match = /^at\s+(?:.*?\()?([^()\s]+):(\d{1,8}):(\d{1,8})\)?$/.exec(line)
+      ?? /^[^@]*@([^\s]+):(\d{1,8}):(\d{1,8})$/.exec(line)
+    if (!match) continue
+    let asset: URL
+    try { asset = new URL(match[1], page) } catch { continue }
+    if (asset.protocol !== page.protocol || asset.host !== page.host || !ASSET_LOCATION.test(asset.pathname)) continue
+    frames.push({ fileName: asset.pathname, lineNumber: Number(match[2]), column: Number(match[3]) })
   }
   return frames
 }
@@ -110,7 +85,7 @@ async function initWebCrashlytics(): Promise<void> {
     webSdk = sdk
     webInstance = sdk.getCrashlytics(getFirebaseApp(), {
       appVersion: safeAppVersion(),
-      captureUnhandledErrors: true,
+      captureUnhandledErrors: false,
       customAttributes: { platform: 'web' },
     })
   } catch {
@@ -118,22 +93,25 @@ async function initWebCrashlytics(): Promise<void> {
   }
 }
 
-async function initNativeCrashlytics(enabled: boolean): Promise<void> {
-  try {
-    const { FirebaseCrashlytics } = await import('@capacitor-firebase/crashlytics')
-    await FirebaseCrashlytics.setEnabled({ enabled })
-    if (!enabled) return
-    nativeInitialized = true
-    await Promise.allSettled([
-      FirebaseCrashlytics.setCustomKey({ key: 'app_version', value: safeAppVersion(), type: 'string' }),
-      FirebaseCrashlytics.setCustomKey({ key: 'platform', value: currentPlatform(), type: 'string' }),
-    ])
-  } catch {
-    // Plugin may be absent in offline iOS builds without GoogleService-Info.plist.
-  }
+function updateNativeCrashlytics(): Promise<void> {
+  nativeConfiguration = nativeConfiguration.then(async () => {
+    try {
+      const { FirebaseCrashlytics } = await import('@capacitor-firebase/crashlytics')
+      const enabled = crashlyticsEnabled()
+      await FirebaseCrashlytics.setEnabled({ enabled })
+      if (!enabled || !crashlyticsEnabled()) return
+      await Promise.allSettled([
+        FirebaseCrashlytics.setCustomKey({ key: 'app_version', value: safeAppVersion(), type: 'string' }),
+        FirebaseCrashlytics.setCustomKey({ key: 'platform', value: currentPlatform(), type: 'string' }),
+      ])
+    } catch {
+      // Plugin may be absent in offline iOS builds without GoogleService-Info.plist.
+    }
+  })
+  return nativeConfiguration
 }
 
-function installNativeWebViewListeners(): () => void {
+function installCrashListeners(): () => void {
   if (typeof window === 'undefined') return () => {}
   const onError = (event: ErrorEvent) => {
     void recordCrashError(event.error ?? event.message, { source: 'window_error' })
@@ -149,29 +127,23 @@ function installNativeWebViewListeners(): () => void {
   }
 }
 
+function updateCrashListeners(enabled: boolean): void {
+  listenersCleanup?.()
+  listenersCleanup = enabled ? installCrashListeners() : null
+}
+
 /**
  * Starts Crashlytics once near app root:
  * - Web: official Firebase Crashlytics Web SDK (`firebase/crashlytics`).
- * - Android & iOS: `@capacitor-firebase/crashlytics` + WebView unhandled error bridge.
+ * - Android & iOS: `@capacitor-firebase/crashlytics` and the same JavaScript error bridge.
  */
 export function initializeCrashlytics(): () => void {
   if (!cloudAvailable || isEmulatorMode()) return () => {}
   const enabled = crashlyticsEnabled()
-
-  if (isNative()) {
-    void initNativeCrashlytics(enabled)
-    listenersCleanup?.()
-    listenersCleanup = enabled ? installNativeWebViewListeners() : null
-    return () => {
-      listenersCleanup?.()
-      listenersCleanup = null
-    }
-  }
-
-  if (enabled) {
-    void initWebCrashlytics()
-  }
-  return () => {}
+  updateCrashListeners(enabled)
+  if (isNative()) void updateNativeCrashlytics()
+  else if (enabled) void initWebCrashlytics()
+  return () => updateCrashListeners(false)
 }
 
 export async function setCrashlyticsEnabled(enabled: boolean): Promise<void> {
@@ -184,50 +156,41 @@ export async function setCrashlyticsEnabled(enabled: boolean): Promise<void> {
     window.dispatchEvent(new Event(CRASHLYTICS_UPDATED))
   }
   if (!cloudAvailable || isEmulatorMode()) return
-
-  if (isNative()) {
-    await initNativeCrashlytics(enabled)
-    listenersCleanup?.()
-    listenersCleanup = enabled ? installNativeWebViewListeners() : null
-    return
-  }
-
-  if (enabled) {
-    await initWebCrashlytics()
-  }
+  const permitted = crashlyticsEnabled()
+  updateCrashListeners(permitted)
+  if (isNative()) await updateNativeCrashlytics()
+  else if (permitted) await initWebCrashlytics()
 }
 
-/** Records a non-fatal or ErrorBoundary exception with PII-free metadata. */
+/** Reports the error class and bundled code locations. Raw messages and stack text stay on the device. */
 export async function recordCrashError(
   error: unknown,
-  context?: { source?: string; componentStack?: string },
+  context?: { source?: CrashSource },
 ): Promise<void> {
   if (!cloudAvailable || !crashlyticsEnabled() || isEmulatorMode()) return
 
-  const message = sanitizeCrashMessage(error)
+  const name = crashErrorName(error)
   const source = context?.source ?? 'app'
 
   try {
+    const frames = parseAssetFrames(error)
     if (isNative()) {
+      await nativeConfiguration
       const { FirebaseCrashlytics } = await import('@capacitor-firebase/crashlytics')
-      if (!nativeInitialized) await initNativeCrashlytics(true)
-      const stack = error instanceof Error ? error.stack : undefined
-      const stacktrace = parseStackFrames(stack)
+      if (!crashlyticsEnabled()) return
       await FirebaseCrashlytics.recordException({
-        message: `[${source}] ${message}`,
-        ...(stacktrace.length ? { stacktrace } : {}),
+        message: `[${source}] ${name}`,
+        ...(frames.length ? { stacktrace: frames.map(({ fileName, lineNumber }) => ({ fileName, lineNumber })) } : {}),
       })
       return
     }
 
     if (!webInstance || !webSdk) await initWebCrashlytics()
-    if (!webInstance || !webSdk) return
-    const sanitizedError = new Error(message)
-    if (error instanceof Error) {
-      sanitizedError.name = error.name || 'Error'
-      if (error.stack) sanitizedError.stack = error.stack
-    }
-    webSdk.recordError(webInstance, sanitizedError, {
+    if (!webInstance || !webSdk || !crashlyticsEnabled()) return
+    const report = new Error(name)
+    report.name = name
+    report.stack = [name, ...frames.map(({ fileName, lineNumber, column }) => `    at ${fileName}:${lineNumber}:${column}`)].join('\n')
+    webSdk.recordError(webInstance, report, {
       source,
       platform: 'web',
       app_version: safeAppVersion(),
@@ -243,5 +206,5 @@ export function _resetCrashlyticsForTests(): void {
   listenersCleanup = null
   webSdk = null
   webInstance = null
-  nativeInitialized = false
+  nativeConfiguration = Promise.resolve()
 }

@@ -48,6 +48,7 @@ beforeEach(async () => {
     removeItem: (key: string) => { store.delete(key) },
   })
   vi.stubGlobal('window', new EventTarget())
+  vi.stubGlobal('location', { href: 'https://mizan.example/' })
   const mod = await import('./crashlytics')
   mod._resetCrashlyticsForTests()
 })
@@ -57,26 +58,11 @@ afterEach(() => {
 })
 
 describe('Firebase Crashlytics (Web + Native)', () => {
-  it('redacts emails, card numbers, IBANs, and currency amounts before reporting', async () => {
-    const { sanitizeCrashMessage } = await import('./crashlytics')
-    const clean = sanitizeCrashMessage(
-      new Error('Failed for user@example.com card 4543 1234 5678 9012 IBAN TR330006100519786457841326 amount ₺12.450,00'),
-    )
-    expect(clean).not.toContain('user@example.com')
-    expect(clean).not.toContain('4543')
-    expect(clean).not.toContain('TR33')
-    expect(clean).not.toContain('12.450')
-    expect(clean).toContain('[redacted-email]')
-    expect(clean).toContain('[redacted-number]')
-    expect(clean).toContain('[redacted-iban]')
-    expect(clean).toContain('[redacted-amount]')
-  })
-
   it('defaults to disabled (KVKK opt-in), persists consent, and suppresses reporting when disabled', async () => {
     const { crashlyticsEnabled, setCrashlyticsEnabled, recordCrashError, initializeCrashlytics } = await import('./crashlytics')
     expect(crashlyticsEnabled()).toBe(false)
     initializeCrashlytics()
-    await recordCrashError(new Error('Should not be sent'), { source: 'test' })
+    await recordCrashError(new Error('Should not be sent'))
     expect(mocks.getCrashlytics).not.toHaveBeenCalled()
     expect(mocks.recordError).not.toHaveBeenCalled()
 
@@ -84,27 +70,40 @@ describe('Firebase Crashlytics (Web + Native)', () => {
     expect(crashlyticsEnabled()).toBe(true)
     await setCrashlyticsEnabled(false)
     expect(crashlyticsEnabled()).toBe(false)
+    await recordCrashError(new Error('Should stay local after withdrawal'))
+    expect(mocks.recordError).not.toHaveBeenCalled()
   })
 
-  it('initializes Firebase Crashlytics Web SDK only after opt-in and reports sanitized ErrorBoundary errors', async () => {
+  it('initializes without SDK auto-capture and reports only the error class and app asset locations', async () => {
     const { setCrashlyticsEnabled, recordCrashError } = await import('./crashlytics')
     await setCrashlyticsEnabled(true)
     await vi.waitFor(() => expect(mocks.getCrashlytics).toHaveBeenCalledOnce())
     expect(mocks.getCrashlytics).toHaveBeenCalledWith(
       { name: '[DEFAULT]' },
-      expect.objectContaining({ captureUnhandledErrors: true, customAttributes: { platform: 'web' } }),
+      expect.objectContaining({ captureUnhandledErrors: false, customAttributes: { platform: 'web' } }),
     )
 
-    await recordCrashError(new Error('Render crash for alice@test.com'), { source: 'react_error_boundary' })
+    const error = new TypeError('Private merchant 1234 and alice@test.com')
+    error.stack = [
+      `${error.name}: ${error.message}`,
+      '    at privateMerchant (https://mizan.example/assets/app-ABC123.js?sensitive=statement:42:10)',
+      '    at unrelated (https://third-party.example/assets/raw.js:55:20)',
+      '    at localPdf (file:///private/statement.pdf:1:1)',
+    ].join('\n')
+    await recordCrashError(error, { source: 'react_error_boundary' })
     expect(mocks.recordError).toHaveBeenCalledOnce()
     const [, reportedError, attrs] = mocks.recordError.mock.calls[0]
-    expect((reportedError as Error).message).toContain('[redacted-email]')
+    expect(reportedError).toMatchObject({
+      message: 'TypeError',
+      stack: 'TypeError\n    at /assets/app-ABC123.js:42:10',
+    })
     expect(attrs).toMatchObject({ source: 'react_error_boundary', platform: 'web' })
   })
 
   it('disables native Crashlytics at startup until opt-in and forwards exceptions once enabled', async () => {
     mocks.native.mockReturnValue(true)
     mocks.android.mockReturnValue(true)
+    vi.stubGlobal('location', { href: 'https://localhost/' })
     const { initializeCrashlytics, setCrashlyticsEnabled, recordCrashError } = await import('./crashlytics')
     const dispose = initializeCrashlytics()
     await vi.waitFor(() => expect(mocks.nativeSetEnabled).toHaveBeenCalledWith({ enabled: false }))
@@ -117,8 +116,8 @@ describe('Firebase Crashlytics (Web + Native)', () => {
     await recordCrashError(err, { source: 'react_error_boundary' })
 
     expect(mocks.nativeRecordException).toHaveBeenCalledWith({
-      message: '[react_error_boundary] Error: Native WebView boom',
-      stacktrace: [{ functionName: 'parsePdf', fileName: 'https://localhost/assets/app.js', lineNumber: 42 }],
+      message: '[react_error_boundary] Error',
+      stacktrace: [{ fileName: '/assets/app.js', lineNumber: 42 }],
     })
     dispose()
   })
