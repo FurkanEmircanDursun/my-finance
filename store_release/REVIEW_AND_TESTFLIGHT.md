@@ -75,3 +75,16 @@ Gerçek 3.1.0 uygulamasını nötr bir saat ve örnek bütçe ya da ayrı sentet
 | Android 10 inç tablet | 1600 × 2560 | 01–05. Geniş arayüz, dönem ve filtre kontrolleri görünür. |
 
 Google Play uygulama simgesi 512 × 512, özellik grafiği 1024 × 500. Mevcut [Mizan simgesi](../frontend/public/mizan-icon-512.png) marka kaynağıdır. Ekran görüntüleri çekim planıdır. Son yüklemede konsolun gösterdiği medya sınıflarına göre doğrula. [Apple ekran ölçüleri](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications), [Google Play görsel kuralları](https://support.google.com/googleplay/android-developer/answer/9866151)
+
+## Google Play içerik derecelendirme anketi
+
+Play Console, anket tamamlandığında IARC Hizmet Şartları’nın kabul edildiğini bildiriyor. Hesap sahibi şartları inceleyip kabul ederse anketi şu ürün bilgileriyle tamamlayabilir.
+
+- Uygulama bir kişisel finans aracıdır. Oyun veya sosyal iletişim uygulaması değildir.
+- Uygulamanın sunduğu içerik şiddet, çıplaklık, cinsel içerik, küfür, uyuşturucu veya kumar içermez.
+- Kullanıcı açıklaması, bütçe ve ekstre satırları özel hesap verisidir. Herkese açık gönderi, yorum, mesaj, sohbet, profil keşfi veya konum paylaşımı yoktur.
+- Ödeme, gerçek para transferi, alım satım, kripto hizmeti ve bahis yoktur. Kur ve varlık bilgileri referans niteliğindedir.
+- Kamera, mikrofon ve konum erişimi kullanılmaz. Web bağlantıları destek ve yasal belgeleri açar.
+- Google Play derecelendirme sonucunu anket verilerine göre üretir. Nihai yaş derecesini konsoldan doğrula.
+
+[Google Play içerik derecelendirmesi](https://support.google.com/googleplay/android-developer/answer/188189) · [IARC Hizmet Şartları](https://web.iarcservices.com/terms)
