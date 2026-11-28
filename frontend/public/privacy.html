@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gizlilik politikası · Mizan</title>
+  <title>Gizlilik Politikası ve KVKK Aydınlatma Metni · Mizan</title>
   <link rel="icon" href="/favicon.svg">
   <link rel="stylesheet" href="/account-information.css">
 </head>
@@ -17,32 +17,70 @@
         </a>
         <a class="trust-back" href="/">Uygulamaya dön →</a>
       </div>
-      <span class="trust-eyebrow">Veri & Gizlilik Taahhüdü</span>
-      <h1>Gizlilik politikası</h1>
-      <p>26 Kasım 2026</p>
+      <span class="trust-eyebrow">6698 Sayılı KVKK Aydınlatma Metni &amp; Gizlilik Politikası</span>
+      <h1>Gizlilik Politikası ve KVKK Aydınlatma Metni</h1>
+      <p>Son güncelleme: 27 Kasım 2026</p>
     </header>
+
     <section>
-      <h2>Hesap ve finans kayıtları</h2>
-      <p>Mizan giriş ve kimlik doğrulaması için Google Firebase Authentication (Apple ile giriş, Google ile giriş ve e-posta/şifre) kullanır. Hesap kimliği, e-posta ve giriş yöntemine bağlı ad veya profil görseli oturumu açmak ve hesabı göstermek için kullanılır.</p>
-      <p>Ekstrelerden kaydetmeyi onayladığın işlem açıklamaları, tarihler, tutarlar ve ekstre özetleri ile el ile eklediğin gelir, gider, kart, bütçe, varlık ve tercih kayıtları Cloud Firestore’da hesabınla eşitlenir. Kart tanımında isteğe bağlı son dört hane kullanılabilir. Tam kart numarası veya kart güvenlik kodu istenmez.</p>
-      <p>PDF dosyası ve metni cihazda okunur. Mobil paylaşımda bekleyen dosya uygulamanın özel geçici alanına alınır. Başarıyla okunan ekstrelerde PDF dosyasının kendisi değil, yalnızca onayladığın kayıtlar eşitlenir. İsteğe bağlı yerel OCR kullanırsan dosya cihazında ayarladığın yerel servise gönderilir.</p>
-      <p>Giriş yapmış bir hesapta banka ekstresi okunamadığında veya desteklenmeyen bir banka biçimiyle karşılaşıldığında Mizan, yalnızca yeni banka ve ekstre biçimi desteği geliştirmek amacıyla okunamayan dosyayı ve teknik hata özetini (hata kodu, uygulama sürümü, mutabakat özeti) hesabına özel, dışarıdan okunamayan ve yalnızca yazmaya açık korumalı Firebase Storage alanında saklayabilir. Ekstre olmayan belgeler, parolalı PDF’ler ve farklı kart sahibi uyarıları aktarılmaz. Bu paylaşımı dilediğin zaman Ayarlar → Bulut ve Gizlilik üzerinden kapatabilir veya yüklenen kaydı hemen silebilirsin.</p>
+      <h2>1. Veri Sorumlusunun Kimliği</h2>
+      <p>6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”) uyarınca kişisel verileriniz, veri sorumlusu sıfatıyla <strong>[VERİ SORUMLUSU AD-SOYAD / ŞİRKET UNVANI]</strong> tarafından aşağıda açıklanan kapsamda işlenmektedir.</p>
+      <p><strong>İletişim ve KVKK Başvuru E-postası:</strong> <a href="mailto:[kvkk@domain.com]">[kvkk@domain.com]</a><br>
+      <strong>Tebligat Adresi:</strong> [TEBLİGAT ADRESİ]</p>
+      <p><em>Not: Kişisel veri haklarınıza ilişkin başvurular yalnızca özel KVKK iletişim kanalı üzerinden kabul edilir; herkese açık hata bildirim platformlarına kişisel veri veya ekstre gönderilmemelidir.</em></p>
     </section>
+
     <section>
-      <h2>Bildirimler, güvenlik ve ölçüm</h2>
-      <p>Bulut bildirimlerini etkinleştirirsen Firebase Cloud Messaging, cihaz bildirim belirteci ile seçtiğin hatırlatma tercihlerini kullanır. Firebase App Check (web’de reCAPTCHA Enterprise, Android’de Play Integrity, iOS’ta App Attest) yalnızca yetkisiz erişimi ve kötüye kullanımı önlemek için uygulama doğrulaması yapar; finansal kayıtlarını işlemez. Firebase Remote Config yalnızca uygulama sürüm uyumluluğunu ve zorunlu güncelleme bilgisini kontrol eder.</p>
-      <p>Beklenmeyen uygulama çökmeleri ve teknik hata izleri, kararlılığı artırmak amacıyla Firebase Crashlytics (Web, Android ve iOS) üzerinden toplanabilir. Çökme raporlarından e-posta, kart numarası, IBAN ve finansal tutarlar otomatik olarak temizlenir. Çökme raporlamasını dilediğin zaman Ayarlar → Bulut ve Gizlilik üzerinden kapatabilirsin.</p>
-      <p>Uygulama kullanım ve performans ölçümü ayrı ayrı isteğe bağlıdır. Firebase Analytics ve Performance Monitoring, açılan ekranlar, tanımlı ürün olayları ve işlem süreleri gibi ölçümler alabilir. Mizan bu ölçümlere banka hareketi, ekstre metni veya e-posta eklemez. İzinleri Ayarlar’dan kapatabilirsin.</p>
-      <p>Varlık ekranı Truncgil Finans, Frankfurter ve ExchangeRate-API’den genel piyasa fiyatı isteyebilir. Bu isteklere hesap kayıtların eklenmez. Ağ hizmetleri bağlantı için IP adresi gibi teknik bilgileri işler.</p>
-      <p><a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">Google Firebase veri koruma bilgileri</a></p>
+      <h2>2. İşlenen Kişisel Veri Kategorileri ve Veri Minimizasyonu</h2>
+      <p><strong>Kimlik ve Hesap Bilgileri:</strong> Google Firebase Authentication (Apple ile Giriş, Google ile Giriş veya e-posta/şifre) üzerinden elde edilen benzersiz kullanıcı kimliği (UID), e-posta adresi ve sağlayıcıya bağlı görünen ad/profil görseli.</p>
+      <p><strong>Kullanıcı Tarafından Onaylanan Finansal Kayıtlar:</strong> Ekstre önizlemesinde kaydetmeyi onayladığınız işlem açıklamaları, tarihler, tutarlar, kategori etiketleri, ekstre özetleri ile el ile girdiğiniz gelir, gider, bütçe, hedef, varlık miktarı ve isteğe bağlı kart takma adı/son dört hane bilgisi. Mizan hiçbir zaman tam kart numarası, CVV/güvenlik kodu, banka şifresi veya İnternet Bankacılığı kimlik bilgisi istemez. Uygulama kilidi (PIN) asla buluta gönderilmez.</p>
+      <p><strong>Ekstre Dosyalarının Yerel İşlenmesi:</strong> Banka PDF/CSV/TXT ekstreleri cihazınızda ayrıştırılır. Başarıyla okunan ekstrelerde dosyanın kendisi sunucuya yüklenmez; yalnızca onayladığınız yapılandırılmış kayıtlar hesabınızla eşitlenir. Mobil cihazda paylaşılan PDF’ler uygulamanın özel geçici alanında işlenir ve işlem sonrası veya çıkışta temizlenir.</p>
+      <p><strong>Açık Rızaya Tabi İsteğe Bağlı Veriler (Varsayılan Olarak Kapalı):</strong></p>
+      <ol>
+        <li><strong>Okunamayan Ekstre Hata Paylaşımı (Kapalı başlar):</strong> Yalnızca Ayarlar → Bulut ve Gizlilik üzerinden açık rıza vermeniz veya hata ekranında “Açık rızayla gönder” düğmesini tıklamanız halinde, yeni banka/biçim desteği geliştirmek amacıyla okunamayan ekstre dosyası ve teknik ayrıştırma özeti hesabınıza özel, dışarıdan okunamayan Firebase Storage alanında saklanır. Ekstre olmayan belgeler, parolalı PDF’ler ve farklı kart sahibi uyarıları aktarılmaz.</li>
+        <li><strong>Çökme Raporları — Firebase Crashlytics (Kapalı başlar):</strong> Yalnızca açık rızanızla beklenmeyen uygulama çökmeleri ve teknik hata izleri iletilir. Raporlardan e-posta, kart numarası, IBAN ve finansal tutarlar gönderim öncesi otomatik olarak maskelenir.</li>
+        <li><strong>Kullanım ve Performans Ölçümü — Firebase Analytics &amp; Performance (Kapalı başlar):</strong> Yalnızca ayrı ayrı açık rıza vermeniz halinde, sabit izinli ekran adları, tanımlı ürün olayları ve teknik işlem süreleri ölçülür. Hiçbir finansal tutar, işlem açıklaması, banka/kart adı veya e-posta eklenmez; reklam tanımlayıcısı (IDFA/AD_ID) toplanmaz ve kişiselleştirilmiş reklam yapılmaz.</li>
+      </ol>
+      <p><strong>Bildirim ve Güvenlik Verileri:</strong> Bulut hatırlatmalarını açmanız halinde Firebase Cloud Messaging cihaz belirteci (token) ve hatırlatma saati tercihiniz işlenir; bildirim metinlerinde banka adı, kart adı veya tutar yer almaz. Firebase App Check (web’de reCAPTCHA Enterprise, Android’de Play Integrity, iOS’ta App Attest) yalnızca yetkisiz erişimi önlemek için uygulama doğrulaması yapar. Firebase Remote Config yalnızca sürüm uyumluluğu ve bakım durumu bilgisi sunar.</p>
+      <p><strong>Harici Piyasa Fiyatları:</strong> Varlıklar ekranı genel piyasa kuru almak için Truncgil Finans, Frankfurter ve ExchangeRate-API servislerine bağlanabilir. Bu isteklere hesap kimliğiniz veya varlık miktarlarınız eklenmez; standart ağ iletişimi gereği IP adresi ilgili sağlayıcı tarafından işlenir.</p>
     </section>
+
     <section>
-      <h2>Saklama ve silme</h2>
-      <p>Bulut finans kayıtların, onları veya hesabını silene kadar saklanır. Biçim desteği için korumalı alana kaydedilen okunamayan ekstre dosyaları en geç 30 gün içinde otomatik olarak silinir; istersen aktarım ekranından tek tıkla hemen kaldırabilirsin. Hesap silme veya bulut verilerini temizleme işlemi, Firebase oturum hesabını, finans kayıtlarını ve kaydedilmiş ekstre hata dosyalarını kaldırır. Bildirim tekrarını önleyen teknik teslim kayıtları 45 gün sonra temizlenmek üzere işaretlenir. İndirdiğin PDF veya yedekleri cihazından ayrıca silebilirsin.</p>
-      <p><a href="/account-deletion.html">Mizan hesabını sil</a></p>
+      <h2>3. İşleme Amaçları ve KVKK Madde 5 Hukuki Sebepleri</h2>
+      <p><strong>Sözleşmenin Kurulması ve İfası (KVKK m.5/2-c):</strong> Hesap oluşturma, kimlik doğrulama, kişisel bütçe ve ekstre kayıtlarınızın cihazlarınız arasında eşitlenmesi, yedekleme/dışa aktarma ve talep ettiğiniz ekstre hatırlatmalarının iletilmesi.</p>
+      <p><strong>Veri Sorumlusunun Meşru Menfaati ve Hukuki Yükümlülükleri (KVKK m.5/2-ç ve m.5/2-f):</strong> Uygulama güvenliği, yetkisiz erişimin önlenmesi (App Check), sürüm uyumluluğu ve bakım yönetimi (Remote Config), bilgi güvenliği denetimleri.</p>
+      <p><strong>Açık Rıza (KVKK m.5/1):</strong> İsteğe bağlı Crashlytics çökme raporlaması, Analytics kullanım ölçümü, Performance süre ölçümü ve okunamayan ekstre tanılama paylaşımı. Verdiğiniz her açık rızayı dilediğiniz an Ayarlar → Bulut ve Gizlilik üzerinden geri çekebilirsiniz; oturum kapatıldığında isteğe bağlı ölçüm izinleri otomatik sıfırlanır.</p>
     </section>
+
+    <section>
+      <h2>4. Kişisel Verilerin Aktarılması ve Yurt Dışına Aktarım (KVKK Madde 8–9)</h2>
+      <p>Mizan’ın bulut altyapısı Google LLC / Google Ireland Limited tarafından sağlanan Firebase servisleri (Authentication, Cloud Firestore, Cloud Storage, Cloud Functions <code>europe-west1</code>, FCM, Remote Config, App Check ve açık rızanız halinde Analytics/Crashlytics/Performance) üzerinde çalışmaktadır. Bu kapsamda verileriniz Avrupa Birliği ve Amerika Birleşik Devletleri’ndeki sunucularda işlenebilir.</p>
+      <p>Yurt dışına aktarım, KVKK’nın 9. maddesi kapsamında öngörülen uygun güvenceler (standart sözleşme hükümleri) veya istisnai hallerde açık rızanız çerçevesinde, veri minimizasyonu ve aktarım/depolama şifrelemesi uygulanarak gerçekleştirilir. Verileriniz hiçbir koşulda üçüncü taraflara satılmaz veya reklam amaçlı paylaşılmaz.</p>
+      <p><a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">Google Firebase veri koruma ve güvenlik bilgileri</a></p>
+    </section>
+
+    <section>
+      <h2>5. Saklama Süreleri ve İmha Politikası</h2>
+      <p><strong>Hesap ve Finans Kayıtları:</strong> Hesabınız aktif olduğu sürece veya siz ilgili kayıtları/hesabınızı silene kadar saklanır.</p>
+      <p><strong>Okunamayan Ekstre Tanılama Dosyaları:</strong> Açık rıza ile gönderilmesi halinde en geç <strong>30 gün</strong> içinde otomatik olarak silinir; dilerseniz aktarım ekranından tek tıkla anında silebilirsiniz.</p>
+      <p><strong>Bildirim Teslim Kayıtları ve Pasif Belirteçler:</strong> Çift bildirimi önleyen teknik teslim kayıtları en geç <strong>45 gün</strong>, güncellenmeyen cihaz bildirim belirteçleri en geç <strong>90 gün</strong> içinde otomatik silinir.</p>
+      <p><strong>Hesap Silme Anında Atomik İmha:</strong> Uygulama içinden veya web üzerinden “Hesabımı sil” işlemini başlattığınızda Firebase Authentication hesabınız, tüm Firestore koleksiyonlarınız (sunucu teslim kayıtları dâhil), cihaz bildirim belirteçleriniz, tüm cihazlardan yüklenmiş Storage tanılama dosyalarınız ve bu cihazdaki tüm yerel önbellekler kalıcı olarak silinir.</p>
+      <p><a href="/account-deletion.html">Mizan hesabını ve verilerini kalıcı olarak sil →</a></p>
+    </section>
+
+    <section>
+      <h2>6. KVKK Madde 11 Kapsamındaki Haklarınız</h2>
+      <p>KVKK’nın 11. maddesi uyarınca veri sorumlusuna başvurarak; kişisel verilerinizin işlenip işlenmediğini öğrenme, işlenmişse bilgi talep etme, işlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme, yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme, eksik veya yanlış işlenmişse düzeltilmesini isteme, KVKK m.7 kapsamında silinmesini veya yok edilmesini isteme, aktarılan üçüncü kişilere bildirilmesini isteme, münhasıran otomatik sistemlerle analiz sonucu aleyhinize bir sonucun ortaya çıkmasına itiraz etme ve kanuna aykırı işleme nedeniyle zarara uğramanız halinde zararın giderilmesini talep etme haklarına sahipsiniz.</p>
+      <p><strong>Veri Taşınabilirliği:</strong> Tüm kayıtlarınızı istediğiniz zaman Ayarlar → Veri ve Yedekler ekranından JSON veya CSV biçiminde cihazınıza indirebilirsiniz.</p>
+      <p><strong>Başvuru Yöntemi:</strong> Taleplerinizi <a href="mailto:[kvkk@domain.com]">[kvkk@domain.com]</a> adresine hesap e-postanızdan veya Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ’e uygun kimlik doğrulayıcı yöntemlerle iletebilirsiniz. Başvurular en geç 30 gün içinde sonuçlandırılır.</p>
+    </section>
+
     <footer>
-      <p>Gizlilik ve destek için <a href="https://github.com/FurkanEmircanDursun/my-finance/issues" target="_blank" rel="noopener noreferrer">Mizan destek sayfasını</a> kullanabilirsin. Bu sayfa herkese açıktır. Ekstre, hesap bilgisi veya parola paylaşma.</p>
+      <p>
+        <a href="/terms.html">Kullanım Koşulları ve Sorumluluk Reddi</a> ·
+        <a href="/account-deletion.html">Hesap ve Veri Silme</a> ·
+        Teknik hata bildirimi (kişisel veri içermeyen): <a href="https://github.com/FurkanEmircanDursun/my-finance/issues" target="_blank" rel="noopener noreferrer">Destek Sayfası</a>
+      </p>
     </footer>
   </main>
 </body>

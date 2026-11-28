@@ -35,16 +35,15 @@ function isEmulatorMode(): boolean {
 }
 
 /**
- * Enabled by default so unhandled crashes are reported without intrusive popups.
- * Users can opt out anytime from Ayarlar → Bulut ve Gizlilik.
+ * Disabled by default (KVKK explicit opt-in / Açık Rıza).
+ * Users may enable sanitized crash reporting anytime from Ayarlar → Bulut ve Gizlilik.
  */
 export function crashlyticsEnabled(): boolean {
   try {
     const stored = globalThis.localStorage?.getItem(PREF_KEY)
-    if (stored === '0' || stored === 'false') return false
-    return true
+    return stored === '1' || stored === 'true'
   } catch {
-    return true
+    return false
   }
 }
 

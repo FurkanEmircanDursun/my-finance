@@ -45,6 +45,28 @@ export function initializeAppCheckOnce(app: FirebaseApp): Promise<AppCheck | nul
   return initPromise
 }
 
+/**
+ * Awaits the in-flight App Check initialization with a bounded timeout so the
+ * first cold-start Firestore/Storage/Functions requests carry an App Check token
+ * when enforcement is enabled, without ever hanging offline startup.
+ */
+export async function waitForAppCheck(timeoutMs = 1500): Promise<void> {
+  if (!initPromise || currentStatus === 'active' || currentStatus === 'unconfigured' || currentStatus === 'disabled') {
+    return
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([
+      initPromise.catch(() => null),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, timeoutMs)
+      }),
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
 async function startAppCheck(app: FirebaseApp): Promise<AppCheck | null> {
   if (isEmulatorMode()) {
     currentStatus = 'disabled'

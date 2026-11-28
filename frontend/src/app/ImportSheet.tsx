@@ -30,7 +30,7 @@ import { PdfPreviewModal } from '../ui/PdfPreview'
 import { useSheets } from './sheets'
 import { useStore } from '../store/AppStore'
 import { useImport } from '../hooks/useImport'
-import { deleteFailedStatementReport } from '../firebase/failedStatements'
+import { deleteFailedStatementReport, uploadFailedStatement } from '../firebase/failedStatements'
 import { isPdfFile } from '../ingest/validation'
 import { matchesTypedCardholderName } from '../ingest/ownership'
 import { fold } from '../core/text'
@@ -117,8 +117,41 @@ function FailedOutcomesPanel({
 }) {
   const { authUser } = useStore()
   const [expanded, setExpanded] = useState(false)
+  const [uploadedReports, setUploadedReports] = useState<Record<string, NonNullable<ImportOutcome['diagnosticReport']>>>({})
+  const [uploadState, setUploadState] = useState<Record<string, 'uploading' | 'error'>>({})
   const [reportState, setReportState] = useState<Record<string, 'deleting' | 'deleted' | 'error'>>({})
   if (!failed.length) return null
+
+  const handleManualConsentUpload = async (
+    key: string,
+    file: File,
+    candidate: NonNullable<ImportOutcome['diagnosticCandidate']>,
+  ) => {
+    if (!authUser?.uid || authUser.isAnonymous) return
+    setUploadState((prev) => ({ ...prev, [key]: 'uploading' }))
+    try {
+      const uploaded = await uploadFailedStatement({
+        uid: authUser.uid,
+        file,
+        sha256: candidate.sha256,
+        classification: candidate.classification,
+        userMessage: candidate.userMessage,
+        parsed: candidate.parsed,
+      })
+      if (!uploaded) {
+        setUploadState((prev) => ({ ...prev, [key]: 'error' }))
+        return
+      }
+      setUploadedReports((prev) => ({ ...prev, [key]: uploaded }))
+      setUploadState((prev) => {
+        const next = { ...prev }
+        delete next[key]
+        return next
+      })
+    } catch {
+      setUploadState((prev) => ({ ...prev, [key]: 'error' }))
+    }
+  }
 
   const handleDeleteReport = async (report: NonNullable<ImportOutcome['diagnosticReport']>) => {
     if (!authUser?.uid || authUser.isAnonymous) return
@@ -156,13 +189,16 @@ function FailedOutcomesPanel({
 
       <ul className="max-h-[42vh] space-y-2 overflow-y-auto pr-0.5">
         {visible.map((outcome, index) => {
+          const itemKey = `${outcome.fileName}-${index}`
           const meta = errorMeta(outcome.errorCode, outcome.error)
           const file = fileForName(outcome.fileName)
-          const report = outcome.diagnosticReport
+          const report = outcome.diagnosticReport ?? uploadedReports[itemKey]
+          const candidate = outcome.diagnosticCandidate
+          const manualStatus = uploadState[itemKey]
           const deleteStatus = report ? reportState[report.reportId] : undefined
           return (
             <li
-              key={`${outcome.fileName}-${index}`}
+              key={itemKey}
               className="rounded-[var(--radius)] border border-negative/20 bg-raised px-3.5 py-3"
             >
               <div className="flex items-start justify-between gap-2.5">
@@ -203,7 +239,7 @@ function FailedOutcomesPanel({
                           ? 'Korumalı alandaki kayıt silindi.'
                           : deleteStatus === 'error'
                             ? 'Kayıt silinemedi, tekrar dene.'
-                            : 'Biçim desteği için korumalı alana kaydedildi (30 günde otomatik silinir).'}
+                            : 'Açık rızanla biçim desteği için korumalı alana gönderildi (30 günde otomatik silinir).'}
                       </span>
                       {deleteStatus !== 'deleted' && (
                         <button
@@ -216,6 +252,24 @@ function FailedOutcomesPanel({
                           {deleteStatus === 'deleting' ? 'Siliniyor…' : 'Sil'}
                         </button>
                       )}
+                    </div>
+                  )}
+                  {!report && candidate && file && authUser?.uid && !authUser.isAnonymous && (
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-[11px] text-muted">
+                      <span className="min-w-0 flex-1 leading-relaxed">
+                        {manualStatus === 'error'
+                          ? 'Tanılama gönderimi tamamlanamadı. Bağlantını kontrol edip tekrar deneyebilirsin.'
+                          : 'Dosya sunucuya gönderilmedi. İstersen banka desteği geliştirmemiz için açık rızanla korumalı alana iletebilirsin (30 günde otomatik silinir).'}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={manualStatus === 'uploading'}
+                        onClick={() => { void handleManualConsentUpload(itemKey, file, candidate) }}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-md border border-accent-border bg-accent-soft px-2 py-1 font-medium text-accent-text transition hover:brightness-105 disabled:opacity-50"
+                      >
+                        <Cloud size={11} aria-hidden="true" />
+                        {manualStatus === 'uploading' ? 'Gönderiliyor…' : 'Açık rızayla gönder'}
+                      </button>
                     </div>
                   )}
                 </div>
@@ -761,7 +815,7 @@ function Picker({
 
       <p className="flex items-center justify-center gap-2 text-center text-label text-faint">
         <Lock size={12} className="shrink-0" />
-        Başarılı ekstreler cihazda işlenir; okunamayan ekstreler biçim desteği için hesabına özel korumalı alanda saklanabilir (Ayarlar’dan kapatılabilir).
+        Ekstrelerin cihazında işlenir. Açık rızan olmadan hiçbir ekstre dosyası sunucuya gönderilmez.
       </p>
     </div>
   )

@@ -396,6 +396,13 @@ export interface ImportOutcome {
   cardholderName?: string
   warnings?: import('../ingest/ownership').ImportReviewWarning[]
   diagnosticReport?: { reportId: string; ext: 'pdf' | 'csv' | 'txt' }
+  /** In-memory metadata for explicit per-file KVKK opt-in diagnostic upload when automatic upload is off. */
+  diagnosticCandidate?: {
+    classification: import('../firebase/failedStatements').FailedStatementClassification
+    sha256?: string
+    userMessage: string
+    parsed?: ParseResult
+  }
   fileName: string
   ok: boolean
   added: number

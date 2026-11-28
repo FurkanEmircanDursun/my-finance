@@ -25,6 +25,8 @@
     <false/>
     <key>FirebaseAnalyticsCollectionEnabled</key>
     <false/>
+    <key>FirebaseCrashlyticsCollectionEnabled</key>
+    <false/>
     <key>GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED</key>
     <false/>
     <key>FirebaseAutomaticScreenReportingEnabled</key>
@@ -32,7 +34,11 @@
     <key>CAPACITOR_DEBUG</key>
     <string>$(CAPACITOR_DEBUG)</string>
     <key>CFBundleDevelopmentRegion</key>
-    <string>en</string>
+    <string>tr</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+      <string>tr</string>
+    </array>
     <key>CFBundleDisplayName</key>
     <string>Mizan</string>
     <key>CFBundleExecutable</key>

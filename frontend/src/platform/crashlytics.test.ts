@@ -72,20 +72,23 @@ describe('Firebase Crashlytics (Web + Native)', () => {
     expect(clean).toContain('[redacted-amount]')
   })
 
-  it('defaults to enabled, persists opt-out, and suppresses reporting when disabled', async () => {
-    const { crashlyticsEnabled, setCrashlyticsEnabled, recordCrashError } = await import('./crashlytics')
-    expect(crashlyticsEnabled()).toBe(true)
-    await setCrashlyticsEnabled(false)
+  it('defaults to disabled (KVKK opt-in), persists consent, and suppresses reporting when disabled', async () => {
+    const { crashlyticsEnabled, setCrashlyticsEnabled, recordCrashError, initializeCrashlytics } = await import('./crashlytics')
     expect(crashlyticsEnabled()).toBe(false)
-
+    initializeCrashlytics()
     await recordCrashError(new Error('Should not be sent'), { source: 'test' })
     expect(mocks.getCrashlytics).not.toHaveBeenCalled()
     expect(mocks.recordError).not.toHaveBeenCalled()
+
+    await setCrashlyticsEnabled(true)
+    expect(crashlyticsEnabled()).toBe(true)
+    await setCrashlyticsEnabled(false)
+    expect(crashlyticsEnabled()).toBe(false)
   })
 
-  it('initializes Firebase Crashlytics Web SDK and reports sanitized ErrorBoundary errors', async () => {
-    const { initializeCrashlytics, recordCrashError } = await import('./crashlytics')
-    initializeCrashlytics()
+  it('initializes Firebase Crashlytics Web SDK only after opt-in and reports sanitized ErrorBoundary errors', async () => {
+    const { setCrashlyticsEnabled, recordCrashError } = await import('./crashlytics')
+    await setCrashlyticsEnabled(true)
     await vi.waitFor(() => expect(mocks.getCrashlytics).toHaveBeenCalledOnce())
     expect(mocks.getCrashlytics).toHaveBeenCalledWith(
       { name: '[DEFAULT]' },
@@ -99,11 +102,14 @@ describe('Firebase Crashlytics (Web + Native)', () => {
     expect(attrs).toMatchObject({ source: 'react_error_boundary', platform: 'web' })
   })
 
-  it('activates native Crashlytics on Android/iOS and forwards exceptions with parsed stack frames', async () => {
+  it('disables native Crashlytics at startup until opt-in and forwards exceptions once enabled', async () => {
     mocks.native.mockReturnValue(true)
     mocks.android.mockReturnValue(true)
-    const { initializeCrashlytics, recordCrashError } = await import('./crashlytics')
+    const { initializeCrashlytics, setCrashlyticsEnabled, recordCrashError } = await import('./crashlytics')
     const dispose = initializeCrashlytics()
+    await vi.waitFor(() => expect(mocks.nativeSetEnabled).toHaveBeenCalledWith({ enabled: false }))
+
+    await setCrashlyticsEnabled(true)
     await vi.waitFor(() => expect(mocks.nativeSetEnabled).toHaveBeenCalledWith({ enabled: true }))
 
     const err = new Error('Native WebView boom')

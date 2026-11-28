@@ -418,13 +418,21 @@ export async function reauthenticate(password?: string): Promise<void> {
   await reauthenticateWithPopup(user, new GoogleAuthProvider())
 }
 
-export async function deleteCurrentAccount(expectedUid?: string): Promise<void> {
+export async function deleteCurrentAccount(expectedUid?: string, alreadyDeletedOnServer = false): Promise<void> {
   const user = getFirebaseAuth().currentUser
   if (expectedUid && user?.uid !== expectedUid) throw new UserFacingError('Hesap değişti. Lütfen işlemi yeniden başlat.')
   if (!user) return
   await import('../platform/push').then((push) => push.disconnectCloudPush())
   if (expectedUid && getFirebaseAuth().currentUser?.uid !== expectedUid) throw new UserFacingError('Hesap değişti. Lütfen işlemi yeniden başlat.')
-  await deleteUser(user)
+  if (alreadyDeletedOnServer) {
+    await signOut(getFirebaseAuth()).catch(() => undefined)
+  } else {
+    await deleteUser(user)
+  }
+  if (isNative()) {
+    const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication')
+    await FirebaseAuthentication.signOut().catch(() => undefined)
+  }
 }
 
 // ─── Words for what went wrong ────────────────────────────────────────────────

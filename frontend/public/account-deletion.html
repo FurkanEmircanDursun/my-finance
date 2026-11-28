@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mizan hesabını sil</title>
+  <title>Mizan Hesabını ve Verilerini Sil</title>
   <link rel="icon" href="/favicon.svg">
   <link rel="stylesheet" href="/account-information.css">
 </head>
@@ -17,21 +17,44 @@
         </a>
         <a class="trust-back" href="/">Uygulamaya dön →</a>
       </div>
-      <span class="trust-eyebrow">Hesap & Veri Yönetimi</span>
-      <h1>Mizan hesabını sil</h1>
-      <p>Hesabını ve Mizan’da eşitlenen kayıtlarını tarayıcıdan kalıcı olarak silebilirsin.</p>
+      <span class="trust-eyebrow">Hesap &amp; KVKK Veri İmhası</span>
+      <h1>Mizan hesabını ve verilerini kalıcı olarak sil</h1>
+      <p>Hesabını, eşitlenen tüm kayıtlarını ve ilişkili tüm bulut dosyalarını uygulama içinden veya tarayıcıdan anında ve kalıcı olarak silebilirsin.</p>
     </header>
+
     <ol>
-      <li>Mizan hesabınla giriş yap.</li>
-      <li><strong>Hesabımı sil</strong> seçeneğini aç. E-posta şifrenle, Apple ile veya Google ile kimliğini doğrula.</li>
-      <li>İşlemi tamamlamak için <strong>Hesabı kalıcı olarak sil</strong> seçeneğini kullan.</li>
+      <li>Mizan hesabınla giriş yap (istersen önce Ayarlar → Veri ve Yedekler bölümünden JSON/CSV yedeğini indirebilirsin).</li>
+      <li><strong>Hesap ve senkron → Veri ve hesap → Hesabımı sil</strong> seçeneğini aç.</li>
+      <li>Güvenlik gereği e-posta şifrenle, Apple ile veya Google ile kimliğini yeniden doğrula.</li>
+      <li><strong>Hesabı kalıcı olarak sil</strong> düğmesini onayladığında silme işlemi atomik olarak tamamlanır.</li>
     </ol>
+
     <p><a class="action" href="/?delete-account">Hesap silme ekranını aç</a></p>
+
     <section>
       <h2>Hangi veriler silinir?</h2>
-      <p>Oturum hesabın, finans hareketlerin, ekstrelerin, bütçelerin, kayıtlı kartların, hesap tercihlerin ve biçim desteği için korumalı alana aktarılmış okunamayan ekstre tanılama dosyaları silinir. Dışa aktardığın yedekleri ve bankandan indirdiğin dosyaları cihazından ayrıca silebilirsin.</p>
+      <p>Aşağıdaki verilerin tamamı kalıcı olarak imha edilir ve geri alınamaz:</p>
+      <ol>
+        <li>Firebase Authentication oturum hesabın ve yenileme belirteçlerin (token’lar).</li>
+        <li>Cloud Firestore’daki tüm finansal hareketlerin, ekstre kayıtların, kategori kuralların, kart/bütçe/varlık profilin ve hesap tercihlerin.</li>
+        <li>Kayıtlı bildirim cihazı belirteçlerin (FCM pushDevices) ve sunucu tarafı bildirim teslim kayıtların (notificationDeliveries).</li>
+        <li>Açık rızanla herhangi bir cihazdan gönderilmiş olan tüm okunamayan ekstre tanılama dosyaları (Firebase Storage).</li>
+        <li>Oturum kapatılırken bu cihazdaki yerel önbellekler, bekleyen paylaşılan PDF’ler ve yerel hatırlatmalar.</li>
+      </ol>
+      <p><strong>Saklanan veri var mı?</strong> Hesabın silindikten sonra Mizan sunucularında seninle ilişkili hiçbir finansal veya kişisel veri saklanmaz. Cihazına manuel olarak indirdiğin JSON/CSV yedeklerini veya banka PDF’lerini kendi cihazından ayrıca silebilirsin.</p>
     </section>
-    <footer><a href="/privacy.html">Gizlilik politikası</a></footer>
+
+    <section>
+      <h2>Giriş yapamıyor musun? (KVKK Madde 11 Başvurusu)</h2>
+      <p>Hesabına erişemiyorsan veya KVKK kapsamında silme talebinde bulunmak istiyorsan, kayıtlı e-posta adresinden <a href="mailto:[kvkk@domain.com]">[kvkk@domain.com]</a> adresine “Mizan Hesap Silme Talebi” başlığıyla ulaşabilirsin. Kimlik doğrulaması sonrası talebin en geç 30 gün içinde sonuçlandırılır.</p>
+    </section>
+
+    <footer>
+      <p>
+        <a href="/privacy.html">Gizlilik Politikası ve KVKK Aydınlatma Metni</a> ·
+        <a href="/terms.html">Kullanım Koşulları ve Sorumluluk Reddi</a>
+      </p>
+    </footer>
   </main>
 </body>
 </html>

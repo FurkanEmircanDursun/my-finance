@@ -23,8 +23,8 @@ const AUTH_MESSAGES: Record<string, string> = {
   'user-disabled': 'Bu hesap devre dışı bırakılmış. Destek için uygulama geliştiricisine ulaş.',
   'weak-password': 'Şifre en az 6 karakter olmalı.',
   'password-does-not-meet-requirements': 'Şifren güvenlik koşullarını karşılamıyor. Daha güçlü bir şifre seç.',
-  'popup-closed-by-user': 'Google girişi iptal edildi. Hazır olduğunda yeniden deneyebilirsin.',
-  'cancelled-popup-request': 'Google girişi iptal edildi. Hazır olduğunda yeniden deneyebilirsin.',
+  'popup-closed-by-user': 'Giriş iptal edildi. Hazır olduğunda yeniden deneyebilirsin.',
+  'cancelled-popup-request': 'Giriş iptal edildi. Hazır olduğunda yeniden deneyebilirsin.',
   'popup-blocked': 'Tarayıcı giriş penceresini engelledi. Açılır pencerelere izin verip yeniden dene.',
   'requires-recent-login': 'Bu işlem için kimliğini yeniden doğrula, ardından işlemi tekrar dene.',
   'configuration-not-found': 'Hesap bağlantısı bu sürümde kullanılamıyor. Daha sonra yeniden dene veya farklı bir giriş yöntemi kullan.',
@@ -57,6 +57,9 @@ export function firebaseErrorMessage(error: unknown, context: FirebaseErrorConte
   if (['object-not-found', 'not-found'].includes(name)) return 'İstenen kayıt veya dosya artık bulunamıyor. Listeyi yenileyip yeniden dene.'
   if (['cancelled', 'canceled'].includes(name)) return 'İşlem iptal edildi. Hazır olduğunda yeniden deneyebilirsin.'
   if (['invalid-checksum', 'server-file-wrong-size'].includes(name)) return 'Dosya aktarımı tamamlanamadı. Dosyayı yeniden seçip tekrar dene.'
+  if (['failed-precondition'].includes(name) && context === 'session') {
+    return 'Bu işlem için kimliğini yeniden doğrula, ardından işlemi tekrar dene.'
+  }
   if (code.startsWith('auth/') && AUTH_MESSAGES[name]) return AUTH_MESSAGES[name]
   return FALLBACKS[context]
 }

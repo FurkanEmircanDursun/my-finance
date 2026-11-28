@@ -20,7 +20,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('Uygulama hatası:', error, info.componentStack)
+    if (import.meta.env.DEV) {
+      console.error('Uygulama hatası:', error, info.componentStack)
+    }
     void recordCrashError(error, {
       source: 'react_error_boundary',
       componentStack: info.componentStack ?? undefined,

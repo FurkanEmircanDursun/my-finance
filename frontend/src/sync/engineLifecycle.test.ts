@@ -136,4 +136,34 @@ describe('stopped session isolation', () => {
       expect(engine.getState()).toMatchObject({ status: 'synced', pending: 0 })
     } finally { engine.stop() }
   })
+
+  it('flushNow cancels debounce timers and commits pending edits immediately before backgrounding', async () => {
+    let local = empty()
+    let listener!: Listener
+    const commit = vi.fn(async () => {})
+    const engine = new SyncEngine({
+      uid: 'owner', storage: memoryStorage(), getSnapshot: () => local, hasLocalData: () => false,
+      apply: vi.fn(), replaceLocal: vi.fn(), onState: vi.fn(), debounceMs: 60_000,
+      transport: { listen: (_uid, next) => { listener = next; return vi.fn() }, commit },
+    })
+    try {
+      await engine.start()
+      listener.onSnapshot({ docs: [], full: true, fromCache: false })
+      await tick()
+      local = {
+        ...local,
+        transactions: [{
+          id: 't-flush', date: '2026-11-20', description: 'Kahve', merchant: 'KAHVE', amount: 15000,
+          kind: 'expense', category: 'dining', categoryLocked: false, bank: 'Manuel', accountLabel: 'Nakit',
+          installment: null, source: 'manual',
+        }],
+      }
+      engine.notify()
+      expect(commit).not.toHaveBeenCalled()
+      engine.flushNow()
+      await tick()
+      expect(commit).toHaveBeenCalledOnce()
+      expect(engine.getState()).toMatchObject({ status: 'synced', pending: 0 })
+    } finally { engine.stop() }
+  })
 })

@@ -24,9 +24,12 @@ import { clearReminderSession } from '../platform/reminders'
 import { discardSharedPdfs } from '../platform/sharedPdf'
 import { disconnectCloudPush } from '../platform/push'
 import { setAnalyticsConsent } from '../platform/analytics'
+import { setCrashlyticsEnabled } from '../platform/crashlytics'
 import { setDiagnosticsConsent } from '../platform/diagnostics'
+import { clearRecordedFailedStatements, setFailedStatementUploadEnabled } from '../firebase/failedStatements'
 import { clearMerchantCache } from '../core/text'
-import { isAndroid } from '../platform'
+import { isNative } from '../platform'
+import { onAppBackground } from '../platform/native'
 import type { createScopedFirestoreTransport } from '../sync/firestoreTransport'
 
 export type { SyncState, SyncStatus } from '../sync/status'
@@ -62,11 +65,17 @@ interface StoreValue {
 const StoreContext = createContext<StoreValue | null>(null)
 const pendingError = 'Buluta kaydedilmeyi bekleyen değişikliklerin var. Bağlantın geldiğinde eşitleyip tekrar dene.'
 
-async function clearAccountSession(cleanPush = true) {
+async function clearAccountSession(previousUid: string | null = null, cleanPush = true) {
   const { clearFirebaseDeviceCache } = await import('../firebase/db')
+  try { sessionStorage.removeItem('my-finance:explore') } catch { /* Ignore restricted storage modes. */ }
+  clearRecordedFailedStatements(previousUid ?? undefined)
+  setFailedStatementUploadEnabled(false)
   await Promise.all([
-    setAnalyticsConsent(false), setDiagnosticsConsent(false),
-    discardSharedPdfs(), clearReminderSession(),
+    setAnalyticsConsent(false),
+    setDiagnosticsConsent(false),
+    setCrashlyticsEnabled(false),
+    discardSharedPdfs(),
+    clearReminderSession(),
     cleanPush ? disconnectCloudPush() : undefined,
     clearFirebaseDeviceCache(),
   ])
@@ -141,7 +150,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const acceptAuthUser = useCallback((next: AuthUser | null) => {
     const previous = authUserRef.current
     const changed = previous?.uid !== next?.uid
-    const android = isAndroid()
+    const native = isNative()
     if (changed) {
       clearMerchantCache()
       sessionEpoch.current++
@@ -156,12 +165,13 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       setLegacyMigration(null)
       setSessionError(null)
     }
-    if ((changed && (previous || android)) || (android && !next && !cleanupPending.current)) {
+    if ((changed && (previous || native)) || (native && !next && !cleanupPending.current)) {
       // Explicit sign-out already attempted to unregister the signed-in installation.
       const cleanPush = !operationRunning.current
+      const previousUid = previous?.uid ?? null
       const pending = (cleanupPending.current ?? Promise.resolve()).catch(() => {}).then(async () => {
-        if (changed && previous) await clearAccountSession(cleanPush)
-        if (android) {
+        if (changed && previous) await clearAccountSession(previousUid, cleanPush)
+        if (native) {
           const { prepareFirebaseDeviceCache } = await import('../firebase/db')
           await prepareFirebaseDeviceCache(next?.uid ?? null)
         }
@@ -258,7 +268,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         uid,
         transport,
         storage: memoryStorage({ owner: uid, ledgers: { [uid]: ledger ?? {} } }),
-        debounceMs: 0,
+        debounceMs: 450,
         getSnapshot: () => toSnapshot(stateRef.current),
         apply: change => { if (current()) apply({ type: 'remote', change }) },
         replaceLocal: () => { if (current()) apply({ type: 'clearData' }) },
@@ -279,7 +289,25 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           return seed.pendingDeletions
         } : undefined,
         onSnapshotApplied: snapshot => {
-          if (!current() || snapshot.fromCache) return
+          if (!current()) return
+          if (snapshot.fromCache) {
+            if (snapshot.periods?.length) {
+              const periods = snapshot.periods
+              setLoadedPeriods(previous => new Set([...previous, ...periods]))
+              if (!stateRef.current.hydrated && stateRef.current.filters.month === 'all') {
+                const month = availableMonths(stateRef.current.transactions).find(value => periods.includes(value)) ?? periods[0]
+                defaultedPeriod.current = true
+                apply({ type: 'setFilters', filters: { month } })
+              }
+            }
+            // On native persistent cache, allow immediate offline workspace bootstrap
+            // once cached account docs arrive, while never retiring legacy migration until server confirms.
+            if (!migrated && !stateRef.current.hydrated) {
+              clearTimeout(startupTimer)
+              apply({ type: 'hydrate', payload: {} })
+            }
+            return
+          }
           if (snapshot.full || snapshot.periods?.includes('all')) {
             if (!fullHistory.current) {
               fullHistory.current = true
@@ -356,13 +384,34 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, [state.hydrated, state.settings.periodGrouping, state.statements, state.transactions, state.filters.month, dispatch])
 
   useEffect(() => {
+    const flushPending = () => {
+      engineRef.current?.flushNow()
+    }
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flushPending()
+    }
     const warnIfPending = (event: BeforeUnloadEvent) => {
       if (!engineRef.current?.hasUnsavedChanges()) return
+      flushPending()
       event.preventDefault()
       event.returnValue = true
     }
+    let disposed = false
+    let cleanupBackground: (() => void) | undefined
+    void onAppBackground(flushPending).then((fn) => {
+      if (disposed) fn()
+      else cleanupBackground = fn
+    })
     window.addEventListener('beforeunload', warnIfPending)
-    return () => window.removeEventListener('beforeunload', warnIfPending)
+    window.addEventListener('pagehide', flushPending)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      disposed = true
+      cleanupBackground?.()
+      window.removeEventListener('beforeunload', warnIfPending)
+      window.removeEventListener('pagehide', flushPending)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
   }, [])
 
   const refreshAuthUser = useCallback(() => {
@@ -417,7 +466,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const exit = useCallback(async (action: 'logout' | 'erase' | 'delete') => {
     const uid = authUserRef.current?.uid
     if (!uid || operationRunning.current) return
-    if (engineRef.current?.hasUnsavedChanges()) {
+    if (action === 'logout' && engineRef.current?.hasUnsavedChanges()) {
+      engineRef.current.flushNow()
       engineRef.current.syncNow()
       const error = new UserFacingError(pendingError)
       setSessionError(error.message)
@@ -435,11 +485,13 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       if (generation !== sessionEpoch.current || auth.getCurrentAuthUser()?.uid !== uid) {
         throw new UserFacingError('Hesap değişti. Lütfen işlemi yeniden başlat.')
       }
+      let authAlreadyDeleted = false
       if (action !== 'logout') {
         const { wipeCloudData } = await import('../sync/cloudAdmin')
-        await wipeCloudData(uid)
+        const result = await wipeCloudData(uid, { deleteAccount: action === 'delete' })
+        authAlreadyDeleted = result.authDeleted
       }
-      if (action === 'delete') await auth.deleteCurrentAccount(uid)
+      if (action === 'delete') await auth.deleteCurrentAccount(uid, authAlreadyDeleted)
       else await auth.signOutSession(uid)
       acceptAuthUser(auth.getCurrentAuthUser())
       await cleanupPending.current

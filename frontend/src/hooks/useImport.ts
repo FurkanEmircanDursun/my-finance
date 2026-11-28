@@ -327,24 +327,29 @@ export function useImport() {
                 : 'Dosya eklenemedi. Bankandan özgün ekstre PDF’sini indirip yeniden dene.'
           const errorCode = classifyImportError(error)
           let diagnosticReport: ImportOutcome['diagnosticReport']
+          let diagnosticCandidate: ImportOutcome['diagnosticCandidate']
           const classification = classifyFailedStatementUpload(error, failedParsed, failureStage)
-          if (
-            classification &&
-            authUser?.uid &&
-            !authUser.isAnonymous &&
-            storageAvailable &&
-            failedStatementUploadEnabled()
-          ) {
-            diagnosticReport =
-              (await uploadFailedStatement({
-                uid: authUser.uid,
-                file,
-                sha256: pdfSha256,
+          if (classification && authUser?.uid && !authUser.isAnonymous && storageAvailable) {
+            if (failedStatementUploadEnabled()) {
+              diagnosticReport =
+                (await uploadFailedStatement({
+                  uid: authUser.uid,
+                  file,
+                  sha256: pdfSha256,
+                  classification,
+                  userMessage: message,
+                  parsed: failedParsed,
+                })) ?? undefined
+              if (session !== lifetime.current) return
+            } else {
+              // KVKK explicit opt-in: never auto-upload raw statements; let the user decide per file.
+              diagnosticCandidate = {
                 classification,
+                sha256: pdfSha256,
                 userMessage: message,
                 parsed: failedParsed,
-              })) ?? undefined
-            if (session !== lifetime.current) return
+              }
+            }
           }
           outcomes.push({
             fileName: file.name,
@@ -354,6 +359,7 @@ export function useImport() {
             error: message,
             ...(errorCode ? { errorCode } : {}),
             ...(diagnosticReport ? { diagnosticReport } : {}),
+            ...(diagnosticCandidate ? { diagnosticCandidate } : {}),
           })
         }
       }

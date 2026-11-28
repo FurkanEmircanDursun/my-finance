@@ -82,6 +82,7 @@ export type Action =
   | { type: 'removeCard'; cardId: string }
   | { type: 'setSettings'; settings: Partial<Settings> }
   | { type: 'removeRule'; ruleId: string }
+  | { type: 'clearRules' }
   | { type: 'clearImportLog' }
   | { type: 'dismissNotices' }
   | { type: 'remote'; change: RemoteChange }
@@ -296,6 +297,18 @@ export function reducer(state: AppState, action: Action): AppState {
         // Unlock the affected rows; their category stays until re-imported.
         transactions: state.transactions.map((tx) =>
           tx.merchant === rule.merchant ? { ...tx, categoryLocked: false } : tx,
+        ),
+      }
+    }
+
+    case 'clearRules': {
+      if (!state.rules.length) return state
+      const merchants = new Set(state.rules.map((r) => r.merchant))
+      return {
+        ...state,
+        rules: [],
+        transactions: state.transactions.map((tx) =>
+          merchants.has(tx.merchant) ? { ...tx, categoryLocked: false } : tx,
         ),
       }
     }

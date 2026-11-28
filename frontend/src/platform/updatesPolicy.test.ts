@@ -141,4 +141,24 @@ describe('update destination and durable offline policy', () => {
     expect(updateDecision('2.8.0', policy, 'ios')).toBe('none')
     expect(updateDecision('2.8.0', policy, 'web')).toBe('soft')
   })
+
+  it('activates maintenance mode ahead of version checks and retains it in offline cache', () => {
+    const local = storage()
+    const policy = parseUpdatePolicy({
+      min_required_version: '0.0.0',
+      latest_version: '2.9.3',
+      update_url: '',
+      maintenance_mode: 'true',
+      maintenance_message: 'Planlı bakım nedeniyle kısa süreli erişim kapalı.',
+    })!
+    expect(policy).not.toBeNull()
+    expect(policy.maintenanceMode).toBe(true)
+    expect(updateDecision('2.9.3', policy, 'android')).toBe('maintenance')
+    expect(updateDecision(null, policy, 'web')).toBe('maintenance')
+    cacheUpdatePolicy(local, policy)
+    const restored = readCachedUpdatePolicy(local)!
+    expect(restored.maintenanceMode).toBe(true)
+    expect(restored.maintenanceMessage).toBe('Planlı bakım nedeniyle kısa süreli erişim kapalı.')
+    expect(updateDecision('2.9.3', restored, 'ios')).toBe('maintenance')
+  })
 })

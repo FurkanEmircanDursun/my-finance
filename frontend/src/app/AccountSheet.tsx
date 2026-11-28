@@ -60,14 +60,25 @@ export function AccountSheet({ open, onClose, startDeletion = false }: { open: b
 
 export function PrivacyPolicyLink() {
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-label">
+    <nav
+      aria-label="Yasal belgeler"
+      className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line pt-3 text-label"
+    >
       <a
         className="inline-flex min-h-[44px] items-center font-medium text-accent-text underline-offset-4 hover:underline"
         href="/privacy.html"
         target="_blank"
         rel="noopener noreferrer"
       >
-        Gizlilik politikası
+        KVKK &amp; Gizlilik
+      </a>
+      <a
+        className="inline-flex min-h-[44px] items-center text-muted underline-offset-4 hover:text-ink hover:underline"
+        href="/terms.html"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Kullanım koşulları
       </a>
       <a
         className="inline-flex min-h-[44px] items-center text-muted underline-offset-4 hover:text-ink hover:underline"
@@ -75,9 +86,9 @@ export function PrivacyPolicyLink() {
         target="_blank"
         rel="noopener noreferrer"
       >
-        Hesap ve veri silme
+        Hesap silme
       </a>
-    </div>
+    </nav>
   )
 }
 
@@ -94,6 +105,7 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [noMatch, setNoMatch] = useState(false)
+  const [legalAccepted, setLegalAccepted] = useState(false)
 
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim())
 
@@ -145,6 +157,10 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
   }
 
   const create = () => {
+    if (!legalAccepted) {
+      setError('Yeni hesap oluşturmak için KVKK Aydınlatma Metni ve Kullanım Koşulları onayını işaretle.')
+      return
+    }
     if (password.length < 6) {
       setError('Hesap oluşturmak için şifre en az 6 karakter olmalı.')
       return
@@ -260,8 +276,29 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
                 söyleyemiyoruz.
               </p>
             </div>
+            <label className="flex cursor-pointer items-start gap-2.5 text-label leading-relaxed text-muted">
+              <input
+                type="checkbox"
+                checked={legalAccepted}
+                onChange={(e) => {
+                  setLegalAccepted(e.target.checked)
+                  setError(null)
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]"
+              />
+              <span>
+                <a className="font-medium text-accent-text underline-offset-4 hover:underline" href="/privacy.html" target="_blank" rel="noopener noreferrer">
+                  KVKK Aydınlatma Metni
+                </a>
+                ’ni ve{' '}
+                <a className="font-medium text-accent-text underline-offset-4 hover:underline" href="/terms.html" target="_blank" rel="noopener noreferrer">
+                  Kullanım Koşulları
+                </a>
+                ’nı okudum, kabul ediyorum.
+              </span>
+            </label>
             <div className="flex flex-wrap gap-2">
-              <Button variant="primary" onClick={create} disabled={busy !== null}>
+              <Button variant="primary" onClick={create} disabled={busy !== null || !legalAccepted}>
                 {busy === 'create' ? 'Oluşturuluyor…' : 'Yeni hesap oluştur'}
               </Button>
               <Button onClick={reset} disabled={busy !== null || !emailOk}>
@@ -282,9 +319,17 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
       </form>
       </details>
 
-      <p className="text-label text-faint">
-        İşlemler, ekstreler, kategori kuralları, hedef ve bütçeler, tema bulutta yalnızca senin hesabının
-        erişebileceği şekilde saklanır. Uygulama kilidi (PIN) hiçbir zaman gönderilmez.
+      <p className="text-label leading-relaxed text-faint">
+        Devam ederek{' '}
+        <a className="text-accent-text underline-offset-4 hover:underline" href="/privacy.html" target="_blank" rel="noopener noreferrer">
+          KVKK Aydınlatma Metni
+        </a>{' '}
+        ve{' '}
+        <a className="text-accent-text underline-offset-4 hover:underline" href="/terms.html" target="_blank" rel="noopener noreferrer">
+          Kullanım Koşulları
+        </a>{' '}
+        hakkında bilgilendirildiğini onaylamış olursun. İsteğe bağlı çökme, kullanım ve performans ölçümleri
+        varsayılan olarak kapalıdır; uygulama kilidi (PIN) hiçbir zaman gönderilmez.
       </p>
     </div>
   )

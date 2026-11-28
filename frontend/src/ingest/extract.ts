@@ -343,7 +343,28 @@ export function recogniseLayerText(layerText: string, onProgress?: ProgressFn): 
   return null
 }
 
+const LOOPBACK_OCR_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1'])
+
+/**
+ * Local OCR receives raw bank statement PDFs, so it may only talk to a loopback
+ * address on this machine — never an external host or embedded credentials.
+ */
+export function isSafeLocalOcrEndpoint(value: unknown): boolean {
+  if (typeof value !== 'string') return false
+  const trimmed = value.trim()
+  if (!trimmed || trimmed.length > 512) return false
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
+    if (parsed.username || parsed.password) return false
+    return LOOPBACK_OCR_HOSTS.has(parsed.hostname.toLowerCase())
+  } catch {
+    return false
+  }
+}
+
 async function ocrViaService(file: File, endpoint: string, onProgress?: ProgressFn): Promise<string | null> {
+  if (!isSafeLocalOcrEndpoint(endpoint)) return null
   try {
     onProgress?.('Yerel OCR servisi ile taranıyor…')
     const body = new FormData()
@@ -351,7 +372,7 @@ async function ocrViaService(file: File, endpoint: string, onProgress?: Progress
 
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 120_000)
-    const res = await fetch(endpoint, { method: 'POST', body, signal: controller.signal })
+    const res = await fetch(endpoint.trim(), { method: 'POST', body, signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
     clearTimeout(timeout)
 
     if (!res.ok) return null

@@ -105,4 +105,12 @@ describe('Firebase App Check initialization', () => {
     expect(result).toBeNull()
     expect(getAppCheckStatus()).toBe('error')
   })
+
+  it('waitForAppCheck awaits cold-start initialization without throwing or hanging on slow providers', async () => {
+    vi.stubEnv('VITE_FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY', '6LcEnterpriseTestKey')
+    const { initializeAppCheckOnce, waitForAppCheck, getAppCheckStatus } = await import('./appCheck')
+    void initializeAppCheckOnce(fakeApp)
+    await waitForAppCheck(500)
+    expect(getAppCheckStatus()).toBe('active')
+  })
 })

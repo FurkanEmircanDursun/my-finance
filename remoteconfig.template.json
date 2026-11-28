@@ -9,7 +9,7 @@
     },
     "latest_version": {
       "defaultValue": {
-        "value": "2.9.3"
+        "value": "3.0.0"
       },
       "description": "Bu sürümün altındaki, minimumu karşılayan kurulumlara 24 saat ertelenebilen güncelleme pop-up'ı önerilir.",
       "valueType": "STRING"
@@ -68,6 +68,20 @@
         "value": ""
       },
       "description": "iOS App Store veya TestFlight bağlantısı (örn. https://apps.apple.com/tr/app/id...). Boşken iOS güncelleme istemi gösterilmez.",
+      "valueType": "STRING"
+    },
+    "maintenance_mode": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Acil bakım veya kesinti durumunda 'true' yapıldığında tüm istemcilerde kapatılamayan bakım ekranı gösterilir.",
+      "valueType": "STRING"
+    },
+    "maintenance_message": {
+      "defaultValue": {
+        "value": ""
+      },
+      "description": "Bakım modu açıkken kullanıcıya gösterilecek en fazla 500 karakterlik düz metin açıklaması.",
       "valueType": "STRING"
     }
   }

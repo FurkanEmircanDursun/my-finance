@@ -125,7 +125,20 @@ export class SyncEngine {
       this.enqueue(() => this.flush())
       return
     }
-    this.timer = setTimeout(() => this.enqueue(() => this.flush()), wait)
+    this.timer = setTimeout(() => {
+      this.timer = null
+      this.enqueue(() => this.flush())
+    }, wait)
+  }
+
+  /** Immediately dispatches any debounced edits (e.g. before backgrounding or tab close). */
+  flushNow(): void {
+    if (this.stopped || !this.firstDone) return
+    if (this.timer) {
+      clearTimeout(this.timer)
+      this.timer = null
+    }
+    this.enqueue(() => this.flush())
   }
 
   /** Send everything now, retrying whatever failed. */

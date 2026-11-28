@@ -9,9 +9,11 @@ export interface UpdatePolicy {
   updateUrlAndroid: string
   updateUrlIos: string
   message: string
+  maintenanceMode?: boolean
+  maintenanceMessage?: string
 }
 
-export type UpdateDecision = 'none' | 'soft' | 'hard'
+export type UpdateDecision = 'none' | 'soft' | 'hard' | 'maintenance'
 export type UpdatePlatform = 'web' | 'android' | 'ios'
 export const UPDATE_CACHE_KEY = 'mizan.update-policy.v1'
 export const UPDATE_DISMISS_KEY = 'mizan.update-dismissed.v1'
@@ -81,12 +83,14 @@ export function parseUpdatePolicy(raw: Record<string, unknown>): UpdatePolicy | 
   const minIos = optionalVersion(raw.min_required_version_ios)
   const latestIos = optionalVersion(raw.latest_version_ios)
   if (minAndroid === null || latestAndroid === null || minIos === null || latestIos === null) return null
+  const maintenanceMode = raw.maintenance_mode === true || raw.maintenance_mode === 'true'
+  const maintenanceMessage = typeof raw.maintenance_message === 'string' ? raw.maintenance_message.trim().slice(0, 500) : ''
   const disabled = minimum === '0.0.0' && latest === '0.0.0' && !minAndroid && !latestAndroid && !minIos && !latestIos
   const updateUrl = safeUpdateUrl(raw.update_url)
   const updateUrlAndroid = safeUpdateUrl(raw.update_url_android)
   const iosCandidate = safeUpdateUrl(raw.update_url_ios)
   const updateUrlIos = iosCandidate?.startsWith('https:') ? iosCandidate : null
-  if (!updateUrl && !updateUrlAndroid && !updateUrlIos && !disabled) return null
+  if (!updateUrl && !updateUrlAndroid && !updateUrlIos && !disabled && !maintenanceMode) return null
   return {
     minRequiredVersion: minimum,
     latestVersion: latest,
@@ -98,6 +102,8 @@ export function parseUpdatePolicy(raw: Record<string, unknown>): UpdatePolicy | 
     updateUrlAndroid: updateUrlAndroid ?? '',
     updateUrlIos: updateUrlIos ?? '',
     message: typeof raw.update_message === 'string' ? raw.update_message.trim().slice(0, 500) : '',
+    ...(maintenanceMode ? { maintenanceMode: true } : {}),
+    ...(maintenanceMessage ? { maintenanceMessage } : {}),
   }
 }
 
@@ -137,7 +143,9 @@ export function resolveUpdateUrl(policy: UpdatePolicy, platform: UpdatePlatform)
 }
 
 export function updateDecision(currentVersion: string | null, policy: UpdatePolicy | null, platform: UpdatePlatform = 'web'): UpdateDecision {
-  if (!currentVersion || !policy || !resolveUpdateUrl(policy, platform)) return 'none'
+  if (!policy) return 'none'
+  if (policy.maintenanceMode) return 'maintenance'
+  if (!currentVersion || !resolveUpdateUrl(policy, platform)) return 'none'
   const versions = resolvePolicyVersions(policy, platform)
   if (!versions) return 'none'
   const minimum = compareVersions(currentVersion, versions.minRequiredVersion)
@@ -165,6 +173,8 @@ export function readCachedUpdatePolicy(storage: Pick<Storage, 'getItem'>): Updat
       update_url_android: policy.updateUrlAndroid,
       update_url_ios: policy.updateUrlIos,
       update_message: policy.message,
+      maintenance_mode: policy.maintenanceMode,
+      maintenance_message: policy.maintenanceMessage,
     })
   } catch { return null }
 }

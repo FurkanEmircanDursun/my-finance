@@ -5,15 +5,25 @@ import {
 } from 'firebase/firestore'
 import { getFirebaseApp } from './config'
 import { UserFacingError } from '../core/errors'
-import { isAndroid } from '../platform'
+import { isNative } from '../platform'
+import { clearAllLocalBucketRevs } from '../sync/buckets'
 
 let dbInstance: Firestore | null = null
 let persistOnDevice = false
 const cacheOwnerKey = 'mizan:firestore-cache-owner'
 
-/** Called after Auth resolves and before any reads for that account. */
+/** Whether the active Firestore instance uses persistent on-device cache (Android & iOS). */
+export function hasPersistentCache(): boolean {
+  return persistOnDevice
+}
+
+/**
+ * Called after Auth resolves and before any reads for that account.
+ * Enables UID-isolated persistent IndexedDB cache on native apps (Android & iOS),
+ * while keeping Web on session-scoped memory cache to protect shared browsers.
+ */
 export async function prepareFirebaseDeviceCache(uid: string | null): Promise<void> {
-  if (!isAndroid()) return
+  if (!isNative()) return
   let owner: string | null
   try { owner = localStorage.getItem(cacheOwnerKey) } catch { return }
   if (owner && owner !== uid) await clearFirebaseDeviceCache()
@@ -32,7 +42,9 @@ export function getFirebaseDb(): Firestore {
   // them outright.
   const common = { ignoreUndefinedProperties: true }
 
-  const localCache = persistOnDevice ? persistentLocalCache({ tabManager: persistentSingleTabManager({}) }) : memoryLocalCache()
+  const localCache = persistOnDevice
+    ? persistentLocalCache({ tabManager: persistentSingleTabManager({}) })
+    : memoryLocalCache()
   dbInstance = initializeFirestore(getFirebaseApp(), { ...common, localCache })
   const address = import.meta.env.DEV ? import.meta.env.VITE_FIREBASE_FIRESTORE_EMULATOR : undefined
   if (address) {
@@ -48,10 +60,11 @@ export async function clearFirebaseDeviceCache(): Promise<void> {
   await terminate(db)
   dbInstance = null
   persistOnDevice = false
+  clearAllLocalBucketRevs()
   try { await clearIndexedDbPersistence(db) } catch {
     throw new UserFacingError('Cihaz önbelleği temizlenemedi. Diğer Mizan sekmelerini kapatıp yeniden dene; bulut verilerin korunuyor.')
   }
-  if (isAndroid()) {
+  if (isNative()) {
     try { localStorage.removeItem(cacheOwnerKey) } catch { /* Persistence could not be enabled without this key. */ }
   }
 }

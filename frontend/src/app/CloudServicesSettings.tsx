@@ -92,8 +92,9 @@ export function CloudServicesSettings() {
             onChange={(event) => { void setCrashlyticsEnabled(event.target.checked) }} />
         </label>
         <p id="crashlytics-privacy" className="mt-1 text-label leading-relaxed text-muted">
-          Beklenmeyen uygulama çökmelerini ve teknik hata izlerini Firebase Crashlytics’e iletir.
-          Finansal tutar, kart numarası, ekstre içeriği veya e-posta adresi gönderilmez.
+          İsteğe bağlı ve varsayılan olarak kapalıdır (Açık Rıza). Açtığında beklenmeyen uygulama çökmeleri ve
+          teknik hata izleri Firebase Crashlytics’e iletilir. Finansal tutar, kart numarası, ekstre içeriği veya
+          e-posta adresi gönderilmez; dilediğinde kapatabilirsin.
         </p>
       </div>
     </div>
@@ -107,9 +108,9 @@ export function CloudServicesSettings() {
             onChange={(event) => { setFailedStatementUploadEnabled(event.target.checked) }} />
         </label>
         <p id="failed-statement-privacy" className="mt-1 text-label leading-relaxed text-muted">
-          Okunamayan veya desteklenmeyen banka ekstreleri yalnızca biçim desteği geliştirmek için hesabına özel,
-          dışarıdan okunamayan korumalı alanda saklanır. 30 gün içinde otomatik silinir; istersen her dosyayı
-          hemen veya hesabını sildiğinde kaldırabilirsin.
+          Varsayılan olarak kapalıdır (Açık Rıza). Açtığında yalnızca okunamayan veya desteklenmeyen banka
+          ekstreleri biçim desteği geliştirmek için hesabına özel, dışarıdan okunamayan korumalı alanda saklanır.
+          30 gün içinde otomatik silinir; kapalı bıraksan bile hata ekranından tek dosya için izin verebilirsin.
         </p>
       </div>
     </div>

@@ -4,7 +4,7 @@ import {
   browserLocalPersistence, type Auth,
 } from 'firebase/auth'
 import { isNative } from '../platform'
-import { initializeAppCheckOnce } from './appCheck'
+import { initializeAppCheckOnce, waitForAppCheck } from './appCheck'
 
 /**
  * Firebase Auth opens the workspace. Remote Config checks update policy before
@@ -33,6 +33,13 @@ export function getFirebaseApp(): FirebaseApp {
   app = getApps()[0] ?? initializeApp(config)
   void initializeAppCheckOnce(app)
   return app
+}
+
+/** Ensures App Check has initialized (or timed out safely) before first cloud request. */
+export async function ensureAppCheckReady(): Promise<void> {
+  if (!config.projectId && !getApps().length) return
+  getFirebaseApp()
+  await waitForAppCheck()
 }
 
 export function getFirebaseAuth(): Auth {

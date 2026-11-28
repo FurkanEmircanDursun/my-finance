@@ -136,3 +136,24 @@ describe('notices', () => {
     expect(reducer(cleared, { type: 'dismissNotices' })).toBe(cleared)
   })
 })
+
+describe('clearRules', () => {
+  it('removes all learned merchant rules and unlocks matching transactions in one atomic action', () => {
+    const stateWithRules = {
+      ...initialState,
+      rules: [
+        { id: 'r1', merchant: 'MIGROS', category: 'market' as const, createdAt: 1 },
+        { id: 'r2', merchant: 'STARBUCKS', category: 'dining' as const, createdAt: 2 },
+      ],
+      transactions: [
+        { id: 't1', date: '2026-11-01', description: 'Migros', merchant: 'MIGROS', amount: 100, kind: 'expense' as const, category: 'market' as const, categoryLocked: true, bank: 'Akbank', accountLabel: 'Axess', installment: null, source: 'statement' as const },
+        { id: 't2', date: '2026-11-02', description: 'Other', merchant: 'OTHER', amount: 200, kind: 'expense' as const, category: 'other' as const, categoryLocked: true, bank: 'Akbank', accountLabel: 'Axess', installment: null, source: 'statement' as const },
+      ],
+    }
+    const cleared = reducer(stateWithRules, { type: 'clearRules' })
+    expect(cleared.rules).toEqual([])
+    expect(cleared.transactions.find((t) => t.id === 't1')?.categoryLocked).toBe(false)
+    expect(cleared.transactions.find((t) => t.id === 't2')?.categoryLocked).toBe(true)
+    expect(reducer(cleared, { type: 'clearRules' })).toBe(cleared)
+  })
+})

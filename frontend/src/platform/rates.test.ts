@@ -86,4 +86,33 @@ describe('rate refresh lifecycle', () => {
     const empty = await import('./rates')
     expect((await empty.refreshAssetRates()).quotes).toEqual({})
   })
+
+  it('persists public market quotes across reloads in localStorage for offline stale-while-revalidate', async () => {
+    vi.resetModules(); vi.useFakeTimers(); vi.setSystemTime(now)
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => { store.set(key, value) },
+      removeItem: (key: string) => { store.delete(key) },
+    })
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => rawMarket })
+    vi.stubGlobal('fetch', fetcher)
+    const firstLoad = await import('./rates')
+    await firstLoad.refreshAssetRates()
+    expect(store.has(firstLoad.RATES_STORAGE_KEY)).toBe(true)
+
+    // Simulate a cold restart while offline: hydrates persisted rates cleanly.
+    vi.resetModules()
+    vi.setSystemTime(now + 2 * 60 * 60 * 1000)
+    fetcher.mockRejectedValue(new Error('offline'))
+    const restarted = await import('./rates')
+    const cached = restarted.cachedAssetRates()
+    expect(cached?.quotes['gold-gram']?.cached).toBe(true)
+    const offlineRefresh = await restarted.refreshAssetRates()
+    expect(offlineRefresh.quotes['gold-gram']?.tryPerUnit).toBeCloseTo(6248.63)
+    expect(offlineRefresh.warning).toContain('Son kaydedilen')
+
+    restarted.clearCachedAssetRates()
+    expect(store.has(restarted.RATES_STORAGE_KEY)).toBe(false)
+  })
 })

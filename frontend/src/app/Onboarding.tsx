@@ -35,7 +35,7 @@ const steps = [
 ]
 
 /** Interactive live financial cockpit sandbox; zero sample records touch the user's ledger. */
-function BudgetPlayground() {
+export function BudgetPlayground() {
   const [income, setIncome] = useState(5500000)
   const [withRent, setWithRent] = useState(true)
   const [limit, setLimit] = useState(3800000)
@@ -463,6 +463,12 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                   Kartının ekstre kesim ve veri giriş gününde nazik hatırlatma al. Tarihleri dilediğinde Kartlarım’dan değiştirebilirsin.
                 </p>
                 <NotificationSettings />
+                <p className="rounded-[var(--radius)] border border-line bg-sunken px-3.5 py-2.5 text-label leading-relaxed text-muted">
+                  <ShieldCheck size={14} className="mr-1.5 inline-block text-accent-text" aria-hidden="true" />
+                  Gizlilik önceliklidir: isteğe bağlı çökme raporları, kullanım/performans ölçümleri ve okunamayan
+                  ekstre hata paylaşımı varsayılan olarak kapalıdır. Dilediğinde Ayarlar → Bulut ve Gizlilik
+                  bölümünden yönetebilirsin.
+                </p>
                 <div className="onb-finish">
                   <Button
                     variant="primary"

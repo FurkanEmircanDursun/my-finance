@@ -1,9 +1,12 @@
 import { initializeApp } from 'firebase-admin/app'
+import { getAuth } from 'firebase-admin/auth'
 import { FieldPath, FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore'
 import { getMessaging } from 'firebase-admin/messaging'
 import { getStorage } from 'firebase-admin/storage'
+import { onCall, HttpsError } from 'firebase-functions/v2/https'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
 import { logger } from 'firebase-functions'
+import { AccountCleanupError, executeAccountCleanup } from './account-cleanup.js'
 import {
   cleanupExpiredDeliveries,
   cleanupExpiredFailedStatements,
@@ -18,8 +21,10 @@ import {
 
 initializeApp()
 const db = getFirestore()
+const auth = getAuth()
 const messaging = getMessaging()
 const DAY_MS = 86_400_000
+const ENFORCE_APP_CHECK = process.env.MIZAN_ENFORCE_APP_CHECK === 'true'
 
 /** One shared hourly job, not one Scheduler job per card or account. */
 export const monthlyStatementReminders = onSchedule({
@@ -62,14 +67,20 @@ export const monthlyStatementReminders = onSchedule({
       const { profile, accountPrefs } = accounts.get(uid)
       const preferences = accountPrefs?.reminders
       if (accountPrefs?._d || (preferences && (preferences.enabled !== true || preferences.cloudPush !== true || preferences.hour !== hour))) continue
-      for (const reminder of dueReminders(profile, device, scheduled)) {
+      const reminders = dueReminders(profile, device, scheduled)
+      let verifiedDeviceStillOptedIn = false
+      for (const reminder of reminders) {
         const id = deliveryId(deviceDoc.ref.path, reminder)
         const receipt = db.doc(`users/${path[1]}/notificationDeliveries/${id}`)
         const result = await deliverOnce({
           claim: async () => {
-            // Re-read opt-out before claiming each notification, without logging tokens or account data.
-            const latest = (await deviceDoc.ref.get()).data()
-            if (latest?.enabled !== true || latest.token !== device.token || latest.hour !== hour) return false
+            // Re-verify opt-out only once per multi-reminder device; single-reminder
+            // devices were just read in this page query, avoiding an extra read per push.
+            if (reminders.length > 1 && verifiedDeviceStillOptedIn) {
+              const latest = (await deviceDoc.ref.get()).data()
+              if (latest?.enabled !== true || latest.token !== device.token || latest.hour !== hour) return false
+            }
+            verifiedDeviceStillOptedIn = true
             try {
               await receipt.create({ status: 'claimed', createdAt: FieldValue.serverTimestamp(), expireAt: Timestamp.fromMillis(now.getTime() + 45 * DAY_MS) })
               return true
@@ -133,3 +144,68 @@ export const monthlyStatementReminders = onSchedule({
   if (failed) logger.warn('Monthly reminder delivery finished with failures', { sent, failed, removed, removedDiagnostics })
   else if (sent || removed || removedDiagnostics) logger.info('Monthly reminder delivery finished', { sent, removed, removedDiagnostics })
 })
+
+async function deleteStoragePrefixObjects(prefix) {
+  const bucket = getStorage().bucket()
+  let deleted = 0
+  let pageToken
+  do {
+    const [files, nextQuery] = await bucket.getFiles({
+      prefix,
+      autoPaginate: false,
+      maxResults: 200,
+      ...(pageToken ? { pageToken } : {}),
+    })
+    if (files.length) {
+      await Promise.all(files.map((file) => file.delete({ ignoreNotFound: true })))
+      deleted += files.length
+    }
+    pageToken = nextQuery?.pageToken
+  } while (pageToken)
+  return deleted
+}
+
+async function handleCleanupCall(request, deleteAccount) {
+  try {
+    const outcome = await executeAccountCleanup({
+      auth: request.auth,
+      deleteAccount,
+      deleteFirestoreUserTree: async (uid) => {
+        await db.recursiveDelete(db.doc(`users/${uid}`))
+      },
+      deleteStoragePrefix: deleteStoragePrefixObjects,
+      revokeTokens: (uid) => auth.revokeRefreshTokens(uid),
+      deleteAuthUser: (uid) => auth.deleteUser(uid),
+    })
+    logger.info('Account cloud cleanup completed', {
+      mode: outcome.mode,
+      deletedStorageFiles: outcome.deletedStorageFiles,
+      authDeleted: outcome.authDeleted,
+    })
+    return outcome
+  } catch (error) {
+    if (error instanceof AccountCleanupError) {
+      throw new HttpsError(error.code, error.message)
+    }
+    logger.error('Account cloud cleanup failed', {
+      mode: deleteAccount ? 'delete' : 'wipe',
+      code: typeof error?.code === 'string' ? error.code : 'unknown',
+    })
+    throw new HttpsError('internal', 'Account cleanup could not be completed.')
+  }
+}
+
+const cleanupOptions = {
+  region: 'europe-west1',
+  memory: '256MiB',
+  maxInstances: 10,
+  minInstances: 0,
+  timeoutSeconds: 120,
+  enforceAppCheck: ENFORCE_APP_CHECK,
+}
+
+/** Atomically wipes all Firestore subcollections (incl. server-only receipts) and Storage bundles for the caller. */
+export const wipeUserCloudData = onCall(cleanupOptions, (request) => handleCleanupCall(request, false))
+
+/** Atomically deletes all cloud data (Firestore + Storage) and the Firebase Auth user after recent-auth verification. */
+export const deleteUserAccount = onCall(cleanupOptions, (request) => handleCleanupCall(request, true))

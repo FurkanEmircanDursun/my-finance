@@ -47,6 +47,12 @@ export default defineConfig({
           if (id.includes('firebase') || id.includes('@firebase')) {
             if (id.includes('firestore')) return 'firebase-store'
             if (id.includes('auth')) return 'firebase-auth'
+            if (id.includes('storage')) return 'firebase-storage'
+            if (id.includes('functions')) return 'firebase-functions'
+            if (id.includes('crashlytics')) return 'firebase-crashlytics'
+            if (id.includes('analytics')) return 'firebase-analytics'
+            if (id.includes('remote-config')) return 'firebase-remote-config'
+            if (id.includes('app-check')) return 'firebase-app-check'
             return 'firebase-core'
           }
           if (id.includes('react')) return 'react'

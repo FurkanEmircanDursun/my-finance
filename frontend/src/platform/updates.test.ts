@@ -124,4 +124,17 @@ describe('Remote Config update lifecycle', () => {
     )
     watcher.dispose()
   })
+
+  it('activates maintenance mode immediately when Remote Config sets maintenance_mode=true', async () => {
+    mocks.values.maintenance_mode = 'true'
+    mocks.values.maintenance_message = 'Sunucu bakımı sürüyor.'
+    const { watchUpdates } = await import('./updates')
+    const changed = vi.fn(), watcher = watchUpdates(changed)
+    await vi.waitFor(() =>
+      expect(changed).toHaveBeenLastCalledWith(
+        expect.objectContaining({ decision: 'maintenance', status: 'ready' }),
+      ),
+    )
+    watcher.dispose()
+  })
 })

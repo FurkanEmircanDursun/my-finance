@@ -298,4 +298,34 @@ describe('CSV', () => {
     const out = buildCsv([tricky], [])
     expect(out).toContain('"A ""quoted"" shop; with a semicolon"')
   })
+
+  it('neutralizes spreadsheet formula injection (DDE) in descriptions and merchants', () => {
+    const dangerous: Transaction = {
+      ...transactions[0],
+      id: 'dde',
+      description: '=CMD|" /C calc"!A0',
+      merchant: '+HYPERLINK("https://evil.example")',
+    }
+    const out = buildCsv([dangerous], [])
+    expect(out).toContain('"\'=CMD|"" /C calc""!A0"')
+    expect(out).toContain('"\'+HYPERLINK(""https://evil.example"")"')
+  })
+
+  it('sanitizes untrusted external OCR endpoints from imported backups back to localhost default', () => {
+    const poisoned = JSON.stringify({
+      format: BACKUP_FORMAT,
+      schemaVersion: STATE_VERSION,
+      data: {
+        transactions: [],
+        statements: [],
+        rules: [],
+        settings: { ...defaultSettings, useLocalOcr: true, ocrEndpoint: 'https://evil.example/steal-pdf' },
+      },
+    })
+    const parsed = parseBackup(poisoned)
+    expect(parsed.ok).toBe(true)
+    if (parsed.ok) {
+      expect(parsed.backup.data.settings.ocrEndpoint).toBe(defaultSettings.ocrEndpoint)
+    }
+  })
 })

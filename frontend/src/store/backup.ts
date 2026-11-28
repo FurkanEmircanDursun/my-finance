@@ -10,6 +10,7 @@ import type {
 import type { Analysis } from '../analytics/types'
 import { buildStatementMonthIndex, periodMonthOf } from './selectors'
 import { defaultProfile, defaultSettings, type AppState } from './state'
+import { isSafeLocalOcrEndpoint } from '../ingest/extract'
 import { sanitizeCards } from '../domain/cards'
 import { migratePersisted, STATE_VERSION, type Persisted } from './migrate'
 
@@ -435,7 +436,11 @@ export function parseBackup(text: string): BackupParseResult {
   }
 
   const profile = isRecord(source.profile) ? ({ ...defaultProfile, ...source.profile } as Profile) : defaultProfile
-  const settings = isRecord(source.settings) ? ({ ...defaultSettings, ...source.settings } as Settings) : defaultSettings
+  const rawSettings = isRecord(source.settings) ? ({ ...defaultSettings, ...source.settings } as Settings) : defaultSettings
+  const settings: Settings = {
+    ...rawSettings,
+    ocrEndpoint: isSafeLocalOcrEndpoint(rawSettings.ocrEndpoint) ? rawSettings.ocrEndpoint.trim() : defaultSettings.ocrEndpoint,
+  }
 
   const migrated = migratePersisted({
     version: schemaVersion,
@@ -574,8 +579,16 @@ const KIND_TR: Record<TxKind, string> = {
   expense: 'Harcama', refund: 'İade', income: 'Gelir', payment: 'Kart ödemesi',
 }
 
+const FORMULA_TRIGGER_RE = /^[=+\-@\t\r]/
+const PLAIN_SIGNED_NUMBER_RE = /^-\d+(?:,\d+)?$/
+
 const tl = (minor: Money) => (minor / 100).toFixed(2).replace('.', ',')
-const cell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`
+const cell = (value: string | number) => {
+  const raw = String(value)
+  // Neutralize spreadsheet DDE/formula injection while preserving ordinary negative decimal amounts.
+  const safe = FORMULA_TRIGGER_RE.test(raw) && !PLAIN_SIGNED_NUMBER_RE.test(raw) ? `'${raw}` : raw
+  return `"${safe.replace(/"/g, '""')}"`
+}
 
 /**
  * Every transaction, one per line, openable in Excel: `;` separated, decimal

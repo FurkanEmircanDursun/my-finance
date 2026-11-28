@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowUpRight, RefreshCw, Download, ShieldAlert, X } from 'lucide-react'
+import { ArrowUpRight, RefreshCw, Download, ShieldAlert, Wrench, X } from 'lucide-react'
 import { Brand } from '../ui/Brand'
 import { initialUpdateState, watchUpdates, type UpdateState } from '../platform/updates'
 import { dismissSoftUpdate, resolvePolicyVersions, softUpdateDismissed } from '../platform/updatesPolicy'
@@ -13,7 +13,8 @@ function storeActionLabel(platform: UpdateState['platform']): string {
 }
 
 /**
- * Remote Config driven update gate:
+ * Remote Config driven release gate:
+ * - Maintenance mode blocks all versions with a non-dismissible maintenance modal.
  * - Hard (mandatory) updates open a blocking modal popup that cannot be closed
  *   via Escape, backdrop click, or Android back button and direct the user to
  *   the store (or reload the web app).
@@ -40,9 +41,12 @@ export function UpdateGate({ children }: { children: ReactNode }) {
   const resolvedVersions = policy ? resolvePolicyVersions(policy, state.platform) : null
   const targetVersion = resolvedVersions?.latestVersion ?? policy?.latestVersion ?? null
 
-  const isHard = Boolean(policy && state.updateUrl && state.decision === 'hard')
+  const isMaintenance = Boolean(policy && state.decision === 'maintenance')
+  const isHard = Boolean(!isMaintenance && policy && state.updateUrl && state.decision === 'hard')
+  const isBlocking = isMaintenance || isHard
   const isSoftVisible = Boolean(
-    policy &&
+    !isBlocking &&
+      policy &&
       state.updateUrl &&
       state.decision === 'soft' &&
       targetVersion &&
@@ -51,11 +55,11 @@ export function UpdateGate({ children }: { children: ReactNode }) {
   )
 
   useEffect(() => {
-    if (!isHard) return
+    if (!isBlocking) return
     heading.current?.focus()
     setBackInterceptor(() => true)
     return () => setBackInterceptor(null)
-  }, [isHard])
+  }, [isBlocking])
 
   useEffect(() => {
     if (!isSoftVisible || !targetVersion) return
@@ -70,7 +74,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [isSoftVisible, targetVersion])
 
-  if (!policy || !state.updateUrl || state.decision === 'none' || (!isHard && !isSoftVisible)) {
+  if (!policy || state.decision === 'none' || (!isMaintenance && !state.updateUrl) || (!isBlocking && !isSoftVisible)) {
     return <>{children}</>
   }
 
@@ -88,6 +92,50 @@ export function UpdateGate({ children }: { children: ReactNode }) {
     } finally {
       setRetrying(false)
     }
+  }
+
+  if (isMaintenance) {
+    return (
+      <div className="mizan-update-backdrop mizan-update-backdrop--hard">
+        <section
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="update-dialog-title"
+          aria-describedby="update-dialog-desc"
+          className="mizan-update-modal"
+        >
+          <div className="mizan-update-modal-header">
+            <div className="mizan-update-brand-row">
+              <Brand size={32} />
+              <span className="mizan-update-badge mizan-update-badge--hard">
+                <Wrench size={13} aria-hidden="true" /> Bakım modu
+              </span>
+            </div>
+          </div>
+
+          <h1 id="update-dialog-title" tabIndex={-1} ref={heading} className="mizan-update-title">
+            Mizan kısa süreli bakımda
+          </h1>
+
+          <p id="update-dialog-desc" className="mizan-update-desc">
+            {policy.maintenanceMessage ||
+              'Sistem güvenliği ve kararlılığı için planlı bakım çalışması yapıyoruz. Tüm kayıtların güvende; birazdan yeniden kontrol edebilirsin.'}
+          </p>
+
+          <div className="mizan-update-modal-actions">
+            <button
+              type="button"
+              className="primary-button mizan-update-cta"
+              disabled={retrying}
+              onClick={() => { void retry() }}
+            >
+              <RefreshCw size={15} className={retrying ? 'update-refreshing' : ''} />
+              {retrying ? 'Kontrol ediliyor…' : 'Tekrar kontrol et'}
+            </button>
+          </div>
+        </section>
+      </div>
+    )
   }
 
   const handleWebReload = () => {
@@ -177,7 +225,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
             ) : (
               <a
                 className="primary-button mizan-update-cta"
-                href={state.updateUrl}
+                href={state.updateUrl!}
                 target="_blank"
                 rel="noopener noreferrer"
               >

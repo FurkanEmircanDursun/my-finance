@@ -5,6 +5,7 @@ import { UserFacingError } from '../core/errors'
 import { emptySummary, type ParseResult } from '../domain/types'
 import {
   classifyFailedStatementUpload,
+  clearRecordedFailedStatements,
   deleteAllRecordedFailedStatements,
   deleteFailedStatementReport,
   failedStatementUploadEnabled,
@@ -29,6 +30,9 @@ vi.mock('firebase/storage', () => ({
 vi.mock('./storage', () => ({
   getFirebaseStorage: () => mocks.storage,
 }))
+vi.mock('./config', () => ({
+  ensureAppCheckReady: vi.fn().mockResolvedValue(undefined),
+}))
 
 const SAMPLE_SHA = 'a'.repeat(64)
 
@@ -38,6 +42,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   memoryStore.clear()
   vi.stubGlobal('localStorage', {
+    get length() { return memoryStore.size },
+    key: (index: number) => [...memoryStore.keys()][index] ?? null,
     getItem: (key: string) => memoryStore.get(key) ?? null,
     setItem: (key: string, value: string) => { memoryStore.set(key, value) },
     removeItem: (key: string) => { memoryStore.delete(key) },
@@ -124,12 +130,26 @@ describe('failed statement upload eligibility (data minimization)', () => {
 })
 
 describe('failed statement upload preference and Storage lifecycle', () => {
-  it('defaults to enabled and persists user opt-out', () => {
-    expect(failedStatementUploadEnabled()).toBe(true)
-    setFailedStatementUploadEnabled(false)
+  it('defaults to disabled (KVKK explicit opt-in) and persists user consent', () => {
     expect(failedStatementUploadEnabled()).toBe(false)
     setFailedStatementUploadEnabled(true)
     expect(failedStatementUploadEnabled()).toBe(true)
+    setFailedStatementUploadEnabled(false)
+    expect(failedStatementUploadEnabled()).toBe(false)
+  })
+
+  it('clears all recorded diagnostic report keys across accounts on logout', async () => {
+    const file = new File(['%PDF-1.7\nFixture'], 'ekstre.pdf', { type: 'application/pdf' })
+    await uploadFailedStatement({
+      uid: 'owner-1',
+      file,
+      sha256: SAMPLE_SHA,
+      classification: { errorCode: 'unsupported_bank', reason: 'unsupported_bank' },
+      userMessage: 'Desteklenmeyen banka.',
+    })
+    expect(listRecordedFailedStatements('owner-1')).toHaveLength(1)
+    clearRecordedFailedStatements('owner-1')
+    expect(listRecordedFailedStatements('owner-1')).toEqual([])
   })
 
   it('uploads source file + structured report.json to owner write-once dropbox with validated metadata', async () => {

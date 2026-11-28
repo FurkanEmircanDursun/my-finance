@@ -4,6 +4,7 @@ import { measureOperation } from './diagnostics'
 const MAX_QUOTE_AGE = 7 * 24 * 60 * 60 * 1000
 const CACHE_TTL = 5 * 60 * 1000
 const REQUEST_COOLDOWN = 60 * 1000
+export const RATES_STORAGE_KEY = 'mizan:asset-rates.v1'
 const ENDPOINTS = {
   truncgil: 'https://finans.truncgil.com/v4/today.json',
   frankfurter: 'https://api.frankfurter.dev/v2/rates?base=USD&quotes=TRY,EUR,XAU,XAG',
@@ -116,12 +117,57 @@ let memory: RateSnapshot | null = null
 let inFlight: Promise<RateSnapshot> | null = null
 let lastRequest = 0
 
+function readPersistedRates(now: number): RateSnapshot | null {
+  try {
+    const raw = globalThis.localStorage?.getItem(RATES_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = record(JSON.parse(raw))
+    if (!parsed || parsed.schema !== 1 || typeof parsed.fetchedAt !== 'number' || !usableTime(parsed.fetchedAt, now)) return null
+    const quotes = validatedQuotes(parsed.quotes, now)
+    if (!Object.keys(quotes).length) return null
+    return {
+      quotes,
+      fetchedAt: parsed.fetchedAt,
+      warning: null,
+    }
+  } catch {
+    return null
+  }
+}
+
+function persistRates(snapshot: RateSnapshot): void {
+  try {
+    globalThis.localStorage?.setItem(
+      RATES_STORAGE_KEY,
+      JSON.stringify({ schema: 1, fetchedAt: snapshot.fetchedAt, quotes: snapshot.quotes }),
+    )
+  } catch {
+    // Restricted storage modes still retain in-memory caching.
+  }
+}
+
+/** Public market prices contain zero user PII; cached across reloads for stale-while-revalidate & offline fallback. */
 export function cachedAssetRates(now = Date.now()): RateSnapshot | null {
   if (memory) {
     const quotes = validatedQuotes(memory.quotes, now)
     if (Object.keys(quotes).length) return { ...memory, quotes }
   }
+  const persisted = readPersistedRates(now)
+  if (persisted) {
+    memory = persisted
+    return persisted
+  }
   return null
+}
+
+export function clearCachedAssetRates(): void {
+  memory = null
+  lastRequest = 0
+  try {
+    globalThis.localStorage?.removeItem(RATES_STORAGE_KEY)
+  } catch {
+    // Ignore restricted storage modes.
+  }
 }
 
 async function requestJson(url: string): Promise<unknown> {
@@ -155,7 +201,10 @@ export function refreshAssetRates(force = false): Promise<RateSnapshot> {
     quotes = { ...(cached?.quotes ?? {}), ...quotes }
     const warning = networkCount === 0 ? cached ? 'Kur kaynaklarına ulaşılamadı. Son kaydedilen fiyatlar gösteriliyor.' : 'Kur kaynaklarına ulaşılamadı. Varlıklarını kaydedebilirsin; değerler bağlantı gelince hesaplanır.' : Object.values(quotes).some(value => value?.cached) ? 'Bazı fiyatlar son kaydedilen veriden gösteriliyor.' : null
     const snapshot: RateSnapshot = { quotes, fetchedAt: networkCount ? Date.now() : cached?.fetchedAt ?? Date.now(), warning }
-    if (Object.keys(quotes).length) memory = snapshot
+    if (Object.keys(quotes).length) {
+      memory = snapshot
+      if (networkCount > 0) persistRates(snapshot)
+    }
     return snapshot
   }).finally(() => { inFlight = null })
   return inFlight

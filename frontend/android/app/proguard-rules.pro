@@ -1,21 +1,29 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Mizan Production R8 / ProGuard Rules
+# Keeps Capacitor JS bridge plugins, custom SharedPdfPlugin, Firebase SDKs,
+# Play Integrity App Check, and readable Crashlytics stack traces.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Preserve stack trace metadata for Firebase Crashlytics mapping uploads
+-keepattributes SourceFile,LineNumberTable,*Annotation*,Signature,InnerClasses,EnclosingMethod
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Capacitor core & JS bridge interfaces
+-keep class com.getcapacitor.** { *; }
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+-keepclassmembers class * {
+    @com.getcapacitor.PluginMethod <methods>;
+    @android.webkit.JavascriptInterface <methods>;
+}
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Mizan custom native classes (MainActivity, SharedPdfPlugin, SharedPdfCopy)
+-keep class com.faraday.followfinance.** { *; }
+
+# Official Capacitor & Capawesome Firebase plugins
+-keep class com.capacitorjs.plugins.** { *; }
+-keep class io.capawesome.capacitorjs.plugins.firebase.** { *; }
+
+# Google Play Integrity & Credential Manager / Firebase Auth
+-keep class com.google.android.play.core.integrity.** { *; }
+-keep class com.google.firebase.appcheck.** { *; }
+-keep class com.google.firebase.crashlytics.** { *; }
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }

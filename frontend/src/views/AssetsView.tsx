@@ -457,7 +457,7 @@ export function AssetsView({ embedded = false }: { embedded?: boolean } = {}) {
             Truncgil fiyatlarında alış ve satış ortalaması kullanılır. Kaynak erişilemezse Frankfurter’ın tarihli referans fiyatları, döviz için ayrıca ExchangeRate-API ve cihazdaki son fiyatlar denenir. Fiyatı bulunmayan kayıtlar toplamda sıfır sayılmaz. Bir dakikadan sık kaynak isteği yapılmaz; ekranda arka plan yenilemesi yoktur.
           </p>
           <p>
-            Gram altın saf / has altın referansıdır. Çeyrek, Darphane’nin 1,754 gram ve 916,6 milyem ziynet standardıyla hesaplanan metal değeridir; kulp, işçilik, prim ve işlem makası dahil değildir. Gümüş saf gram karşılığıdır. Bunlar alım veya bozum teklifi değildir.
+            Gram altın saf / has altın referansıdır. Çeyrek, Darphane’nin 1,754 gram ve 916,6 milyem ziynet standardıyla hesaplanan metal değeridir; kulp, işçilik, prim ve işlem makası dahil değildir. Gümüş saf gram karşılığıdır. Bu hesaplamalar yalnızca bilgilendirme amaçlıdır; alım/bozum teklifi veya yatırım tavsiyesi değildir.
           </p>
           <div className="assets-source-links">
             <a href="https://finans.truncgil.com/" target="_blank" rel="noreferrer">

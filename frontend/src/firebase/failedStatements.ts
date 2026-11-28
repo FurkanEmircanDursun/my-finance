@@ -40,17 +40,17 @@ export interface FailedStatementClassification {
 }
 
 /**
- * Enabled by default for signed-in accounts so unsupported/unreadable statements
- * can be diagnosed and supported in future releases. Users can opt out anytime
- * from Ayarlar → Bulut ve Gizlilik.
+ * Disabled by default (KVKK explicit opt-in / Açık Rıza).
+ * Failed bank statements may contain personal financial information, so files are
+ * never uploaded to Firebase Storage unless the user explicitly opts in via
+ * Ayarlar → Bulut ve Gizlilik or clicks the per-file consent button on an error card.
  */
 export function failedStatementUploadEnabled(): boolean {
   try {
     const stored = globalThis.localStorage?.getItem(PREF_KEY)
-    if (stored === '0' || stored === 'false') return false
-    return true
+    return stored === '1' || stored === 'true'
   } catch {
-    return true
+    return false
   }
 }
 
@@ -109,6 +109,28 @@ function recordUploadedReport(uid: string, entry: FailedStatementDiagnosticRef):
 function removeRecordedReport(uid: string, reportId: string): void {
   const remaining = listRecordedFailedStatements(uid).filter((item) => item.reportId !== reportId)
   saveRecordedFailedStatements(uid, remaining)
+}
+
+/**
+ * Clears locally cached diagnostic report references for a UID (or all accounts
+ * when `uid` is omitted) on logout, account switch, or account deletion.
+ */
+export function clearRecordedFailedStatements(uid?: string): void {
+  try {
+    const storage = globalThis.localStorage
+    if (!storage) return
+    if (uid) storage.removeItem(reportsStorageKey(uid))
+    if (typeof storage.length === 'number' && typeof storage.key === 'function') {
+      const keysToRemove: string[] = []
+      for (let i = 0; i < storage.length; i++) {
+        const key = storage.key(i)
+        if (key && key.startsWith(REPORTS_KEY_PREFIX)) keysToRemove.push(key)
+      }
+      for (const key of keysToRemove) storage.removeItem(key)
+    }
+  } catch {
+    // Ignore restricted storage modes.
+  }
 }
 
 /**
@@ -297,10 +319,12 @@ export async function uploadFailedStatement(
   if (reportBytes.byteLength === 0 || reportBytes.byteLength > MAX_REPORT_JSON_BYTES) return null
 
   try {
-    const [{ ref, uploadBytes }, { getFirebaseStorage }] = await Promise.all([
+    const [{ ref, uploadBytes }, { getFirebaseStorage }, { ensureAppCheckReady }] = await Promise.all([
       import('firebase/storage'),
       import('./storage'),
+      import('./config'),
     ])
+    await ensureAppCheckReady()
     const storage = getFirebaseStorage()
     const base = `users/${uid}/failed-statements/${sha256}`
     const sourceRef = ref(storage, `${base}/source.${spec.ext}`)
@@ -346,10 +370,12 @@ export async function deleteFailedStatementReport(
   entry: FailedStatementDiagnosticRef,
 ): Promise<void> {
   if (!uid || !/^[0-9a-f]{64}$/.test(entry.reportId)) return
-  const [{ ref, deleteObject }, { getFirebaseStorage }] = await Promise.all([
+  const [{ ref, deleteObject }, { getFirebaseStorage }, { ensureAppCheckReady }] = await Promise.all([
     import('firebase/storage'),
     import('./storage'),
+    import('./config'),
   ])
+  await ensureAppCheckReady()
   const storage = getFirebaseStorage()
   const base = `users/${uid}/failed-statements/${entry.reportId}`
 

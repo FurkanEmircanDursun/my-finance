@@ -53,6 +53,8 @@ export function watchUpdates(onChange: (state: UpdateState) => void): { refresh:
       update_url_android: sdk.getString(remote, 'update_url_android'),
       update_url_ios: sdk.getString(remote, 'update_url_ios'),
       update_message: sdk.getString(remote, 'update_message'),
+      maintenance_mode: sdk.getString(remote, 'maintenance_mode'),
+      maintenance_message: sdk.getString(remote, 'maintenance_message'),
     })
     if (!policy) { publish({ status: 'invalid' }); return }
     if (typeof localStorage !== 'undefined') cacheUpdatePolicy(localStorage, policy)
@@ -98,6 +100,8 @@ export function watchUpdates(onChange: (state: UpdateState) => void): { refresh:
         update_url_android: '',
         update_url_ios: '',
         update_message: '',
+        maintenance_mode: 'false',
+        maintenance_message: '',
       }
       await sdk.ensureInitialized(remote)
       if (disposed) return

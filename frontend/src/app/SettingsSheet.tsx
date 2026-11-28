@@ -6,6 +6,8 @@ import {
   ChevronDown,
   CreditCard,
   Database,
+  ExternalLink,
+  FileText,
   History,
   Lock,
   LockOpen,
@@ -31,13 +33,14 @@ import { AccountPanel } from './AccountPanel'
 import { DiagnosticsSettings } from './DiagnosticsSettings'
 import { CloudServicesSettings } from './CloudServicesSettings'
 import { hapticTap } from '../platform/haptics'
+import { isSafeLocalOcrEndpoint } from '../ingest/extract'
 import { Stagger } from '../ui/motion'
 
 export function SettingsPage({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     trackScreen('settings')
   }, [])
-  const { state, dispatch } = useStore()
+  const { state, dispatch, historyReady } = useStore()
   const { openArchive, openAccount, openCards } = useSheets()
 
   const { profile, settings, transactions, statements, rules } = state
@@ -171,7 +174,7 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
             note="Kayıtların Firebase hesabında saklanır. İstediğin an JSON veya CSV dışa aktarabilirsin."
           >
             <p className="num text-body font-medium text-ink">
-              {count(transactions.length)} işlem · {count(statements.length)} ekstre
+              {historyReady && `${count(transactions.length)} işlem · `}{count(statements.length)} ekstre
             </p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={openArchive}>
@@ -188,6 +191,43 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
             <DiagnosticsSettings />
           </div>
         </div>
+
+        <Block
+          icon={<FileText size={17} />}
+          title="Gizlilik, KVKK ve yasal"
+          note="6698 sayılı KVKK hakların, yasal metinler ve veri taşınabilirliği."
+        >
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="/privacy.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius)] border border-line bg-sunken px-3.5 text-label font-medium text-ink transition hover:border-accent-border hover:bg-hover"
+            >
+              KVKK &amp; Gizlilik Politikası <ExternalLink size={13} aria-hidden="true" />
+            </a>
+            <a
+              href="/terms.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius)] border border-line bg-sunken px-3.5 text-label font-medium text-ink transition hover:border-accent-border hover:bg-hover"
+            >
+              Kullanım Koşulları <ExternalLink size={13} aria-hidden="true" />
+            </a>
+            <a
+              href="/account-deletion.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius)] border border-line bg-sunken px-3.5 text-label font-medium text-ink transition hover:border-accent-border hover:bg-hover"
+            >
+              Hesap ve Veri Silme <ExternalLink size={13} aria-hidden="true" />
+            </a>
+          </div>
+          <p className="text-label leading-relaxed text-faint">
+            Mizan kişisel bütçe takip aracıdır; yatırım, vergi veya finansal danışmanlık sunmaz ve resmî banka kaydı
+            yerine geçmez.
+          </p>
+        </Block>
 
         <Disclosure icon={<SlidersHorizontal size={17} />} title="Gelişmiş">
           <div className="space-y-6">
@@ -216,14 +256,23 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
               </label>
               {settings.useLocalOcr && (
                 <div className="mt-3">
-                  <Field label="Servis adresi" hint="Bu oturum için geçerlidir.">
+                  <Field
+                    label="Servis adresi"
+                    hint="Güvenlik gereği yalnızca localhost / 127.0.0.1 adresleri kabul edilir; bu oturum için geçerlidir."
+                  >
                     <TextInput
                       value={settings.ocrEndpoint}
+                      aria-invalid={Boolean(settings.ocrEndpoint.trim() && !isSafeLocalOcrEndpoint(settings.ocrEndpoint))}
                       onChange={(e) =>
                         dispatch({ type: 'setSettings', settings: { ocrEndpoint: e.target.value } })
                       }
                     />
                   </Field>
+                  {settings.ocrEndpoint.trim() && !isSafeLocalOcrEndpoint(settings.ocrEndpoint) && (
+                    <p role="alert" className="mt-1.5 text-label text-negative">
+                      Ekstre dosyaları dış sunuculara gönderilemez. Yalnızca yerel adres kullan (örn. http://127.0.0.1:8005/api/ocr).
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -235,9 +284,7 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
                 </p>
                 <Button
                   variant="danger"
-                  onClick={() =>
-                    rules.forEach((rule) => dispatch({ type: 'removeRule', ruleId: rule.id }))
-                  }
+                  onClick={() => dispatch({ type: 'clearRules' })}
                 >
                   Öğrenilenleri sıfırla
                 </Button>

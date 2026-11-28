@@ -676,6 +676,10 @@ export function FutureView() {
       )}
 
       {goal && <GoalSection goal={goal} />}
+
+      <p className="px-1 text-center text-label text-faint">
+        Bütçe oranları, nakit akışı tahminleri ve senaryolar yalnızca kişisel takip amaçlı yaklaşık hesaplamalardır; yatırım veya finansal danışmanlık yerine geçmez.
+      </p>
     </div>
   )
 }

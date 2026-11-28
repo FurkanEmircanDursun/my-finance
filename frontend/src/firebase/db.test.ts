@@ -4,13 +4,13 @@ const sdk = vi.hoisted(() => ({
   persistentLocalCache: vi.fn(() => ({ kind: 'persistent' })), persistentSingleTabManager: vi.fn(),
   terminate: vi.fn(), clearIndexedDbPersistence: vi.fn(),
 }))
-const platform = vi.hoisted(() => ({ isAndroid: vi.fn(() => false) }))
+const platform = vi.hoisted(() => ({ isNative: vi.fn(() => false) }))
 vi.mock('firebase/firestore', () => sdk)
 vi.mock('../platform', () => platform)
 vi.mock('./config', () => ({ getFirebaseApp: () => ({ name: '[DEFAULT]' }) }))
 beforeEach(() => {
   vi.resetModules(); vi.clearAllMocks()
-  platform.isAndroid.mockReturnValue(false)
+  platform.isNative.mockReturnValue(false)
   sdk.initializeFirestore.mockReturnValue({ id: 'old' })
   sdk.terminate.mockResolvedValue(undefined); sdk.clearIndexedDbPersistence.mockResolvedValue(undefined)
 })
@@ -37,7 +37,7 @@ describe('device-only Firebase cache cleanup', () => {
     await expect(api.clearFirebaseDeviceCache()).rejects.toThrow('Diğer Mizan sekmelerini kapat')
   })
 
-  it('retains a confirmed Android account cache across startup and clears it before another account can query', async () => {
+  it('retains a confirmed native (Android & iOS) account cache across startup and clears it before another account can query', async () => {
     const values = new Map<string, string>()
     const key = 'mizan:firestore-cache-owner'
     vi.stubGlobal('localStorage', {
@@ -46,10 +46,11 @@ describe('device-only Firebase cache cleanup', () => {
       removeItem: (name: string) => values.delete(name),
     })
     vi.stubGlobal('indexedDB', {})
-    platform.isAndroid.mockReturnValue(true)
+    platform.isNative.mockReturnValue(true)
     values.set(key, 'previous')
     const api = await import('./db')
     await api.prepareFirebaseDeviceCache('previous')
+    expect(api.hasPersistentCache()).toBe(true)
     const previous = api.getFirebaseDb()
     expect(sdk.persistentLocalCache).toHaveBeenCalledOnce()
     expect(sdk.clearIndexedDbPersistence).not.toHaveBeenCalled()
@@ -59,5 +60,6 @@ describe('device-only Firebase cache cleanup', () => {
     expect(values.get(key)).toBe('next')
     await api.prepareFirebaseDeviceCache(null)
     expect(values.has(key)).toBe(false)
+    expect(api.hasPersistentCache()).toBe(false)
   })
 })

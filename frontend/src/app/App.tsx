@@ -19,7 +19,7 @@ import {
 } from '../platform/native'
 import { hapticTap } from '../platform/haptics'
 import { LockScreen } from './LockScreen'
-import { Onboarding } from './Onboarding'
+import { BudgetPlayground, Onboarding } from './Onboarding'
 import { SplashScreen } from './SplashScreen'
 import { WorkspaceRail, WorkspaceToolbar, BottomNav } from './WorkspaceChrome'
 import { SheetProvider, useSheets } from './sheets'
@@ -144,6 +144,7 @@ function WorkspaceAccess() {
   const [pin, setPin] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [demoPreview, setDemoPreview] = useState(false)
   const retry = sync.status === 'offline' || sync.status === 'error' || !!sessionError
 
   async function run(operation: () => Promise<void>) {
@@ -156,6 +157,33 @@ function WorkspaceAccess() {
     } finally {
       setBusy(false)
     }
+  }
+
+  if (demoPreview && !authUser && authReady && !sessionBusy) {
+    return (
+      <main className="workspace-access">
+        <section className="workspace-access__panel workspace-access__panel--demo" aria-label="Örnek bütçe önizlemesi">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Brand size={34} subtitle="Hesapsız örnek önizleme" />
+            <Button size="sm" variant="primary" onClick={() => setDemoPreview(false)}>
+              Giriş yap ve başla
+            </Button>
+          </div>
+          <p className="rounded-[var(--radius)] border border-accent-border bg-accent-soft px-3.5 py-2.5 text-label text-accent-text">
+            Hesap açmadan Mizan bütçe kokpitini deneyimliyorsun. Bu veriler yalnızca tarayıcıda örnek olarak gösterilir, kaydedilmez.
+          </p>
+          <BudgetPlayground />
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+            <p className="text-label text-faint">
+              Tahmini bilgi amaçlıdır; yatırım veya finansal danışmanlık değildir.
+            </p>
+            <Button variant="primary" onClick={() => setDemoPreview(false)}>
+              Kendi bütçeni oluştur
+            </Button>
+          </div>
+        </section>
+      </main>
+    )
   }
 
   return (
@@ -183,6 +211,9 @@ function WorkspaceAccess() {
             {authError && <Button onClick={retryAuth}>Bağlantıyı yeniden dene</Button>}
             <Suspense fallback={<Skeleton className="h-28 w-full" />}>
               <AccountSignInForm upgrading={false} />
+              <Button variant="ghost" className="w-full" onClick={() => setDemoPreview(true)}>
+                Giriş yapmadan örnek bütçeyi incele
+              </Button>
               <PrivacyPolicyLink />
             </Suspense>
           </>
@@ -285,7 +316,7 @@ function Shell() {
   const [route, setRoute] = useState<AppRoute>(readHash)
   const view = route.view
   const period =
-    view === 'assets'
+    view === 'assets' || view === 'settings'
       ? null
       : view === 'overview' || view === 'transactions'
         ? state.filters.month
