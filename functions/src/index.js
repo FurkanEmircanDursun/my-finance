@@ -153,12 +153,6 @@ export const monthlyStatementReminders = onSchedule({
     await batch.commit()
     return expired.size
   })
-  const removedErasureFences = await cleanupExpiredDeliveries(hour, size => db.runTransaction(async transaction => {
-    const expired = await transaction.get(accountErasure.where('expiresAt', '<=', cutoff).limit(size))
-    expired.docs.forEach(item => transaction.delete(item.ref))
-    return expired.size
-  }))
-
   let removedDiagnostics = 0
   try {
     removedDiagnostics = await cleanupExpiredFailedStatements(hour, async (maxDeletes) => {
@@ -185,6 +179,19 @@ export const monthlyStatementReminders = onSchedule({
     })
   } catch (error) {
     logger.warn('Failed-statement storage cleanup skipped', {
+      code: typeof error?.code === 'string' ? error.code : 'unknown',
+    })
+  }
+
+  let removedErasureFences = 0
+  try {
+    removedErasureFences = await cleanupExpiredDeliveries(hour, size => db.runTransaction(async transaction => {
+      const expired = await transaction.get(accountErasure.where('expiresAt', '<=', cutoff).limit(size))
+      expired.docs.forEach(item => transaction.delete(item.ref))
+      return expired.size
+    }))
+  } catch (error) {
+    logger.warn('Expired account-erasure fences cleanup skipped', {
       code: typeof error?.code === 'string' ? error.code : 'unknown',
     })
   }
