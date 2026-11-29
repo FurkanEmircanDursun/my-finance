@@ -12,7 +12,6 @@ import {
   Eye,
   FileCheck2,
   FileText,
-  Lock,
   ShieldAlert,
   ShieldBan,
   Trash2,
@@ -720,21 +719,19 @@ function Picker({
       </div>
 
       {!repairStatementId && !progress.running && queue.length === 0 && (
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
-          {SUPPORTED_BANKS.map((bank) => (
-            <span
-              key={bank}
-              className="rounded-full border border-line bg-sunken px-2.5 py-1 text-[11px] font-medium text-muted"
-            >
-              {bank}
-            </span>
-          ))}
-        </div>
+        <details className="rounded-[var(--radius)] border border-line px-3.5">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-label font-medium text-muted">
+            Desteklenen ekstreler <ChevronDown size={16} aria-hidden="true" />
+          </summary>
+          <p className="border-t border-line py-3 text-label text-muted">
+            {SUPPORTED_BANKS.join(' · ')}
+          </p>
+        </details>
       )}
 
       {rejected && (
-        <p className="flex items-center gap-2 text-label font-medium text-negative">
-          <AlertCircle size={16} className="shrink-0" />
+        <p role="alert" className="flex items-center gap-2 text-label font-medium text-negative">
+          <AlertCircle size={16} className="shrink-0" aria-hidden="true" />
           {repairStatementId
             ? 'Bu adımda yalnızca PDF seçebilirsin.'
             : 'Yalnızca PDF, TXT ve CSV okunabilir.'}
@@ -811,85 +808,6 @@ function Picker({
           </Button>
         </div>
       )}
-
-      <p className="flex items-center justify-center gap-2 text-center text-label text-faint">
-        <Lock size={12} className="shrink-0" />
-        Ekstrelerin cihazında işlenir. Açık rızan olmadan hiçbir ekstre dosyası sunucuya gönderilmez.
-      </p>
-    </div>
-  )
-}
-
-export function FirstRun() {
-  const [failedImports, setFailedImports] = useState<ImportOutcome[]>([])
-  const [lastFiles, setLastFiles] = useState<readonly File[]>([])
-  const [previewTarget, setPreviewTarget] = useState<{ file: File; subtitle?: string } | null>(null)
-  const { openArchive, openAccount } = useSheets()
-  const { cloudAvailable, authUser, authReady } = useStore()
-
-  const fileForName = useCallback(
-    (name: string) => lastFiles.find((f) => f.name === name),
-    [lastFiles],
-  )
-
-  return (
-    <div className="mx-auto w-full max-w-md space-y-6 py-6">
-      <div>
-        <h1 className="text-display font-bold tracking-tight text-ink">Başlayalım</h1>
-        <p className="mt-2 text-body leading-relaxed text-muted">
-          Bankandan indirdiğin ekstre dosyasını bırak. Birkaç saniyede kategorilenir, analiz hazır olur.
-        </p>
-      </div>
-
-      <Picker
-        primaryLabel="Dosyaları incele"
-        onPreviewFile={(file, subtitle) => setPreviewTarget({ file, subtitle })}
-        onFinished={(outcomes, _cardId, files) => {
-          setLastFiles(files)
-          setFailedImports(outcomes.filter((outcome) => !outcome.ok))
-        }}
-      />
-
-      {failedImports.length > 0 && (
-        <FailedOutcomesPanel
-          failed={failedImports}
-          fileForName={fileForName}
-          onPreview={(file, subtitle) => setPreviewTarget({ file, subtitle })}
-        />
-      )}
-
-      <div className="rounded-[var(--radius)] border border-line bg-sunken px-4 py-3.5">
-        <p className="text-label font-semibold text-ink">Tanıdığı ekstreler</p>
-        <p className="mt-1 text-label leading-relaxed text-muted">
-          Akbank Axess · Garanti BBVA Bonus · İş Bankası Maximum · QNB · Dünya Katılım Paraf · Halkbank Paraf · genel
-          CSV. Bankanın internet şubesinden &quot;ekstre indir&quot; dediğinde gelen PDF doğrudan çalışır.
-        </p>
-      </div>
-
-      <div className="flex flex-col items-start gap-1">
-        {cloudAvailable && authReady && !authUser && (
-          <button
-            type="button"
-            onClick={openAccount}
-            className="min-h-[44px] text-left text-body font-medium text-accent-text underline-offset-4 hover:underline"
-          >
-            Başka bir cihazda hesabın var mı? Giriş yap
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={openArchive}
-          className="min-h-[44px] text-left text-body font-medium text-accent-text underline-offset-4 hover:underline"
-        >
-          Daha önce aldığın bir yedek var mı? Geri yükle
-        </button>
-      </div>
-
-      <PdfPreviewModal
-        file={previewTarget?.file ?? null}
-        subtitle={previewTarget?.subtitle}
-        onClose={() => setPreviewTarget(null)}
-      />
     </div>
   )
 }
@@ -991,7 +909,7 @@ export function ImportSheet({
         size="wide"
       >
         <div className="mb-4 rounded-[var(--radius)] bg-sunken px-3.5 text-label text-muted">
-          <p className="pt-3">Ekstre cihazında okunur. Onayladığın kayıtlar hesabınla eşitlenir. Tam kart numarası, CVV veya banka şifresi ekleme.</p>
+          <p className="pt-3">Ekstre cihazında okunur ve açık rızanla paylaşılır. Onayladığın kayıtlar hesabınla eşitlenir. Tam kart numarası, CVV veya banka şifresi ekleme.</p>
           <LegalLink document="privacy" />
         </div>
         {result ? (

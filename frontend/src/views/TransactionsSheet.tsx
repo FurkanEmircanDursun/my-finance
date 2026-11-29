@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  ArrowDownLeft,
   CalendarClock,
   CalendarDays,
   ChevronLeft,
@@ -12,7 +11,7 @@ import {
   Search,
 } from 'lucide-react'
 import { clsx } from 'clsx'
-import { Badge, Button, Empty, TextInput } from '../ui/primitives'
+import { Badge, Button, Empty, Skeleton, TextInput } from '../ui/primitives'
 import { CategoryIcon } from '../ui/CategoryIcon'
 import { HorizontalScrollStrip } from '../ui/HorizontalScrollStrip'
 import { FlowScreen } from '../ui/Modal'
@@ -34,7 +33,6 @@ import {
   type MonthKey,
 } from '../core/date'
 import { fold } from '../core/text'
-import { EntrySheet } from '../app/EntrySheet'
 import { CATEGORIES, SORTED_CATEGORIES, categoryColor, sortCategoriesTr, type CategoryId } from '../domain/categories'
 import { cardDisplayName } from '../domain/cards'
 import { effectiveDate, spendAmount, type Transaction } from '../domain/types'
@@ -47,6 +45,10 @@ import { hapticTap } from '../platform/haptics'
 import './transactions-filter.css'
 
 const PAGE_SIZE = 30
+const transactionModes = [
+  { id: 'list', label: 'Liste', icon: List },
+  { id: 'calendar', label: 'Takvim', icon: CalendarDays },
+] as const
 
 export function TransactionsSheet({
   open,
@@ -61,19 +63,20 @@ export function TransactionsSheet({
   transactions: Transaction[]
   pending?: ReactNode
 }) {
-  const [adding, setAdding] = useState(false)
+  const { openEntry } = useSheets()
   return (
     <FlowScreen open={open} onClose={onClose} title={title} size="wide" pending={pending}>
-      <TransactionList transactions={transactions} onAdd={() => setAdding(true)} />
-      <ManualTransactionModal open={adding} onClose={() => setAdding(false)} />
+      <TransactionList transactions={transactions} onAdd={openEntry} />
     </FlowScreen>
   )
 }
 
-export function TransactionsView() {
+export function TransactionsView({ privateMode = false }: { privateMode?: boolean }) {
   const { state } = useStore()
-  const { openIncome, openIncomeEntry, openEntry } = useSheets()
+  const { openEntry } = useSheets()
   const [mode, setMode] = useState<'list' | 'calendar'>('list')
+  const [calendarVisited, setCalendarVisited] = useState(false)
+  const panelId = useId()
 
   const transactions = useMemo(
     () =>
@@ -89,51 +92,44 @@ export function TransactionsView() {
     <div className="transactions-page space-y-5">
       <header className="dashboard-title">
         <div>
-          <h1>İşlemler & Finansal Takvim</h1>
-          <p>Harcama yoğunluğu takvimi, maaş/kesim/son ödeme günleri ve akıllı kategori filtreleri</p>
+          <h1>İşlemler</h1>
+          <p>Kayıtlarını ara veya ödeme günlerini takvimde incele.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="tx-mode-switch" role="tablist" aria-label="Görünüm modu">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'list'}
-              className={mode === 'list' ? 'is-active' : ''}
-              onClick={() => {
-                hapticTap()
-                setMode('list')
-              }}
-            >
-              <List size={15} /> Liste
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'calendar'}
-              className={mode === 'calendar' ? 'is-active' : ''}
-              onClick={() => {
-                hapticTap()
-                setMode('calendar')
-              }}
-            >
-              <CalendarDays size={15} /> Finansal Takvim
-            </button>
-          </div>
-          <button type="button" className="quiet-button" onClick={openIncome}>
-            <ArrowDownLeft size={16} /> Gelirlerim
-          </button>
-        </div>
+        <Button size="sm" variant="primary" onClick={openEntry}>
+          <Plus size={16} aria-hidden="true" /> İşlem ekle
+        </Button>
       </header>
 
-      {mode === 'calendar' ? (
-        <FinancialCalendarView onAddEntry={openEntry} onAddIncome={openIncomeEntry} />
-      ) : (
+      <div className="tx-mode-switch" role="group" aria-label="İşlem görünümü">
+        {transactionModes.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={mode === id}
+            aria-controls={`${panelId}-${id}`}
+            className={mode === id ? 'is-active' : ''}
+            onClick={() => {
+              if (mode === id) return
+              hapticTap()
+              setMode(id)
+              if (id === 'calendar') setCalendarVisited(true)
+            }}
+          >
+            <Icon size={16} aria-hidden="true" /> {label}
+          </button>
+        ))}
+      </div>
+
+      <div id={`${panelId}-list`} hidden={mode !== 'list'}>
         <TransactionList
           transactions={transactions}
-          onAdd={openEntry}
-          onIncome={openIncomeEntry}
+          scopeKey={JSON.stringify(state.filters)}
+          privateMode={privateMode}
         />
-      )}
+      </div>
+      <div id={`${panelId}-calendar`} hidden={mode !== 'calendar'}>
+        {calendarVisited && <FinancialCalendarView privateMode={privateMode} />}
+      </div>
     </div>
   )
 }
@@ -146,14 +142,8 @@ interface CalendarDayEvent {
   amount?: number
 }
 
-function FinancialCalendarView({
-  onAddEntry,
-  onAddIncome,
-}: {
-  onAddEntry: () => void
-  onAddIncome: () => void
-}) {
-  const { state, overall } = useStore()
+function FinancialCalendarView({ privateMode }: { privateMode: boolean }) {
+  const { state, overall, historyReady, loadedPeriods, requestPeriod, sync, syncNow } = useStore()
   const today = todayKey()
   const initialMonth: MonthKey =
     state.filters.month === 'all' ? monthOf(today) : state.filters.month
@@ -162,6 +152,11 @@ function FinancialCalendarView({
     initialMonth === monthOf(today) ? today : `${initialMonth}-01`,
   )
   const [expandedTx, setExpandedTx] = useState<string | null>(null)
+  const monthReady = historyReady || loadedPeriods.has(calMonth)
+
+  useEffect(() => {
+    if (!monthReady) requestPeriod(calMonth)
+  }, [calMonth, monthReady, requestPeriod])
 
   useEffect(() => {
     if (state.filters.month !== 'all') {
@@ -282,10 +277,10 @@ function FinancialCalendarView({
   }, [byDay])
 
   const selectedCell = byDay.get(selectedDay)
+  const unavailable = sync.status === 'error' || sync.status === 'offline'
 
   return (
     <div className="space-y-4">
-      {/* Month Navigator & Summary KPIs */}
       <section className="bento-card">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -295,9 +290,9 @@ function FinancialCalendarView({
               onClick={() => changeMonth(-1)}
               aria-label="Önceki ay"
             >
-              <ChevronLeft size={17} />
+              <ChevronLeft size={17} aria-hidden="true" />
             </button>
-            <h2 className="min-w-[140px] text-center text-title font-bold text-ink">
+            <h2 className="min-w-[140px] text-center text-title font-semibold text-ink" aria-live="polite">
               {monthLabel(calMonth)}
             </h2>
             <button
@@ -306,210 +301,235 @@ function FinancialCalendarView({
               onClick={() => changeMonth(1)}
               aria-label="Sonraki ay"
             >
-              <ChevronRight size={17} />
+              <ChevronRight size={17} aria-hidden="true" />
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-full bg-positive" /> Gelir / Maaş
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-full bg-warning" /> Ekstre Kesim
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-full bg-negative" /> Son Ödeme
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-full bg-[#38BDF8]" /> Abonelik
-            </span>
-          </div>
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
-            <span className="text-micro font-semibold uppercase text-faint">Takvim Harcaması</span>
-            <strong className="num mt-1 block text-body font-bold text-ink">
-              <MoneyValue value={monthSpend} />
-            </strong>
-          </div>
-          <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
-            <span className="text-micro font-semibold uppercase text-faint">Kaydedilen Gelir</span>
-            <strong className="num mt-1 block text-body font-bold text-positive">
-              {monthIncome > 0 ? <MoneyValue value={monthIncome} /> : '—'}
-            </strong>
-          </div>
-          <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
-            <span className="text-micro font-semibold uppercase text-faint">Harcamalı Gün</span>
-            <strong className="num mt-1 block text-body font-bold text-ink">
-              {activeDaysCount} / {totalDays} gün
-            </strong>
-          </div>
-          <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
-            <span className="text-micro font-semibold uppercase text-faint">Kesim & Ödeme Günü</span>
-            <strong className="num mt-1 block text-body font-bold text-warning">
-              {milestoneCount} önemli tarih
-            </strong>
-          </div>
-        </div>
-
-        <div className="mizan-cal-window" role="region" aria-label="Takvim günleri" tabIndex={0}>
-          {/* 7-column Weekday Header */}
-          <div className="mizan-cal-weekdays" aria-hidden="true">
-            {WEEKDAY_SHORT.map((w) => (
-              <span key={w}>{w}</span>
-            ))}
-          </div>
-
-          {/* 7-column Calendar Day Grid */}
-          <div className="mizan-cal-grid" role="grid" aria-label={`${monthLabel(calMonth)} finansal takvim`}>
-            {Array.from({ length: leadingBlanks }).map((_, i) => (
-              <span key={`blank-${i}`} className="mizan-cal-blank" aria-hidden="true" />
-            ))}
-
-            {Array.from({ length: totalDays }).map((_, i) => {
-              const dayNum = i + 1
-              const key = makeDayKey(yearOf(calMonth), monthIndexOf(calMonth) + 1, dayNum)
-              const cell = byDay.get(key)
-              const spend = cell?.spend ?? 0
-              const income = cell?.income ?? 0
-              const events = cell?.events ?? []
-              const isToday = key === today
-              const isSelected = key === selectedDay
-
-              const ratio = peakSpend > 0 && spend > 0 ? spend / peakSpend : 0
-              const heat =
-                spend <= 0 ? 0 : ratio > 0.7 ? 4 : ratio > 0.4 ? 3 : ratio > 0.15 ? 2 : 1
-
-              const hasCutoff = events.some((e) => e.type === 'cutoff')
-              const hasDue = events.some((e) => e.type === 'due')
-              const hasRecurring = events.some((e) => e.type === 'recurring')
-
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    hapticTap()
-                    setSelectedDay(key)
-                  }}
-                  aria-pressed={isSelected}
-                  aria-label={`${fullDayLabel(key)}, harcama ${money2(spend)}${hasDue ? ', son ödeme günü' : ''}${hasCutoff ? ', ekstre kesim günü' : ''}`}
-                  className={clsx(
-                    'mizan-cal-day',
-                    heat > 0 && `mizan-cal-day--heat-${heat}`,
-                    isToday && 'is-today',
-                    isSelected && 'is-selected',
-                  )}
-                >
-                  <div className="mizan-cal-day__top">
-                    <span className="mizan-cal-day__num num">{dayNum}</span>
-                    <span className="mizan-cal-day__dots">
-                      {income > 0 && <i className="bg-positive" title="Gelir" />}
-                      {hasCutoff && <i className="bg-warning" title="Kart ekstre kesimi" />}
-                      {hasDue && <i className="bg-negative" title="Son ödeme tarihi" />}
-                      {hasRecurring && <i className="bg-[#38BDF8]" title="Beklenen abonelik" />}
-                    </span>
-                  </div>
-
-                  <div className="mizan-cal-day__amount num">
-                    {spend > 0 ? (
-                      <span>{moneyCompact(spend)}</span>
-                    ) : income > 0 ? (
-                      <span className="text-positive">+{moneyCompact(income)}</span>
-                    ) : hasDue && hasCutoff ? (
-                      <span className="text-negative">Kesim · Ödeme</span>
-                    ) : hasDue ? (
-                      <span className="text-negative">Son Ödeme</span>
-                    ) : hasCutoff ? (
-                      <span className="text-warning">Kesim</span>
-                    ) : null}
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Selected Day Detail Drawer */}
-      <section className="bento-card" aria-live="polite">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3.5">
-          <div>
-            <span className="text-micro font-semibold uppercase text-faint">Seçili Gün Detayı</span>
-            <h3 className="mt-0.5 text-title font-bold text-ink">{fullDayLabel(selectedDay)}</h3>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="primary" onClick={onAddEntry}>
-              <Plus size={15} /> Gider ekle
-            </Button>
-            <Button size="sm" onClick={onAddIncome}>
-              <ArrowDownLeft size={15} /> Gelir ekle
-            </Button>
-          </div>
-        </div>
-
-        {selectedCell && selectedCell.events.filter((e) => e.type !== 'income').length > 0 && (
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {selectedCell.events
-              .filter((e) => e.type !== 'income')
-              .map((ev, idx) => (
-                <div
-                  key={`${ev.label}-${idx}`}
-                  className={clsx(
-                    'flex items-center justify-between gap-3 rounded-[var(--radius)] border px-3.5 py-2.5 text-label',
-                    ev.type === 'due'
-                      ? 'border-negative/30 bg-negative-soft/45'
-                      : 'border-line bg-sunken',
-                  )}
-                >
-                  <span className="flex items-center gap-2 font-semibold text-ink">
-                    {ev.type === 'recurring' ? (
-                      <Repeat size={15} className="text-[#38BDF8]" />
-                    ) : ev.type === 'due' ? (
-                      <CalendarClock size={15} className="text-negative" />
-                    ) : (
-                      <CreditCard size={15} className="text-warning" />
-                    )}
-                    {ev.label}
-                  </span>
-                  {ev.amount !== undefined && (
-                    <strong className="num text-ink">{money2(ev.amount)}</strong>
-                  )}
-                </div>
-              ))}
-          </div>
-        )}
-
-        {selectedCell && selectedCell.txs.length > 0 ? (
-          <div className="mt-3">
-            <div className="mb-2 flex items-center justify-between text-label text-muted">
-              <span>{count(selectedCell.txs.length)} kayıt</span>
-              <span className="num font-semibold text-ink">
-                Günlük net harcama: {money2(selectedCell.spend)}
+          {monthReady && (
+            <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <i className="h-2.5 w-2.5 rounded-full bg-positive" /> Gelir / Maaş
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <i className="h-2.5 w-2.5 rounded-full bg-warning" /> Ekstre Kesim
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <i className="h-2.5 w-2.5 rounded-full bg-negative" /> Son Ödeme
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <i className="h-2.5 w-2.5 rounded-full bg-[#38BDF8]" /> Abonelik
               </span>
             </div>
-            <ul className="divide-y divide-line">
-              {selectedCell.txs.map((tx) => (
-                <TransactionRow
-                  key={tx.id}
-                  tx={tx}
-                  open={expandedTx === tx.id}
-                  onToggle={() => {
-                    hapticTap()
-                    setExpandedTx((prev) => (prev === tx.id ? null : tx.id))
-                  }}
-                  onDone={() => setExpandedTx(null)}
-                />
-              ))}
-            </ul>
+          )}
+        </div>
+
+        {!monthReady && (
+          <div className="mt-4 space-y-3">
+            <p className="text-body text-muted" role="status">
+              {unavailable ? 'Bu ayın kayıtları yüklenemedi.' : 'Takvim kayıtları yükleniyor…'}
+            </p>
+            {unavailable ? (
+              <Button size="sm" onClick={syncNow}>Yeniden dene</Button>
+            ) : (
+              <div aria-hidden="true" className="space-y-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-16 w-full" />)}
+                </div>
+                <Skeleton className="h-64 w-full" />
+              </div>
+            )}
           </div>
-        ) : (
-          <p className="mt-4 text-label text-muted">
-            Bu güne ait harcama veya gelir kaydı bulunmuyor.
-          </p>
+        )}
+
+        {monthReady && (
+          <>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
+                <span className="text-label text-muted">Net harcama</span>
+                <strong className="mt-1 block break-words text-body font-semibold text-ink">
+                  {privateMode ? 'Gizli' : <MoneyValue value={monthSpend} />}
+                </strong>
+              </div>
+              <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
+                <span className="text-label text-muted">Kaydedilen gelir</span>
+                <strong className="mt-1 block break-words text-body font-semibold text-positive">
+                  {privateMode ? 'Gizli' : monthIncome > 0 ? <MoneyValue value={monthIncome} /> : '—'}
+                </strong>
+              </div>
+              <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
+                <span className="text-label text-muted">Kayıt olan gün</span>
+                <strong className="mt-1 block text-body font-semibold tabular-nums text-ink">
+                  {activeDaysCount} / {totalDays} gün
+                </strong>
+              </div>
+              <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
+                <span className="text-label text-muted">Ödeme ve kesim</span>
+                <strong className="mt-1 block text-body font-semibold tabular-nums text-warning">
+                  {milestoneCount} önemli tarih
+                </strong>
+              </div>
+            </div>
+
+            <div className="mizan-cal-window" role="region" aria-label="Takvim günleri" tabIndex={0}>
+              {/* 7-column Weekday Header */}
+              <div className="mizan-cal-weekdays" aria-hidden="true">
+                {WEEKDAY_SHORT.map((w) => (
+                  <span key={w}>{w}</span>
+                ))}
+              </div>
+
+              {/* 7-column Calendar Day Grid */}
+              <div className="mizan-cal-grid" role="group" aria-label={`${monthLabel(calMonth)} günleri`}>
+                {Array.from({ length: leadingBlanks }).map((_, i) => (
+                  <span key={`blank-${i}`} className="mizan-cal-blank" aria-hidden="true" />
+                ))}
+
+                {Array.from({ length: totalDays }).map((_, i) => {
+                  const dayNum = i + 1
+                  const key = makeDayKey(yearOf(calMonth), monthIndexOf(calMonth) + 1, dayNum)
+                  const cell = byDay.get(key)
+                  const spend = cell?.spend ?? 0
+                  const income = cell?.income ?? 0
+                  const events = cell?.events ?? []
+                  const isToday = key === today
+                  const isSelected = key === selectedDay
+
+                  const ratio = peakSpend > 0 && spend > 0 ? spend / peakSpend : 0
+                  const heat =
+                    privateMode || spend <= 0 ? 0 : ratio > 0.7 ? 4 : ratio > 0.4 ? 3 : ratio > 0.15 ? 2 : 1
+
+                  const hasCutoff = events.some((e) => e.type === 'cutoff')
+                  const hasDue = events.some((e) => e.type === 'due')
+                  const hasRecurring = events.some((e) => e.type === 'recurring')
+
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => {
+                        hapticTap()
+                        setSelectedDay(key)
+                      }}
+                      aria-pressed={isSelected}
+                      aria-current={isToday ? 'date' : undefined}
+                      aria-label={[
+                        fullDayLabel(key),
+                        !privateMode && spend !== 0 && `net harcama ${money2(spend)}`,
+                        income > 0 && (privateMode ? 'gelir kaydı' : `gelir ${money2(income)}`),
+                        hasDue && 'son ödeme günü',
+                        hasCutoff && 'ekstre kesim günü',
+                        hasRecurring && 'beklenen abonelik',
+                      ].filter(Boolean).join(', ')}
+                      className={clsx(
+                        'mizan-cal-day',
+                        heat > 0 && `mizan-cal-day--heat-${heat}`,
+                        isToday && 'is-today',
+                        isSelected && 'is-selected',
+                      )}
+                    >
+                      <div className="mizan-cal-day__top" aria-hidden="true">
+                        <span className="mizan-cal-day__num tabular-nums">{dayNum}</span>
+                        <span className="mizan-cal-day__dots">
+                          {income > 0 && <i className="bg-positive" title="Gelir" />}
+                          {hasCutoff && <i className="bg-warning" title="Kart ekstre kesimi" />}
+                          {hasDue && <i className="bg-negative" title="Son ödeme tarihi" />}
+                          {hasRecurring && <i className="bg-[#38BDF8]" title="Beklenen abonelik" />}
+                        </span>
+                      </div>
+
+                      <div className="mizan-cal-day__amount tabular-nums" aria-hidden="true">
+                        {!privateMode && spend !== 0 ? (
+                          <span>{moneyCompact(spend)}</span>
+                        ) : !privateMode && income > 0 ? (
+                          <span className="text-positive">+{moneyCompact(income)}</span>
+                        ) : hasDue && hasCutoff ? (
+                          <span className="text-negative">Kesim · Ödeme</span>
+                        ) : hasDue ? (
+                          <span className="text-negative">Son Ödeme</span>
+                        ) : hasCutoff ? (
+                          <span className="text-warning">Kesim</span>
+                        ) : null}
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </>
         )}
       </section>
+
+      {monthReady && (
+        <section className="bento-card">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3.5">
+            <h2 className="text-title font-semibold text-ink" aria-live="polite">{fullDayLabel(selectedDay)}</h2>
+          </div>
+
+          {selectedCell && selectedCell.events.filter((e) => e.type !== 'income').length > 0 && (
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {selectedCell.events
+                .filter((e) => e.type !== 'income')
+                .map((ev, idx) => (
+                  <div
+                    key={`${ev.label}-${idx}`}
+                    className={clsx(
+                      'flex items-center justify-between gap-3 rounded-[var(--radius)] border px-3.5 py-2.5 text-label',
+                      ev.type === 'due'
+                        ? 'border-negative/30 bg-negative-soft/45'
+                        : 'border-line bg-sunken',
+                    )}
+                  >
+                    <span className="flex items-center gap-2 font-semibold text-ink">
+                      {ev.type === 'recurring' ? (
+                        <Repeat size={15} className="text-[#38BDF8]" />
+                      ) : ev.type === 'due' ? (
+                        <CalendarClock size={15} className="text-negative" />
+                      ) : (
+                        <CreditCard size={15} className="text-warning" />
+                      )}
+                      {ev.label}
+                    </span>
+                    {!privateMode && ev.amount !== undefined && (
+                      <strong className="num text-ink">{money2(ev.amount)}</strong>
+                    )}
+                  </div>
+                ))}
+            </div>
+          )}
+
+          {selectedCell && selectedCell.txs.length > 0 ? (
+            <div className="mt-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-label text-muted">
+                <span>{count(selectedCell.txs.length)} kayıt</span>
+                {!privateMode && (
+                  <span className="num font-semibold text-ink">
+                    Günlük net harcama: {money2(selectedCell.spend)}
+                  </span>
+                )}
+              </div>
+              <ul className="divide-y divide-line">
+                {selectedCell.txs.map((tx) => (
+                  <TransactionRow
+                    key={tx.id}
+                    tx={tx}
+                    hideAmount={privateMode}
+                    open={expandedTx === tx.id}
+                    onToggle={() => {
+                      hapticTap()
+                      setExpandedTx((prev) => (prev === tx.id ? null : tx.id))
+                    }}
+                    onDone={() => setExpandedTx(null)}
+                  />
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="mt-4 text-label text-muted">
+              Bu güne ait harcama veya gelir kaydı bulunmuyor.
+            </p>
+          )}
+        </section>
+      )}
     </div>
   )
 }
@@ -521,11 +541,13 @@ type KindFilter = 'all' | 'expense' | 'income' | 'refund' | 'installment'
 function TransactionList({
   transactions,
   onAdd,
-  onIncome,
+  scopeKey,
+  privateMode = false,
 }: {
   transactions: Transaction[]
   onAdd?: () => void
-  onIncome?: () => void
+  scopeKey?: string
+  privateMode?: boolean
 }) {
   const [query, setQuery] = useState('')
   const [kindFilter, setKindFilter] = useState<KindFilter>('all')
@@ -537,7 +559,7 @@ function TransactionList({
   useEffect(() => {
     setLimit(PAGE_SIZE)
     if (listScrollRef.current) listScrollRef.current.scrollTop = 0
-  }, [query, kindFilter, categoryFilter, transactions])
+  }, [query, kindFilter, categoryFilter, scopeKey])
 
   const presentCategories = useMemo(() => {
     const totals = new Map<CategoryId, number>()
@@ -578,38 +600,32 @@ function TransactionList({
   return (
     <div className="transaction-list">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search
             size={16}
             className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-faint"
+            aria-hidden="true"
           />
           <TextInput
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="İşyeri veya açıklama ara"
+            placeholder="İşyeri veya açıklama ara…"
             aria-label="İşlem ara"
+            name="transaction-search"
+            autoComplete="off"
             className="pl-10"
           />
         </div>
-        {(onAdd || onIncome) && (
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            {onAdd && (
-              <Button variant="primary" onClick={onAdd} className="flex-1 shrink-0 sm:flex-none">
-                <Plus size={16} /> Gider ekle
-              </Button>
-            )}
-            {onIncome && (
-              <Button onClick={onIncome} className="flex-1 shrink-0 sm:flex-none">
-                <ArrowDownLeft size={16} /> Gelir ekle
-              </Button>
-            )}
-          </div>
+        {onAdd && (
+          <Button variant="primary" onClick={onAdd} size="sm">
+            <Plus size={16} aria-hidden="true" /> İşlem ekle
+          </Button>
         )}
       </div>
 
       <div className="tx-kind-bar">
-        <div className="tx-kind-tabs" role="tablist" aria-label="İşlem türü filtresi">
+        <div className="tx-kind-tabs" role="group" aria-label="İşlem türü filtresi">
           {(
             [
               ['all', 'Tümü'],
@@ -622,8 +638,7 @@ function TransactionList({
             <button
               key={value}
               type="button"
-              role="tab"
-              aria-selected={kindFilter === value}
+              aria-pressed={kindFilter === value}
               className={clsx('tx-kind-tab', kindFilter === value && 'is-active')}
               onClick={() => {
                 hapticTap()
@@ -637,7 +652,7 @@ function TransactionList({
         <p className="transaction-result pb-2 sm:pb-0" aria-live="polite" style={{ paddingBlock: 0 }}>
           {count(rows.length)} işlem · Net harcama{' '}
           <strong className="text-ink">
-            <MoneyValue value={total} duration={320} />
+            {privateMode ? 'gizli' : <MoneyValue value={total} duration={320} />}
           </strong>
         </p>
       </div>
@@ -719,6 +734,7 @@ function TransactionList({
                 <TransactionRow
                   key={tx.id}
                   tx={tx}
+                  hideAmount={privateMode}
                   open={expanded === tx.id}
                   onToggle={() => {
                     hapticTap()
@@ -753,11 +769,13 @@ function TransactionRow({
   open,
   onToggle,
   onDone,
+  hideAmount,
 }: {
   tx: Transaction
   open: boolean
   onToggle: () => void
   onDone: () => void
+  hideAmount: boolean
 }) {
   const { dispatch, ensureHistory, historyReady, syncNow } = useStore()
   const [onlyThis, setOnlyThis] = useState(false)
@@ -787,6 +805,7 @@ function TransactionRow({
     <li className="border-b border-line last:border-b-0">
       <TransactionItem
         transaction={tx}
+        hideAmount={hideAmount}
         onOpen={onToggle}
         expanded={open}
         onDelete={() => {
@@ -814,13 +833,13 @@ function TransactionRow({
                 <span className="shrink-0" style={{ color: def.color }}>
                   <CategoryIcon category={def.id} size={14} />
                 </span>
-                <span className="truncate">{def.label}</span>
+                <span className="min-w-0 break-words">{def.label}</span>
               </button>
             ))}
           </div>
 
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <label className="flex cursor-pointer items-center gap-2 text-label font-medium text-muted">
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-label font-medium text-muted">
               <input
                 type="checkbox"
                 disabled={saving}
@@ -852,8 +871,4 @@ function TransactionRow({
       )}
     </li>
   )
-}
-
-function ManualTransactionModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  return open ? <EntrySheet onClose={onClose} /> : null
 }

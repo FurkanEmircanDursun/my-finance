@@ -111,14 +111,17 @@ export function ReleaseTour({ onDone, replay, returning, pending, error, legalLi
             <h1 ref={heading} tabIndex={-1}>{title}</h1>
             <p>{description}</p>
           </div>
-          {returning && <p className="release-tour__renewal">Güncellemeden sonra mevcut hesabınla yeniden giriş yapabilirsin. Kayıtların korunur.</p>}
-          {pending && <p role="status" className="release-tour__renewal">Oturum yenileniyor…</p>}
+          {pending ? (
+            <p role="status" className="release-tour__renewal">Oturum yenileniyor…</p>
+          ) : returning && (
+            <p className="release-tour__renewal">Güncellemeden sonra mevcut hesabınla yeniden giriş yapabilirsin. Kayıtların korunur.</p>
+          )}
           {error && <p role="alert" className="release-tour__error">{error}</p>}
           <div className="release-tour__actions">
             <Button onClick={() => setIndex(index - 1)} disabled={index === 0 || pending}>
               <ArrowLeft size={17} aria-hidden="true" /> Geri
             </Button>
-            <Button variant="primary" onClick={advance} disabled={pending}>
+            <Button variant="primary" onClick={advance} disabled={pending} aria-busy={pending}>
               {last ? finishLabel : 'İleri'} <ArrowRight size={17} aria-hidden="true" />
             </Button>
           </div>

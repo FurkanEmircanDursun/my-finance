@@ -8,71 +8,44 @@
   gap: 18px;
 }
 
-.cards-cycle-strip {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding-top: 14px;
-  border-top: 1px solid var(--hero-surface-line);
-}
-
-.cards-cycle-strip__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.76rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.045em;
-  color: var(--hero-surface-text);
-  opacity: 0.86;
-}
-
-.cards-cycle-strip__items {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.cards-cycle-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
-  min-height: 36px;
-  padding: 6px 13px;
-  border-radius: 999px;
-  background: var(--hero-surface-well);
-  border: 1px solid var(--hero-surface-line);
-  font-size: 0.79rem;
-  font-weight: 500;
-  color: var(--hero-surface-text);
-  box-shadow: 0 1px 2px rgba(10, 19, 31, 0.06);
-  transition: all var(--dur-micro) var(--ease-smooth);
-}
-
-.cards-cycle-chip:hover {
-  background: var(--hero-surface-well-hover);
-  border-color: var(--accent-border);
-}
-
-.cards-cycle-chip span {
-  color: var(--hero-surface-text);
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cards-cycle-chip strong {
-  color: var(--accent-text);
+.cards-wallet-label {
+  font-size: 0.875rem;
   font-weight: 600;
-  white-space: nowrap;
+  color: var(--hero-surface-muted);
 }
 
-.cards-cycle-chip--missing strong {
-  color: var(--warning);
+.cards-wallet-total {
+  margin-block: 6px 8px;
+  color: var(--hero-surface-text);
+  font-size: clamp(1.875rem, 4vw, 3rem);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.cards-wallet-note {
+  color: var(--hero-surface-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 639px) {
+  .cards-wallet-hero .cards-reward-metric {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .cards-reward-metric .finance-metric__label {
+    justify-content: flex-start;
+  }
+
+  .cards-reward-metric .finance-metric__value {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    text-align: right;
+  }
 }
 
 .cards-missing-notice {
@@ -104,19 +77,10 @@
   line-height: 1.55;
 }
 
-.cards-period-note,
-.cards-privacy-note {
+.cards-period-note {
   font-size: 0.8rem;
   color: var(--text-muted);
   line-height: 1.7;
-}
-
-.cards-period-note {
-  margin-bottom: 16px;
-}
-
-.cards-privacy-note {
-  margin-top: 24px;
 }
 
 /* 2-Column Physical Card Wallet Grid */
@@ -152,28 +116,6 @@
   width: 100%;
   text-align: left;
   border-radius: var(--radius-lg);
-}
-
-.card-brand-icon {
-  width: 96px;
-  height: 44px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  flex-shrink: 0;
-}
-
-.card-brand-icon--logo {
-  background: #FFFFFF;
-  border: 1px solid rgba(15, 23, 42, 0.10);
-}
-
-.card-brand-icon img {
-  width: 82%;
-  height: 24px;
-  object-fit: contain;
 }
 
 /* Card-Color-Adaptive Frosted Status Pill (high contrast on red, green, blue, purple, gold, obsidian) */
@@ -241,13 +183,6 @@
   color: var(--text-muted);
 }
 
-.card-period-footer > div {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
 .card-inline-action {
   min-height: 44px;
   display: inline-flex;
@@ -259,7 +194,7 @@
   font-weight: 500;
   border-radius: 10px;
   color: var(--text-muted);
-  transition: all var(--dur-micro) var(--ease-smooth);
+  transition: background-color var(--dur-micro) var(--ease-smooth), color var(--dur-micro) var(--ease-smooth);
 }
 
 .card-inline-action:hover {
@@ -312,6 +247,56 @@
   flex-wrap: wrap;
   gap: 8px;
   padding-bottom: 6px;
+}
+
+.card-color-options fieldset {
+  padding-bottom: 8px;
+}
+
+.card-color-option {
+  position: relative;
+  display: inline-flex;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.card-color-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.card-color-option > span {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 2px solid var(--line);
+  border-radius: 100vw;
+}
+
+.card-color-option input:checked + span {
+  border-color: var(--text);
+}
+
+.card-color-option input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.card-color-option--default > span {
+  padding-inline: 13px;
+  font-size: 0.8125rem;
+  background: var(--bg-sunken);
+}
+
+.card-field-error {
+  display: block;
+  margin-top: 6px;
+  color: var(--negative);
+  font-size: 0.8125rem;
 }
 
 .cards-archived {
@@ -381,10 +366,59 @@
 }
 
 .card-detail-documents h2,
-.card-detail-categories h2 {
+.card-period-summary h2 {
   font-size: 1.0625rem;
   font-weight: 660;
   margin-bottom: 12px;
+}
+
+.card-period-summary {
+  align-self: start;
+}
+
+.card-period-summary dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.card-period-summary dt {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.card-period-summary dd {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.card-detail-categories > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.card-detail-categories > summary::-webkit-details-marker {
+  display: none;
+}
+
+.card-detail-categories[open] > summary {
+  margin-bottom: 12px;
+}
+
+.card-detail-categories[open] > summary svg {
+  transform: rotate(180deg);
 }
 
 .card-document-link {
@@ -407,6 +441,28 @@
 
 .card-document-link > span:nth-child(2) {
   text-align: end;
+}
+
+.card-document-link > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.statement-actions {
+  max-width: 100%;
+}
+
+.statement-actions > summary {
+  justify-content: flex-start;
+  width: fit-content;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.statement-actions > summary:hover {
+  background: var(--bg-hover);
 }
 
 .card-document-link small {

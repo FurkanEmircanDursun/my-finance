@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeftRight, ArrowRight, ArrowUpRight, Coins, Compass, Edit3, Plus, RefreshCw, Trash2, WifiOff } from 'lucide-react'
+import { ArrowLeftRight, ChevronDown, ChevronRight, Coins, Edit3, Plus, RefreshCw, Trash2, WifiOff } from 'lucide-react'
 import { useStore } from '../store/AppStore'
 import { navigateTo } from '../app/navigation'
+import { RouteLink } from '../app/RouteLink'
 import { useNow } from '../app/useNow'
 import {
   ASSET_INSTRUMENTS,
@@ -17,11 +18,12 @@ import {
 import { cachedAssetRates, isQuoteAvailable, isQuoteStale, refreshAssetRates, type RateSnapshot } from '../platform/rates'
 import { uid } from '../core/hash'
 import { money2 } from '../core/money'
-import { Button, Empty, Field, TextInput } from '../ui/primitives'
+import { Button, Empty, Field, Skeleton, TextInput } from '../ui/primitives'
 import { Select } from '../ui/Select'
 import { FlowScreen } from '../ui/Modal'
 import { MoneyValue } from '../ui/MoneyValue'
 import { FinanceNotice } from '../ui/FinanceNotice'
+import { FinanceMetric } from '../ui/FinanceMetric'
 import { InteractiveDonutChart, type DonutSlice } from '../ui/charts'
 import { Stagger } from '../ui/motion'
 import { useFeedback } from '../ui/Feedback'
@@ -49,7 +51,7 @@ const quoteStamp = (value: AssetQuote) =>
 const provider = (value: AssetQuote) =>
   value.source === 'truncgil' ? 'Truncgil' : value.source === 'frankfurter' ? 'Frankfurter' : 'ExchangeRate-API'
 
-export function AssetsView({ embedded = false }: { embedded?: boolean } = {}) {
+export function AssetsView() {
   const { state, dispatch, overall } = useStore()
   const feedback = useFeedback()
   const now = useNow(60_000)
@@ -182,104 +184,67 @@ export function AssetsView({ embedded = false }: { embedded?: boolean } = {}) {
 
   const assetTotalMinor = portfolio.total ?? portfolio.knownValue ?? 0
   const netWorthMinor = assetTotalMinor - liabilities.statementDebt
+  const ratesLoading = !snapshot && !error
+  const rateWarning = error || snapshot?.warning ||
+    (stale ? 'Bazı fiyatlar güncelliğini yitirdi. Toplam, ekranda belirtilen tarihteki veriye dayanır.' : '')
+  const refreshButton = (
+    <button type="button" className="quiet-button" onClick={() => void refresh(true)} disabled={busy}>
+      <RefreshCw size={15} className={busy ? 'assets-refreshing' : ''} aria-hidden="true" />
+      {busy ? 'Kurlar alınıyor…' : rateWarning ? 'Yeniden dene' : 'Kurları yenile'}
+    </button>
+  )
 
   return (
     <div className="assets-page space-y-5">
-      {!embedded ? (
-        <header className="dashboard-title">
-          <div>
-            <h1>Varlıklar & Portföy</h1>
-            <p>Altın, gümüş, döviz portföyün, net varlık dengen ve canlı kur çevirici</p>
-          </div>
-          <Button variant="primary" onClick={() => setEditor({ holding: null })}>
-            <Plus size={17} /> Varlık ekle
-          </Button>
-        </header>
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-title font-semibold text-ink">Altın, Gümüş & Döviz Portföyü</h2>
-            <p className="text-label text-muted">Canlı piyasa kurlarıyla varlıkların ve net bilanço</p>
-          </div>
-          <Button variant="primary" onClick={() => setEditor({ holding: null })}>
-            <Plus size={16} /> Varlık ekle
-          </Button>
+      <header className="dashboard-title">
+        <div>
+          <h1 className="max-[799px]:sr-only">Varlıklar</h1>
+          <p>Altın, gümüş ve döviz birikimlerinin TL karşılığını izle.</p>
         </div>
-      )}
-      {!embedded && <FinanceNotice />}
+        {holdings.length > 0 && (
+          <Button variant="primary" onClick={() => setEditor({ holding: null })}>
+            <Plus size={17} aria-hidden="true" /> Varlık ekle
+          </Button>
+        )}
+      </header>
 
-      <Stagger index={0}>
+      {holdings.length > 0 && <Stagger index={0}>
         <section className="bento-hero bento-hero--gold assets-summary" aria-labelledby="assets-total-title">
           <div className="assets-summary-value min-w-0 flex-1">
             <h2 id="assets-total-title">
-              {portfolio.missing ? 'Portföy değerini tamamlıyoruz' : 'Varlıklarının TL karşılığı'}
+              {portfolio.missing && portfolio.knownValue !== null ? 'Fiyatı bilinen varlıkların değeri' : 'Varlıklarının TL karşılığı'}
             </h2>
             <div className="assets-total">
-              {holdings.length && portfolio.total !== null ? (
-                <MoneyValue value={portfolio.total} />
+              {ratesLoading && portfolio.total === null ? (
+                <Skeleton className="h-9 w-36" />
+              ) : portfolio.total !== null || portfolio.knownValue !== null ? (
+                <MoneyValue value={(portfolio.total ?? portfolio.knownValue)!} />
               ) : (
                 <span className="num">—</span>
               )}
             </div>
             <p>
-              {portfolio.missing ? (
-                <>
-                  {portfolio.missing} kaydın fiyatı bulunamadı.
-                  {portfolio.knownValue !== null && portfolio.knownValue > 0 && (
-                    <>
-                      {' '}
-                      Fiyatlanabilen bölüm:{' '}
-                      <span className="num font-semibold text-[var(--hero-surface-text)]">
-                        {money2(portfolio.knownValue)}
-                      </span>.
-                    </>
-                  )}
-                </>
-              ) : holdings.length ? (
-                'Güncel kaynak fiyatlarıyla tahmini değer. Gelir veya banka bakiyesi değildir.'
-              ) : (
-                'Altın, gümüş veya dövizini ekleyerek birikim portföyünü canlı izle.'
-              )}
+              {ratesLoading ? 'Piyasa fiyatları alınıyor…'
+                : portfolio.missing ? `${portfolio.missing} varlık için fiyat bulunamadı.`
+                  : `${holdings.length} varlık kaleminin kaynak fiyatlarına göre tahmini değeri.`}
             </p>
 
-            {/* Net Worth vs Liabilities Mini Wells */}
-            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              <div className="overview-hero__metric">
-                <span className="overview-hero__metric-label">Portföy Toplamı</span>
-                <span className="overview-hero__metric-value">
-                  <MoneyValue value={assetTotalMinor} />
-                </span>
-                <span className="overview-hero__metric-sub">{holdings.length} varlık kalemi</span>
-              </div>
-              <div className="overview-hero__metric">
-                <span className="overview-hero__metric-label">Kayıtlı Ekstre Borcu</span>
-                <span className="overview-hero__metric-value">
-                  <MoneyValue value={liabilities.statementDebt} />
-                </span>
-                <span className="overview-hero__metric-sub">
-                  Açık taksit: {money2(liabilities.installmentRemaining)}
-                </span>
-              </div>
-              <div className="overview-hero__metric">
-                <span className="overview-hero__metric-label">Net Varlık (Portföy − Borç)</span>
-                <span className="overview-hero__metric-value">
-                  <MoneyValue value={netWorthMinor} />
-                </span>
-                <span className="overview-hero__metric-sub">360° servet dengesi</span>
-              </div>
+            <div className="mt-4 grid grid-cols-1 gap-2.5 min-[480px]:grid-cols-2">
+              <FinanceMetric
+                label="Kayıtlı ekstre borcu"
+                value={<MoneyValue value={liabilities.statementDebt} />}
+                detail={<>Açık taksit <MoneyValue value={liabilities.installmentRemaining} /></>}
+              />
+              <FinanceMetric
+                label={portfolio.missing ? 'Fiyatı bilinen net varlık' : 'Net varlık'}
+                value={portfolio.total === null && portfolio.knownValue === null ? '—' : <MoneyValue value={netWorthMinor} />}
+                detail="Portföy değeri eksi ekstre borcu"
+              />
             </div>
           </div>
 
           <div className="assets-summary-state">
-            <button
-              type="button"
-              className="quiet-button"
-              onClick={() => void refresh(true)}
-              disabled={busy}
-            >
-              <RefreshCw size={15} className={busy ? 'assets-refreshing' : ''} />
-              {busy ? 'Kurlar alınıyor' : 'Kurları yenile'}
-            </button>
+            {refreshButton}
             <p role="status">
               {busy
                 ? 'Kaynaklar kontrol ediliyor.'
@@ -289,7 +254,7 @@ export function AssetsView({ embedded = false }: { embedded?: boolean } = {}) {
                     ? 'Fiyatlar henüz bulunamadı.'
                     : 'Fiyatlar hazırlanıyor.'}
             </p>
-            {holdings.length > 0 && (
+            {oldest && (
               <span className={`assets-rate-badge ${stale || cached ? 'is-cached' : ''}`}>
                 {stale
                   ? 'Eski fiyat · tarihi kontrol et'
@@ -302,19 +267,12 @@ export function AssetsView({ embedded = false }: { embedded?: boolean } = {}) {
             )}
           </div>
         </section>
-      </Stagger>
+      </Stagger>}
 
-      {(error || snapshot?.warning || stale) && (
+      {holdings.length > 0 && rateWarning && (
         <div className="assets-notice" role="status">
-          <WifiOff size={18} />
-          <p>
-            {error ||
-              snapshot?.warning ||
-              'Bazı fiyatlar güncelliğini yitirdi. Toplam, ekranda belirtilen tarihteki veriye dayanır.'}
-          </p>
-          <button type="button" onClick={() => void refresh(true)} disabled={busy}>
-            Yeniden dene
-          </button>
+          <WifiOff size={18} aria-hidden="true" />
+          <p>{rateWarning}</p>
         </div>
       )}
 
@@ -337,7 +295,7 @@ export function AssetsView({ embedded = false }: { embedded?: boolean } = {}) {
                         className="assets-holding-main"
                         onClick={() => setEditor({ holding })}
                       >
-                        <span className="assets-instrument-mark" style={{ color: instrument.color }}>
+                        <span className="assets-instrument-mark" style={{ color: instrument.color }} aria-hidden="true">
                           <Coins size={20} />
                         </span>
                         <span className="assets-holding-copy">
@@ -353,7 +311,7 @@ export function AssetsView({ embedded = false }: { embedded?: boolean } = {}) {
                         </span>
                         <span className="assets-holding-value">
                           <strong className="num">{value === null ? '—' : money2(value)}</strong>
-                          <Edit3 size={14} />
+                          <Edit3 size={14} aria-hidden="true" />
                         </span>
                       </button>
                       <button
@@ -362,7 +320,7 @@ export function AssetsView({ embedded = false }: { embedded?: boolean } = {}) {
                         aria-label={`${instrument.label} varlığını sil`}
                         onClick={() => remove(holding)}
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={16} aria-hidden="true" />
                       </button>
                     </li>
                   )
@@ -389,16 +347,18 @@ export function AssetsView({ embedded = false }: { embedded?: boolean } = {}) {
                   </div>
                   <ul className="mizan-scroll-box mizan-scroll-box--lg">
                     {distribution.map((item) => (
-                      <li
-                        key={item.id}
-                        onMouseEnter={() => setActiveInstrument(item.id)}
-                        onMouseLeave={() => setActiveInstrument(null)}
-                      >
-                        <span style={{ background: item.color }} />
-                        <strong>{item.label}</strong>
-                        <span className="num">
-                          %{Math.round((item.value / portfolio.knownValue!) * 100)}
-                        </span>
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          aria-pressed={activeInstrument === item.id}
+                          onClick={() => setActiveInstrument(activeInstrument === item.id ? null : item.id)}
+                        >
+                          <i aria-hidden="true" style={{ background: item.color }} />
+                          <strong>{item.label}</strong>
+                          <span className="num">
+                            %{Math.round((item.value / portfolio.knownValue!) * 100)}
+                          </span>
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -414,43 +374,39 @@ export function AssetsView({ embedded = false }: { embedded?: boolean } = {}) {
         <div className="mt-6">
           <Empty
             icon={<Coins size={26} />}
-            title="Birikimlerine bir yer aç."
-            description="Gram altın, çeyrek altın, gümüş, dolar veya euro. Yalnızca elindeki miktarı yaz; TL karşılığını Mizan canlı hesaplasın."
+            title="İlk varlığını ekle"
+            description="Elindeki altın, gümüş veya döviz miktarını kaydet. Güncel TL karşılığını burada görebilirsin."
             action={
               <Button variant="primary" onClick={() => setEditor({ holding: null })}>
-                İlk varlığını ekle <ArrowUpRight size={16} />
+                <Plus size={16} aria-hidden="true" /> Varlık ekle
               </Button>
             }
           />
         </div>
       )}
 
-      <LiveRateConverter quotes={quotes} />
-
-      {/* ── Bridge between Assets & Future What-If Scenario ────────────────── */}
-      <section className="bento-card flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-1 items-start gap-3.5">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent-border bg-accent-soft text-accent-text">
-            <Compass size={20} />
-          </span>
-          <div className="min-w-0">
-            <span className="text-micro font-medium uppercase text-accent-text">
-              Varlıklar × Gelecek Senaryo Köprüsü
-            </span>
-            <h2 className="mt-0.5 text-body font-semibold text-ink">
-              Portföyün tasarruf hedefini ne kadar hızlandırıyor?
-            </h2>
-            <p className="mt-0.5 text-label text-muted">
-              {assetTotalMinor > 0
-                ? `${money2(assetTotalMinor)} portföy değerini ve aylık ek tasarruf senaryolarını Plan & Bütçe Merkezindeki canlı "Ne Olur?" simülatöründe test et.`
-                : 'Varlık portföyünü ve aylık ek tasarruflarını birleştirerek hedef tarihini kaç ay öne çekebileceğini canlı simüle et.'}
-            </p>
-          </div>
+      <details className="bento-card assets-converter">
+        <summary>
+          <ArrowLeftRight size={18} aria-hidden="true" />
+          <span>Altın ve döviz çevirici</span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </summary>
+        <div className="border-t border-line pt-4">
+          {holdings.length === 0 && (
+            <div className="flex flex-wrap items-center gap-3">
+              {refreshButton}
+              <p role="status" className="text-label text-muted">
+                {rateWarning || (busy ? 'Fiyatlar alınıyor…' : oldest ? `${quoteStamp(oldest)} itibarıyla` : 'Fiyat bulunamadı.')}
+              </p>
+            </div>
+          )}
+          <LiveRateConverter quotes={quotes} />
         </div>
-        <Button size="sm" variant="primary" onClick={() => navigateTo('future')}>
-          What-If Simülatöründe Test Et <ArrowRight size={14} />
-        </Button>
-      </section>
+      </details>
+
+      <RouteLink view="future" routeId="scenario" onNavigate={navigateTo} className="quiet-button">
+        Tasarruf senaryosu <ChevronRight size={16} aria-hidden="true" />
+      </RouteLink>
 
       <details className="assets-methodology">
         <summary>Fiyatlar nasıl hesaplanıyor?</summary>
@@ -477,6 +433,7 @@ export function AssetsView({ embedded = false }: { embedded?: boolean } = {}) {
           </div>
         </div>
       </details>
+      <FinanceNotice />
 
       {editor && (
         <AssetEditor
@@ -498,30 +455,22 @@ function LiveRateConverter({ quotes }: { quotes: AssetQuotes }) {
   const numericAmount = useMemo(() => {
     const cleaned = amountText.trim().replace(/\./g, '').replace(',', '.')
     const parsed = Number(cleaned)
-    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
+    return cleaned && Number.isFinite(parsed) && parsed >= 0 ? parsed : null
   }, [amountText])
 
   const amountInTry = useMemo(() => {
-    if (sourceUnit === 'try') return numericAmount
+    if (numericAmount === null || sourceUnit === 'try') return numericAmount
     const q = quotes[sourceUnit]
-    return q && q.tryPerUnit > 0 ? numericAmount * q.tryPerUnit : 0
+    if (!q || q.tryPerUnit <= 0) return null
+    const converted = numericAmount * q.tryPerUnit
+    return Number.isFinite(converted * 100) ? converted : null
   }, [numericAmount, sourceUnit, quotes])
 
   const fmtQty = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 3 })
 
   return (
-    <section className="bento-card" aria-label="Canlı altın ve döviz çevirici">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <span className="text-micro font-medium uppercase text-gold">Canlı Kur & Altın Masası</span>
-          <h2 className="mt-0.5 text-title font-semibold text-ink">
-            Anlık Döviz & Altın Çevirici
-          </h2>
-        </div>
-        <ArrowLeftRight size={18} className="text-gold" />
-      </div>
-
-      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+    <div>
+      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-5" aria-label="Birim fiyatlar">
         {ASSET_INSTRUMENTS.map((inst) => {
           const q = quotes[inst.id]
           return (
@@ -530,7 +479,7 @@ function LiveRateConverter({ quotes }: { quotes: AssetQuotes }) {
               className="min-w-0 rounded-[var(--radius)] border border-line bg-sunken px-3 py-2.5"
             >
               <div className="flex items-center gap-1.5 truncate text-xs font-medium text-muted">
-                <i className="h-2 w-2 shrink-0 rounded-full" style={{ background: inst.color }} />
+                <i className="h-2 w-2 shrink-0 rounded-full" style={{ background: inst.color }} aria-hidden="true" />
                 <span className="truncate">{inst.label}</span>
               </div>
               <strong className="num mt-1 block break-words text-body font-semibold text-ink">
@@ -544,10 +493,14 @@ function LiveRateConverter({ quotes }: { quotes: AssetQuotes }) {
       <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_200px]">
         <Field label="Çevrilecek miktar">
           <TextInput
+            name="conversionAmount"
             inputMode="decimal"
+            autoComplete="off"
+            maxLength={24}
             value={amountText}
             onChange={(e) => setAmountText(e.target.value)}
-            placeholder="10000"
+            placeholder="Örn. 10000"
+            aria-invalid={Boolean(amountText.trim() && numericAmount === null)}
           />
         </Field>
         <Field label="Kaynak birim">
@@ -566,17 +519,23 @@ function LiveRateConverter({ quotes }: { quotes: AssetQuotes }) {
           />
         </Field>
       </div>
+      {amountText.trim() && numericAmount === null && (
+        <p className="mt-2 text-label text-negative" role="alert">Geçerli bir miktar yaz. Örnek: 12,50</p>
+      )}
+      {numericAmount !== null && amountInTry === null && (
+        <p className="mt-2 text-label text-muted" role="status">Seçtiğin birimin fiyatı bulunamadı.</p>
+      )}
 
-      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6" aria-label="Çeviri sonuçları">
         <div className="min-w-0 rounded-[var(--radius)] border border-accent-border bg-accent-soft p-3">
           <span className="block truncate text-xs font-medium text-accent-text">Türk Lirası</span>
           <strong className="num mt-1 block break-words text-body font-semibold text-ink">
-            {money2(Math.round(amountInTry * 100))}
+            {amountInTry === null ? '—' : money2(Math.round(amountInTry * 100))}
           </strong>
         </div>
         {ASSET_INSTRUMENTS.map((inst) => {
           const q = quotes[inst.id]
-          const converted = q && q.tryPerUnit > 0 ? amountInTry / q.tryPerUnit : null
+          const converted = amountInTry !== null && q && q.tryPerUnit > 0 ? amountInTry / q.tryPerUnit : null
           return (
             <div
               key={inst.id}
@@ -590,7 +549,7 @@ function LiveRateConverter({ quotes }: { quotes: AssetQuotes }) {
           )
         })}
       </div>
-    </section>
+    </div>
   )
 }
 
@@ -663,7 +622,9 @@ function AssetEditor({
           hint="En fazla 6 ondalık basamak. Örnek: 12,5"
         >
           <TextInput
+            name="assetQuantity"
             inputMode="decimal"
+            autoComplete="off"
             value={quantity}
             maxLength={24}
             onChange={(event) => setQuantity(event.target.value)}

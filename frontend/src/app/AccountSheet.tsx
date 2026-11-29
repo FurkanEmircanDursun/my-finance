@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ChevronDown, CircleCheck, CloudOff, Eye, EyeOff, LogOut, Mail, RefreshCw, TriangleAlert } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Button, Field, Skeleton, TextInput } from '../ui/primitives'
@@ -16,8 +16,6 @@ import { AppleMark } from './AppleConnectButton'
 import { UserFacingError } from '../core/errors'
 import { PrivacyPolicyLink } from './legalLinks'
 
-export { PrivacyPolicyLink } from './legalLinks'
-
 /**
  * Hesap ve senkron — the whole cloud story on one screen, and only when asked.
  *
@@ -33,30 +31,53 @@ export { PrivacyPolicyLink } from './legalLinks'
  */
 export function AccountSheet({ open, onClose, startDeletion = false }: { open: boolean; onClose: () => void; startDeletion?: boolean }) {
   const { cloudAvailable, authReady, authUser, authError, retryAuth, sessionError } = useStore()
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const deleteOpener = useRef<HTMLButtonElement | null>(null)
+  const signedIn = authUser && !authUser.isAnonymous
+  const deleting = Boolean(signedIn && (startDeletion || deleteOpen))
+
+  useEffect(() => {
+    if (deleting || !deleteOpener.current) return
+    deleteOpener.current.focus()
+    deleteOpener.current = null
+  }, [deleting])
+
+  const closeDeletion = () => {
+    if (startDeletion) onClose()
+    else setDeleteOpen(false)
+  }
 
   return (
-    <FlowScreen open={open} onClose={onClose} title="Hesap ve senkron">
-      {sessionError && <p className="mb-4 text-body text-negative" role="alert">{sessionError}</p>}
-      {authError && (
-        <div className="mb-5 space-y-2" role="alert">
-          <p className="text-body text-negative">{authError}</p>
-          <Button size="sm" onClick={retryAuth}>Bağlantıyı yeniden dene</Button>
-        </div>
+    <FlowScreen open={open} onClose={onClose} title={deleting ? 'Hesabı sil' : 'Hesap ve senkron'}>
+      {deleting && authUser && (
+        <DeleteAccountForm user={authUser} onClose={closeDeletion} onDeleted={onClose} />
       )}
-      {!cloudAvailable ? (
-        <p className="text-body text-muted">Bu dağıtımda Firebase bağlantısı yapılandırılmamış.</p>
-      ) : !authReady ? (
-        <div className="space-y-3">
-          <Skeleton className="h-11 w-full" />
-          <Skeleton className="h-11 w-full" />
-          <Skeleton className="h-11 w-full" />
-        </div>
-      ) : authUser && !authUser.isAnonymous ? (
-        <SignedIn user={authUser} startDeletion={startDeletion} />
-      ) : (
-        <AccountSignInForm upgrading={authUser?.isAnonymous === true} />
-      )}
-      <PrivacyPolicyLink />
+      <div hidden={deleting}>
+        {sessionError && <p className="mb-4 text-body text-negative" role="alert">{sessionError}</p>}
+        {authError && (
+          <div className="mb-5 space-y-2" role="alert">
+            <p className="text-body text-negative">{authError}</p>
+            <Button onClick={retryAuth}>Bağlantıyı yeniden dene</Button>
+          </div>
+        )}
+        {!cloudAvailable ? (
+          <p className="text-body text-muted">Hesap bağlantısı şu anda kullanılamıyor.</p>
+        ) : !authReady ? (
+          <div className="space-y-3" role="status" aria-label="Hesap yükleniyor">
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-11 w-full" />
+          </div>
+        ) : signedIn ? (
+          <SignedIn user={authUser} onDelete={(opener) => {
+            deleteOpener.current = opener
+            setDeleteOpen(true)
+          }} />
+        ) : (
+          <AccountSignInForm upgrading={authUser?.isAnonymous === true} />
+        )}
+        <PrivacyPolicyLink />
+      </div>
     </FlowScreen>
   )
 }
@@ -64,6 +85,7 @@ export function AccountSheet({ open, onClose, startDeletion = false }: { open: b
 /* ── Signed out ──────────────────────────────────────────────────────────── */
 
 type Busy = 'apple' | 'google' | 'email' | 'create' | 'reset' | null
+type SignInFeedback = { kind: Exclude<Busy, null>; tone: 'error' | 'notice'; text: string }
 
 export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
   const { refreshAuthUser } = useStore()
@@ -71,53 +93,78 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
   const [password, setPassword] = useState('')
   const [reveal, setReveal] = useState(false)
   const [busy, setBusy] = useState<Busy>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState<SignInFeedback | null>(null)
   const [noMatch, setNoMatch] = useState(false)
   const [emailTouched, setEmailTouched] = useState(false)
+  const [passwordTouched, setPasswordTouched] = useState(false)
+  const [shortPassword, setShortPassword] = useState(false)
+  const emailErrorId = useId()
+  const passwordId = useId()
+  const passwordHintId = useId()
+  const passwordErrorId = useId()
+  const form = useRef<HTMLFormElement>(null)
+  const recoveryHeading = useRef<HTMLParagraphElement>(null)
 
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim())
+  const emailError = emailTouched && !emailOk
+    ? email.trim() ? 'Geçerli bir e-posta adresi gir.' : 'E-posta adresini gir.'
+    : null
+  const passwordError = shortPassword
+    ? 'Yeni hesap için en az 6 karakter kullan.'
+    : passwordTouched && !password ? 'Şifreni gir.' : null
+  const providerFeedback = feedback?.kind === 'apple' || feedback?.kind === 'google'
+
+  useEffect(() => {
+    if (noMatch) recoveryHeading.current?.focus()
+  }, [noMatch])
+
+  function focusField(name: 'email' | 'password') {
+    const input = form.current?.elements.namedItem(name)
+    if (input instanceof HTMLInputElement) input.focus()
+  }
 
   const edit = (setter: (value: string) => void) => (value: string) => {
     setter(value)
-    // Whatever was said about the last attempt no longer describes this one.
-    setError(null)
-    setNotice(null)
+    setFeedback(null)
     setNoMatch(false)
+    setShortPassword(false)
   }
 
   const run = async (kind: Exclude<Busy, null>, action: () => Promise<void>) => {
+    if (busy) return
     setBusy(kind)
-    setError(null)
-    setNotice(null)
+    setFeedback(null)
     try {
       await action()
     } catch (err) {
-      setError(authErrorMessage(err))
+      setFeedback({ kind, tone: 'error', text: authErrorMessage(err) })
     } finally {
       setBusy(null)
     }
   }
 
-  const apple = () =>
-    run('apple', async () => {
-      const outcome = await signInWithApple()
+  const signInWithProvider = (kind: 'apple' | 'google') =>
+    run(kind, async () => {
+      const outcome = kind === 'apple' ? await signInWithApple() : await signInWithGoogle()
       if (outcome === 'done') refreshAuthUser()
-      if (outcome === 'redirecting') setNotice('Apple’a yönlendiriliyorsun…')
-      if (outcome === 'cancelled') setNotice('Giriş iptal edildi. İstediğin zaman yeniden deneyebilirsin.')
-    })
-
-  const google = () =>
-    run('google', async () => {
-      const outcome = await signInWithGoogle()
-      if (outcome === 'done') refreshAuthUser()
-      if (outcome === 'redirecting') setNotice("Google'a yönlendiriliyorsun…")
-      if (outcome === 'cancelled') setNotice('Giriş iptal edildi. İstediğin zaman yeniden deneyebilirsin.')
+      if (outcome === 'redirecting') {
+        const provider = kind === 'apple' ? 'Apple’a' : 'Google’a'
+        setFeedback({ kind, tone: 'notice', text: `${provider} yönlendiriliyorsun…` })
+      }
+      if (outcome === 'cancelled') {
+        setFeedback({ kind, tone: 'notice', text: 'Giriş iptal edildi. İstediğin zaman yeniden deneyebilirsin.' })
+      }
     })
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (!emailOk || !password || busy) return
+    if (busy || noMatch) return
+    setEmailTouched(true)
+    setPasswordTouched(true)
+    if (!emailOk || !password) {
+      focusField(!emailOk ? 'email' : 'password')
+      return
+    }
     void run('email', async () => {
       const outcome = await continueWithEmail(email, password)
       if (outcome === 'signed-in') refreshAuthUser()
@@ -127,7 +174,8 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
 
   const create = () => {
     if (password.length < 6) {
-      setError('Hesap oluşturmak için şifre en az 6 karakter olmalı.')
+      setShortPassword(true)
+      focusField('password')
       return
     }
     void run('create', async () => {
@@ -139,7 +187,7 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
         // send them in a circle. What is left is a reset, or another way in.
         if ((err as { code?: string })?.code === 'auth/email-already-in-use') {
           throw new UserFacingError(
-            'Bu e-posta zaten kayıtlı ve şifre uyuşmuyor. "Şifremi sıfırla"yı dene; hesabı Google veya Apple ile açtıysan ilgili yöntemle devam et.',
+            'Bu e-posta zaten kayıtlı ve şifre uyuşmuyor. Şifreni sıfırlayabilir ya da hesabını açtığın yöntemle devam edebilirsin.',
           )
         }
         throw err
@@ -148,11 +196,27 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
     })
   }
 
-  const reset = () =>
-    run('reset', async () => {
+  const reset = () => {
+    setEmailTouched(true)
+    if (!emailOk) {
+      focusField('email')
+      return
+    }
+    void run('reset', async () => {
       await sendPasswordReset(email)
-      setNotice('Bu adreste bir hesap varsa şifre sıfırlama bağlantısı gönderildi. Gelen kutunu ve spam klasörünü kontrol et.')
+      setFeedback({
+        kind: 'reset', tone: 'notice',
+        text: 'Bu adreste bir hesap varsa şifre sıfırlama bağlantısı gönderildi. Gelen kutunu ve spam klasörünü kontrol et.',
+      })
     })
+  }
+
+  const feedbackMessage = feedback && (
+    <p className={clsx('text-label', feedback.tone === 'error' ? 'text-negative' : 'text-muted')}
+      role={feedback.tone === 'error' ? 'alert' : 'status'}>
+      {feedback.text}
+    </p>
+  )
 
   return (
     <div className="space-y-5">
@@ -163,106 +227,107 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
         </p>
       )}
 
-      <p className="text-body text-muted">
-        Kayıtların Firebase hesabında saklanır. Telefonunda ve bilgisayarında aynı hesapla giriş yapabilirsin.
-        Hesabını açmadan önce aşağıdaki yasal belgeleri inceleyebilirsin.
-      </p>
+      <p className="text-body text-muted">Telefonunda ve bilgisayarında aynı hesapla kayıtlarına erişebilirsin.</p>
 
       <div className="space-y-2.5">
-        <Button className="apple-connect-button w-full" onClick={apple} disabled={busy !== null} aria-busy={busy === 'apple'}>
+        <Button className="apple-connect-button w-full" onClick={() => void signInWithProvider('apple')} disabled={busy !== null} aria-busy={busy === 'apple'}>
           <AppleMark />
           {busy === 'apple' ? 'Apple bekleniyor…' : 'Apple ile devam et'}
         </Button>
 
-        <Button className="google-connect-button w-full" onClick={google} disabled={busy !== null} aria-busy={busy === 'google'}>
+        <Button className="google-connect-button w-full" onClick={() => void signInWithProvider('google')} disabled={busy !== null} aria-busy={busy === 'google'}>
           <GoogleMark />
           {busy === 'google' ? 'Google bekleniyor…' : 'Google ile devam et'}
         </Button>
       </div>
 
-      {error && <p className="text-body text-negative" role="alert">{error}</p>}
-      {notice && <p className="text-body text-muted" role="status">{notice}</p>}
+      {providerFeedback && feedbackMessage}
 
       <details className="account-email-options group">
-      <summary className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-[var(--radius)] border border-line bg-sunken px-3.5 text-body font-medium text-ink transition-colors hover:border-line-strong hover:bg-hover">
-        <span className="inline-flex items-center gap-2.5">
-          <Mail size={16} className="text-accent-text" />
-          E-posta ile devam et
-        </span>
-        <ChevronDown size={16} className="text-muted transition-transform duration-200 group-open:rotate-180" />
-      </summary>
-      <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
-        <Field
-          label="E-posta"
-          hint={emailTouched && !emailOk ? 'Geçerli bir e-posta adresi gir (örn. ad@eposta.com).' : undefined}
-        >
-          <TextInput
-            type="email"
-            name="email"
-            autoComplete="email"
-            inputMode="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder="ornek@eposta.com"
-            value={email}
-            aria-invalid={emailTouched && !emailOk}
-            onBlur={() => { if (email.trim()) setEmailTouched(true) }}
-            onChange={(e) => edit(setEmail)(e.target.value)}
-          />
-        </Field>
-
-        <Field label="Şifre" hint={noMatch ? undefined : 'Hesabın yoksa bir sonraki adımda oluşturabilirsin.'}>
-          <div className="relative">
-            <TextInput
-              type={reveal ? 'text' : 'password'}
-              name="password"
-              autoComplete={noMatch ? 'new-password' : 'current-password'}
-              className="pr-11"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => edit(setPassword)(e.target.value)}
-            />
-            <button
-              type="button"
-              onClick={() => setReveal((v) => !v)}
-              aria-label={reveal ? 'Şifreyi gizle' : 'Şifreyi göster'}
-              aria-pressed={reveal}
-              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted hover:text-ink"
-            >
-              {reveal ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius)] border border-line bg-sunken px-3.5 text-body font-medium text-ink transition-colors hover:border-line-strong hover:bg-hover">
+          <span className="inline-flex items-center gap-2.5">
+            <Mail size={16} className="text-accent-text" aria-hidden="true" />
+            E-posta ile devam et
+          </span>
+          <ChevronDown size={16} className="text-muted transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <form ref={form} onSubmit={submit} className="mt-4 space-y-4" noValidate>
+          <div>
+            <Field label="E-posta">
+              <TextInput
+                required
+                type="email"
+                name="email"
+                autoComplete="email"
+                inputMode="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="ornek@eposta.com…"
+                value={email}
+                aria-invalid={Boolean(emailError)}
+                aria-describedby={emailError ? emailErrorId : undefined}
+                onBlur={() => { if (email.trim()) setEmailTouched(true) }}
+                onChange={(e) => edit(setEmail)(e.target.value)}
+              />
+            </Field>
+            <p id={emailErrorId} aria-live="polite" className="text-label text-negative [&:not(:empty)]:mt-1.5">{emailError}</p>
           </div>
-        </Field>
-
-        {noMatch ? (
-          <div className="space-y-3 rounded-[var(--radius-lg)] bg-sunken p-4" role="status">
-            <div>
-              <p className="text-body font-medium text-ink">Bu bilgilerle giriş yapılamadı</p>
-              <p className="mt-0.5 text-label text-muted">
-                Bu e-postayla hesap açılmamış olabilir ya da şifre yanlış. Hangisi olduğunu güvenlik için
-                söyleyemiyoruz.
-              </p>
+          <div>
+            <label htmlFor={passwordId} className="mb-1.5 block text-label font-medium text-muted">Şifre</label>
+            <div className="relative">
+              <TextInput
+                required
+                id={passwordId}
+                type={reveal ? 'text' : 'password'}
+                name="password"
+                autoComplete={noMatch ? 'new-password' : 'current-password'}
+                className="pr-11"
+                value={password}
+                aria-invalid={Boolean(passwordError)}
+                aria-describedby={passwordError ? passwordErrorId : noMatch ? undefined : passwordHintId}
+                onChange={(e) => edit(setPassword)(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => setReveal((v) => !v)}
+                aria-label={reveal ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted hover:text-ink"
+              >
+                {reveal ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+              </button>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="primary" onClick={create} disabled={busy !== null}>
-                {busy === 'create' ? 'Oluşturuluyor…' : 'Yeni hesap oluştur'}
+            <p id={passwordErrorId} aria-live="polite" className="text-label text-negative [&:not(:empty)]:mt-1.5">{passwordError}</p>
+            {!passwordError && !noMatch && (
+              <p id={passwordHintId} className="mt-1.5 text-label text-faint">Hesabın yoksa bir sonraki adımda oluşturabilirsin.</p>
+            )}
+          </div>
+          {noMatch ? (
+            <div className="space-y-3 rounded-[var(--radius)] bg-sunken p-3.5">
+              <div>
+                <p ref={recoveryHeading} tabIndex={-1} className="text-body font-medium text-ink">Bu bilgilerle giriş yapılamadı</p>
+                <p className="mt-1 text-label text-muted">Yeni hesap oluşturabilir veya şifre sıfırlama bağlantısı isteyebilirsin.</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="primary" onClick={create} disabled={busy !== null} aria-busy={busy === 'create'}>
+                  {busy === 'create' ? 'Oluşturuluyor…' : 'Yeni hesap oluştur'}
+                </Button>
+                <Button onClick={reset} disabled={busy !== null} aria-busy={busy === 'reset'}>
+                  {busy === 'reset' ? 'Gönderiliyor…' : 'Şifremi sıfırla'}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" variant="primary" disabled={busy !== null} aria-busy={busy === 'email'}>
+                {busy === 'email' ? 'Kontrol ediliyor…' : 'Devam et'}
               </Button>
-              <Button onClick={reset} disabled={busy !== null || !emailOk}>
-                {busy === 'reset' ? 'Gönderiliyor…' : 'Şifremi sıfırla'}
+              <Button variant="ghost" onClick={reset} disabled={busy !== null} aria-busy={busy === 'reset'}>
+                {busy === 'reset' ? 'Gönderiliyor…' : 'Şifremi unuttum'}
               </Button>
             </div>
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" variant="primary" disabled={busy !== null || !emailOk || !password}>
-              {busy === 'email' ? 'Kontrol ediliyor…' : 'Devam et'}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={reset} disabled={busy !== null || !emailOk}>
-              {busy === 'reset' ? 'Gönderiliyor…' : 'Şifremi unuttum'}
-            </Button>
-          </div>
-        )}
-      </form>
+          )}
+          {!providerFeedback && feedbackMessage}
+        </form>
       </details>
 
     </div>
@@ -277,13 +342,12 @@ const PROVIDER: Record<string, string> = {
   password: 'E-posta',
 }
 
-function SignedIn({ user, startDeletion }: { user: AuthUser; startDeletion: boolean }) {
-  const { state, sync, authUser, eraseCloud, logout, historyReady } = useStore()
+function SignedIn({ user, onDelete }: { user: AuthUser; onDelete: (opener: HTMLButtonElement) => void }) {
+  const { state, sync, eraseCloud, logout, historyReady } = useStore()
   const [leaving, setLeaving] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [wipeOpen, setWipeOpen] = useState(false)
-  const [deleteOpen, setDeleteOpen] = useState(false)
 
   const via = user.providers.map((p) => PROVIDER[p]).filter(Boolean).join(' · ')
   const name = user.displayName ?? user.email ?? 'Hesabım'
@@ -344,7 +408,7 @@ function SignedIn({ user, startDeletion }: { user: AuthUser; startDeletion: bool
         </Button>
       </div>
 
-      <Disclosure title="Veri ve hesap" initiallyOpen={startDeletion}>
+      <Disclosure title="Veri ve hesap">
         <div className="space-y-5">
           <div className="space-y-2">
             <Button variant="danger" onClick={() => setWipeOpen(true)} disabled={busy}>
@@ -355,7 +419,7 @@ function SignedIn({ user, startDeletion }: { user: AuthUser; startDeletion: bool
             </p>
           </div>
           <div className="space-y-2">
-            <Button variant="danger" onClick={() => setDeleteOpen(true)} disabled={busy}>
+            <Button variant="danger" onClick={(event) => onDelete(event.currentTarget)} disabled={busy}>
               Hesabımı sil
             </Button>
             <p className="text-label text-faint">Hesap ve buluttaki tüm veriler kalıcı olarak silinir.</p>
@@ -384,8 +448,6 @@ function SignedIn({ user, startDeletion }: { user: AuthUser; startDeletion: bool
         onCancel={() => setWipeOpen(false)}
         onConfirm={wipe}
       />
-
-      {deleteOpen && authUser && <DeleteAccountDialog user={authUser} onClose={() => setDeleteOpen(false)} />}
     </div>
   )
 }
@@ -455,13 +517,18 @@ function StatusPanel() {
  * again *before* anything is erased — a refusal halfway through would have wiped
  * the cloud copy of an account that then could not be closed.
  */
-function DeleteAccountDialog({ user, onClose }: { user: AuthUser; onClose: () => void }) {
+function DeleteAccountForm({ user, onClose, onDeleted }: { user: AuthUser; onClose: () => void; onDeleted: () => void }) {
   const { eraseCloud } = useStore()
   const usesApple = user.providers.includes('apple.com')
   const usesPassword = !usesApple && user.providers.includes('password')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const introduction = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => {
+    introduction.current?.focus()
+  }, [])
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -471,7 +538,7 @@ function DeleteAccountDialog({ user, onClose }: { user: AuthUser; onClose: () =>
     try {
       const nativeIdToken = await reauthenticate(usesPassword ? password : undefined, { revokeApple: usesApple, expectedUid: user.uid })
       await eraseCloud({ deleteAccount: true, nativeIdToken })
-      onClose()
+      onDeleted()
     } catch (err) {
       setError(authErrorMessage(err))
       setBusy(false)
@@ -479,33 +546,18 @@ function DeleteAccountDialog({ user, onClose }: { user: AuthUser; onClose: () =>
   }
 
   return (
-    <FlowScreen
-      open
-      onClose={onClose}
-      title="Hesabı sil"
-      size="sm"
-      footer={
-        <>
-          <Button onClick={onClose} disabled={busy}>
-            Vazgeç
-          </Button>
-          <Button type="submit" form="delete-account" variant="danger" disabled={busy || (usesPassword && !password)}>
-            {busy ? 'Siliniyor…' : 'Hesabı kalıcı olarak sil'}
-          </Button>
-        </>
-      }
-    >
-      <form id="delete-account" onSubmit={submit} className="space-y-4">
-        <p className="text-body text-muted">
+      <form onSubmit={submit} className="space-y-4">
+        <p className="text-body text-muted" ref={introduction} tabIndex={-1}>
           Mizan hesabın ve hesabındaki finans kayıtları kalıcı olarak silinir. İndirdiğin dosyaları cihazından ayrıca silebilirsin.
         </p>
         {usesPassword ? (
           <Field label="Şifren" hint="Devam etmek için kimliğini doğrula.">
             <TextInput
+              required
               type="password"
               name="password"
               autoComplete="current-password"
-              data-modal-initial-focus
+              readOnly={busy}
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value)
@@ -523,25 +575,24 @@ function DeleteAccountDialog({ user, onClose }: { user: AuthUser; onClose: () =>
             {error}
           </p>
         )}
+        <div className="flex flex-wrap gap-2 border-t border-line pt-4">
+          <Button onClick={onClose} disabled={busy}>Vazgeç</Button>
+          <Button type="submit" variant="danger" disabled={busy} aria-busy={busy}>
+            {busy ? 'Siliniyor…' : 'Hesabı kalıcı olarak sil'}
+          </Button>
+        </div>
       </form>
-    </FlowScreen>
   )
 }
 
-function Disclosure({ title, children, initiallyOpen = false }: { title: string; children: ReactNode; initiallyOpen?: boolean }) {
-  const [open, setOpen] = useState(initiallyOpen)
+function Disclosure({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="-ml-2 flex h-11 items-center gap-1.5 rounded-[var(--radius)] px-2 text-body font-medium text-muted transition-colors duration-200 hover:bg-hover hover:text-ink"
-      >
+    <details className="group">
+      <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius)] px-2 text-body font-medium text-muted transition-colors hover:bg-hover hover:text-ink">
         {title}
-        <ChevronDown size={16} className={clsx('transition-transform duration-200', open && 'rotate-180')} />
-      </button>
-      {open && <div className="rise-in mt-3">{children}</div>}
-    </section>
+        <ChevronDown size={16} className="transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="mt-3">{children}</div>
+    </details>
   )
 }

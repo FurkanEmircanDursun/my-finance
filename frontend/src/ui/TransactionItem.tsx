@@ -12,6 +12,7 @@ export interface TransactionItemProps {
   onOpen?: () => void
   onDelete?: () => void
   expanded?: boolean
+  hideAmount?: boolean
   /** Compact variant used inside inline day previews (e.g. Daily Spending chart). */
   compact?: boolean
 }
@@ -22,6 +23,7 @@ export function TransactionItem({
   onOpen,
   onDelete,
   expanded,
+  hideAmount = false,
   compact = false,
 }: TransactionItemProps) {
   const incoming = tx.kind === 'income' || tx.kind === 'refund'
@@ -81,10 +83,17 @@ export function TransactionItem({
           </small>
         </span>
       </span>
-      <strong className={`transaction-item__amount num ${incoming ? 'is-income' : ''}`}>
-        {tx.kind === 'expense' ? '−' : incoming ? '+' : ''}
-        {money2(tx.amount)}
-      </strong>
+      {hideAmount ? (
+        <strong className="transaction-item__amount">
+          <span aria-hidden="true">••••</span>
+          <span className="sr-only">Tutar gizli</span>
+        </strong>
+      ) : (
+        <strong className={`transaction-item__amount num ${incoming ? 'is-income' : ''}`}>
+          {tx.kind === 'expense' ? '−' : incoming ? '+' : ''}
+          {money2(tx.amount)}
+        </strong>
+      )}
     </>
   )
 

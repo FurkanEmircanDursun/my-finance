@@ -2,7 +2,8 @@ import { LayoutDashboard, BarChart3, CreditCard, CalendarDays, CalendarClock } f
 import { useSyncExternalStore, type ComponentType } from 'react'
 
 export type ViewId = 'overview' | 'transactions' | 'analysis' | 'spending' | 'future' | 'assets' | 'cards' | 'card-detail' | 'statement' | 'settings' | 'overview-detail'
-export interface AppRoute { view: ViewId; cardId?: string; statementId?: string }
+type FutureSection = 'budget' | 'payments' | 'scenario'
+export interface AppRoute { view: ViewId; cardId?: string; statementId?: string; futureSection?: FutureSection }
 export interface NavItem {
   id: ViewId
   label: string
@@ -14,8 +15,8 @@ export const NAV: NavItem[] = [
   { id: 'overview', label: 'Kokpit', icon: LayoutDashboard },
   { id: 'transactions', label: 'İşlemler', icon: CalendarDays },
   { id: 'cards', label: 'Kartlar', icon: CreditCard },
-  { id: 'future', label: 'Plan & Bütçe', icon: CalendarClock },
-  { id: 'analysis', label: 'Varlık & Analiz', icon: BarChart3 },
+  { id: 'future', label: 'Plan', icon: CalendarClock },
+  { id: 'analysis', label: 'Analiz', icon: BarChart3 },
 ]
 const VIEWS = new Set<ViewId>([...NAV.map(item => item.id), 'spending', 'future', 'assets', 'card-detail', 'statement', 'settings', 'overview-detail'])
 const LEGACY: Record<string, ViewId> = {
@@ -30,6 +31,7 @@ export function navigationSection(view: ViewId): ViewId {
 }
 export function parseRoute(hash: string): AppRoute {
   const [name, encodedId] = hash.replace(/^#?\/?/, '').split('/')
+  if (name === 'future' && isFutureSection(encodedId)) return { view: 'future', futureSection: encodedId }
   if (name === 'cards' && encodedId) {
     try { return { view: 'card-detail', cardId: decodeURIComponent(encodedId) } }
     catch { return { view: 'cards' } }
@@ -41,8 +43,12 @@ export function parseRoute(hash: string): AppRoute {
   if (name === 'card-detail' || name === 'statement' || name === 'statements') return { view: 'cards' }
   return { view: isViewId(name) ? name : LEGACY[name] ?? 'overview' }
 }
+function isFutureSection(value?: string): value is FutureSection {
+  return value === 'budget' || value === 'payments' || value === 'scenario'
+}
 export function resolveView(value: string): ViewId { return parseRoute(value).view }
 export function routeHash(view: ViewId, id?: string): string {
+  if (view === 'future' && isFutureSection(id)) return `#/future/${id}`
   if (view === 'card-detail' || view === 'statement') {
     return id ? `#/${view === 'statement' ? 'statements' : 'cards'}/${encodeURIComponent(id)}` : '#/cards'
   }
@@ -195,7 +201,7 @@ function seedCurrent(entry: NavigationEntry) {
 export function navigateTo(view: ViewId, id?: string): void {
   const current = getNavigationSnapshot()
   const hash = routeHash(view, id)
-  const sameDestination = routeHash(current.route.view, current.route.cardId ?? current.route.statementId) === hash
+  const sameDestination = routeHash(current.route.view, current.route.cardId ?? current.route.statementId ?? current.route.futureSection) === hash
   if (sameDestination) {
     if (current.flowIds.length) traverseBack(current, current.flowIds.length)
     return

@@ -41,22 +41,20 @@ import { ExploreProvider, useExplore } from './ExploreContext'
 import { UpdateGate } from './UpdateGate'
 import { initializeDiagnostics, recordDiagnostic } from '../platform/diagnostics'
 import { Button, Field, Skeleton, TextInput } from '../ui/primitives'
-import { CockpitSkeleton } from '../ui/motion'
+import { ScreenSkeleton } from '../ui/motion'
 import { useReminderSync } from './useReminderSync'
 import { consumePendingReminder, REMINDER_OPEN } from '../platform/reminders'
-import { Brand } from '../ui/Brand'
 import { firebaseErrorMessage } from '../firebase/errors'
 import { ReleaseEntryGate } from './ReleaseEntryGate'
 import { ReleaseTour } from './ReleaseTour'
 import { AccountLegalGate } from './AccountLegalGate'
+import { AccessScreen } from './AccessScreen'
 import { PrivacyPolicyLink } from './legalLinks'
 import './workspace-shell.css'
 
-const OverviewView = lazy(() =>
-  import('../views/OverviewView').then((m) => ({ default: m.OverviewView })),
-)
+const Cockpit = lazy(() => import('../views/Cockpit').then((m) => ({ default: m.Cockpit })))
 const MonthAnalysisView = lazy(() =>
-  import('../views/OverviewView').then((m) => ({ default: m.MonthAnalysisView })),
+  import('../views/MonthAnalysisView').then((m) => ({ default: m.MonthAnalysisView })),
 )
 const SpendingView = lazy(() =>
   import('../views/SpendingView').then((m) => ({ default: m.SpendingView })),
@@ -119,18 +117,14 @@ export default function App() {
           ) : (
             <Locked key={dataEpoch}>
               {deletionRequested ? (
-                <main className="workspace-access">
-                  <section className="workspace-access__panel">
-                    <Brand size={40} />
-                    <h1>Hesap silme</h1>
-                    <Button onClick={dismissDeletionRequest}>Mizan’a dön</Button>
-                  </section>
+                <AccessScreen title="Hesap silme">
+                  <Button onClick={dismissDeletionRequest}>Mizan’a dön</Button>
                   <FeedbackProvider>
                     <Suspense fallback={<p role="status">Hesap işlemleri yükleniyor…</p>}>
                       <AccountSheet open startDeletion onClose={dismissDeletionRequest} />
                     </Suspense>
                   </FeedbackProvider>
-                </main>
+                </AccessScreen>
               ) : (
               <ExploreProvider key={dataEpoch}>
                 <FeedbackProvider>
@@ -177,8 +171,8 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
   const retry = sync.status === 'offline' || sync.status === 'error' || !!sessionError
 
   useEffect(() => {
-    if (authReady && !sessionBusy && !authUser && !demoPreview) {
-      heading.current?.focus({ preventScroll: true })
+    if (authReady && !sessionBusy) {
+      heading.current?.focus()
     }
   }, [authReady, sessionBusy, authUser, demoPreview])
 
@@ -196,117 +190,100 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
 
   if (demoPreview && !authUser && authReady && !sessionBusy) {
     return (
-      <main className="workspace-access">
-        <section className="workspace-access__panel workspace-access__panel--demo" aria-label="Örnek bütçe önizlemesi">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Brand size={34} subtitle="Hesapsız örnek önizleme" />
-            <Button size="sm" variant="primary" onClick={() => setDemoPreview(false)}>
-              Giriş yap ve başla
-            </Button>
-          </div>
-          <p className="rounded-[var(--radius)] border border-accent-border bg-accent-soft px-3.5 py-2.5 text-label text-accent-text">
-            Mizan bütçesini hesap açmadan deneyebilirsin. Bu değerler örnektir ve kayıtlarına eklenmez.
-          </p>
-          <BudgetPlayground />
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-            <p className="text-label text-faint">
-              Bilgilendirme amaçlıdır. Yatırım, hukuki veya mali tavsiye değildir.
-            </p>
-            <Button variant="primary" onClick={() => setDemoPreview(false)}>
-              Kendi bütçeni oluştur
-            </Button>
-          </div>
-        </section>
-      </main>
+      <AccessScreen title="Örnek bütçe" headingRef={heading} wide>
+        <BudgetPlayground />
+        <div className="access-panel__secondary">
+          <Button variant="primary" onClick={() => setDemoPreview(false)}>Giriş ekranına dön</Button>
+          <p className="text-label text-faint">Bilgilendirme amaçlıdır. Yatırım, hukuki veya mali tavsiye değildir.</p>
+        </div>
+      </AccessScreen>
     )
   }
 
   return (
-    <main className="workspace-access">
-      <section className="workspace-access__panel">
-        <Brand size={40} subtitle="Ayın dengesi, senin elinde" animated />
-        <h1 ref={heading} tabIndex={-1}>
-          {authUser ? 'Hesabın hazırlanıyor' : onCancelDeletion ? 'Hesap silmek için giriş yap' : 'Mizan’a giriş yap'}
-        </h1>
-        {(error || sessionError || authError) && (
-          <p role="alert" className="rounded-[var(--radius)] bg-negative-soft px-3.5 py-2.5 text-label font-medium text-negative">
-            {error || sessionError || authError}
+    <AccessScreen
+      title={authUser ? 'Hesabın hazırlanıyor' : onCancelDeletion ? 'Hesap silmek için giriş yap' : 'Mizan’a giriş yap'}
+      headingRef={heading}
+    >
+      {(error || sessionError || authError) && (
+        <p role="alert" className="rounded-[var(--radius)] bg-negative-soft px-3.5 py-2.5 text-label font-medium text-negative">
+          {error || sessionError || authError}
+        </p>
+      )}
+      {sessionBusy || !authReady ? (
+        <div className="access-panel__loading" role="status">
+          <p className="text-body text-muted">Oturum kontrol ediliyor…</p>
+          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-11 w-3/4" />
+        </div>
+      ) : !cloudAvailable ? (
+        <p role="alert" className="text-body text-muted">Giriş şu anda kullanılamıyor.</p>
+      ) : !authUser ? (
+        <>
+          {authError && <Button onClick={retryAuth}>Bağlantıyı yeniden dene</Button>}
+          <Suspense fallback={<Skeleton className="h-28 w-full" />}>
+            <AccountSignInForm upgrading={false} />
+          </Suspense>
+        </>
+      ) : legacyMigration ? (
+        <>
+          <p className="text-body text-muted">
+            Bu cihazda eski Mizan kayıtları var. Bunları açık hesabına aktarabilir veya daha sonra aktarabilirsin.
           </p>
-        )}
-        {sessionBusy || !authReady ? (
-          <div className="space-y-3" role="status">
-            <p className="text-body text-muted">Oturum kontrol ediliyor…</p>
-            <Skeleton className="h-11 w-full" />
-            <Skeleton className="h-11 w-3/4" />
+          {legacyMigration.pinRequired && (
+            <Field label="Eski uygulama PIN’i">
+              <TextInput
+                type="password"
+                inputMode="numeric"
+                autoComplete="off"
+                name="legacy-pin"
+                maxLength={4}
+                value={pin}
+                onChange={(event) => setPin(event.target.value)}
+              />
+            </Field>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="primary"
+              disabled={busy || (legacyMigration.pinRequired && pin.length !== 4)}
+              onClick={() => void run(() => migrateLegacy('import', pin))}
+            >
+              Bu hesaba aktar
+            </Button>
+            <Button disabled={busy} onClick={() => void run(() => migrateLegacy('later'))}>
+              Daha sonra
+            </Button>
           </div>
-        ) : !cloudAvailable ? (
-          <p role="alert" className="text-body text-muted">
-            Bu dağıtımda Firebase bağlantısı yapılandırılmamış.
+        </>
+      ) : (
+        <div className="space-y-3">
+          <p role={retry ? 'alert' : 'status'} className="text-body text-muted">
+            {sync.error ||
+              (sync.status === 'offline'
+                ? 'Hesabını açmak için internet bağlantısı gerekiyor.'
+                : 'Hesabındaki kayıtlar güvenli biçimde yükleniyor…')}
           </p>
-        ) : !authUser ? (
-          <>
-            {authError && <Button onClick={retryAuth}>Bağlantıyı yeniden dene</Button>}
-            <Suspense fallback={<Skeleton className="h-28 w-full" />}>
-              <AccountSignInForm upgrading={false} />
-              {onCancelDeletion ? (
-                <Button variant="ghost" onClick={onCancelDeletion}>Mizan’a dön</Button>
-              ) : (
-                <Button variant="ghost" className="w-full" onClick={() => setDemoPreview(true)}>
-                  Giriş yapmadan örnek bütçeyi incele
-                </Button>
-              )}
-              <PrivacyPolicyLink />
-            </Suspense>
-          </>
-        ) : legacyMigration ? (
-          <>
-            <p className="text-body text-muted">
-              Bu cihazda eski Mizan kayıtları var. Bunları açık hesabına aktarabilir veya daha sonra aktarabilirsin.
-            </p>
-            {legacyMigration.pinRequired && (
-              <Field label="Eski uygulama PIN’i">
-                <TextInput
-                  type="password"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  maxLength={4}
-                  value={pin}
-                  onChange={(event) => setPin(event.target.value)}
-                />
-              </Field>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="primary"
-                disabled={busy || (legacyMigration.pinRequired && pin.length !== 4)}
-                onClick={() => void run(() => migrateLegacy('import', pin))}
-              >
-                Bu hesaba aktar
-              </Button>
-              <Button disabled={busy} onClick={() => void run(() => migrateLegacy('later'))}>
-                Daha sonra
-              </Button>
-            </div>
-          </>
-        ) : (
-          <div className="space-y-3">
-            <p role={retry ? 'alert' : 'status'} className="text-body text-muted">
-              {sync.error ||
-                (sync.status === 'offline'
-                  ? 'Hesabını açmak için internet bağlantısı gerekiyor.'
-                  : 'Hesabındaki kayıtlar güvenli biçimde yükleniyor…')}
-            </p>
-            {!retry && <Skeleton className="h-2 w-full rounded-full" />}
-            {retry && <Button onClick={syncNow}>Yeniden dene</Button>}
-          </div>
-        )}
-        {!sessionBusy && authUser && (
-          <Button variant="ghost" disabled={busy} onClick={() => void run(logout)}>
-            Çıkış yap
-          </Button>
-        )}
-      </section>
-    </main>
+          {!retry && <Skeleton className="h-2 w-full rounded-full" />}
+          {retry && <Button onClick={syncNow}>Yeniden dene</Button>}
+        </div>
+      )}
+      {!sessionBusy && authReady && !authUser && (
+        <div className="access-panel__secondary">
+          {onCancelDeletion ? (
+            <Button variant="ghost" onClick={onCancelDeletion}>Mizan’a dön</Button>
+          ) : (
+            <Button variant="ghost" onClick={() => setDemoPreview(true)}>Örnek bütçeyi incele</Button>
+          )}
+          <PrivacyPolicyLink />
+        </div>
+      )}
+      {!sessionBusy && authUser && (
+        <Button variant="ghost" disabled={busy} onClick={() => void run(logout)}>
+          Çıkış yap
+        </Button>
+      )}
+    </AccessScreen>
   )
 }
 
@@ -327,6 +304,7 @@ function Locked({ children }: { children: React.ReactNode }) {
   const { state, logout, sessionError } = useStore()
   const pinSet = Boolean(state.settings.lockPinHash && state.settings.lockPinSalt)
   const [unlocked, setUnlocked] = useState(!pinSet)
+  const unlock = useCallback(() => setUnlocked(true), [])
 
   useEffect(() => {
     if (!pinSet) return
@@ -343,7 +321,7 @@ function Locked({ children }: { children: React.ReactNode }) {
     <LockScreen
       hash={state.settings.lockPinHash!}
       salt={state.settings.lockPinSalt!}
-      onUnlock={() => setUnlocked(true)}
+      onUnlock={unlock}
       resetError={sessionError}
       onForgotPin={logout}
     />
@@ -358,10 +336,10 @@ interface WorkspaceFrame {
 }
 
 const stackTitles: Partial<Record<ViewId, string>> = {
-  'overview-detail': 'Ay Analizi',
+  'overview-detail': 'Ay analizi',
   'card-detail': 'Kart detayı',
   statement: 'Ekstre detayı',
-  spending: 'Harcama',
+  spending: 'Harcama detayları',
   assets: 'Varlıklar',
   settings: 'Ayarlar',
 }
@@ -431,10 +409,10 @@ function Shell() {
   }, [])
   const closeTour = useCallback(() => setShowTour(false), [])
 
-  const setView = useCallback((next: ViewId) => {
+  const setView = useCallback((next: ViewId, id?: string) => {
     if (next !== 'overview' && next !== 'overview-detail') stopExplore()
     if (next !== getNavigationSnapshot().route.view) hapticTap()
-    navigateTo(next)
+    navigateTo(next, id)
   }, [stopExplore])
 
   useEffect(() => {
@@ -652,7 +630,7 @@ interface WorkspaceRouteFrameProps {
   underlying: boolean
   blocked: boolean
   privateMode: boolean
-  onNavigate: (view: ViewId) => void
+  onNavigate: (view: ViewId, id?: string) => void
   onShowTour: () => void
 }
 
@@ -671,15 +649,17 @@ const WorkspaceRouteFrame = memo(function WorkspaceRouteFrame({
   const inactive = !active || blocked
   const enteredAt = useMemo(() => Date.now(), [frame.key, active])
   const close = useCallback(() => goBack(routeFallback(view)), [view])
+  const loadingLayout = view === 'cards' || view === 'card-detail' ? 'cards'
+    : view === 'transactions' || view === 'settings' ? 'list' : 'summary'
 
   return (
     <main
       id={active ? 'main-content' : undefined}
       className="workspace-route-frame"
+      data-view={view}
       tabIndex={-1}
       aria-hidden={inactive || undefined}
       data-active={active || undefined}
-      data-cockpit={view === 'overview' || undefined}
       data-underlying={underlying || undefined}
       data-detail={secondary || undefined}
       data-enter={frame.animateOnMount && secondary || undefined}
@@ -712,13 +692,13 @@ const WorkspaceRouteFrame = memo(function WorkspaceRouteFrame({
                 <p>Dönem kayıtları yüklenemedi.</p>
                 <Button size="sm" onClick={syncNow}>Yeniden dene</Button>
               </div>
-            ) : <CockpitSkeleton />
+            ) : <ScreenSkeleton layout={loadingLayout} />
           )}
           {rendered.current && (
             <div hidden={!ready} className="workspace-route-content">
-              <Suspense fallback={<CockpitSkeleton />}>
+              <Suspense fallback={<ScreenSkeleton layout={loadingLayout} />}>
                 {active && ready && <ScreenPaintMeasurement startedAt={enteredAt} />}
-                {view === 'overview' && <OverviewView onNavigate={onNavigate} privateMode={privateMode} />}
+                {view === 'overview' && <Cockpit onNavigate={onNavigate} privateMode={privateMode} />}
                 {view === 'overview-detail' && (
                   <>
                     <button type="button" className="card-back-button workspace-report-back" onClick={close}>
@@ -727,8 +707,8 @@ const WorkspaceRouteFrame = memo(function WorkspaceRouteFrame({
                     <MonthAnalysisView onNavigate={onNavigate} privateMode={privateMode} />
                   </>
                 )}
-                {view === 'transactions' && <TransactionsView />}
-                {view === 'spending' && <SpendingView />}
+                {view === 'transactions' && <TransactionsView privateMode={privateMode} />}
+                {view === 'spending' && <SpendingView onNavigate={onNavigate} onBack={close} privateMode={privateMode} />}
                 {view === 'analysis' && <AnalysisView onNavigate={onNavigate} />}
                 {view === 'future' && <FutureView />}
                 {view === 'cards' && <CardsView onOpenCard={openCardDetail} />}

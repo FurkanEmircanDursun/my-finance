@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { recordLegalReceipt, hasLegalReceipt } from '../firebase/legalReceipt'
 import { useStore } from '../store/AppStore'
-import { Brand } from '../ui/Brand'
-import { Button } from '../ui/primitives'
+import { Button, Skeleton } from '../ui/primitives'
+import { AccessScreen } from './AccessScreen'
 import { AccountSheet } from './AccountSheet'
 import { PrivacyPolicyLink } from './legalLinks'
 
@@ -19,6 +19,9 @@ function AccountLegalPrompt({ uid, children }: { uid: string; children: ReactNod
   const [busy, setBusy] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => { heading.current?.focus() }, [])
 
   useEffect(() => {
     let current = true
@@ -51,12 +54,13 @@ function AccountLegalPrompt({ uid, children }: { uid: string; children: ReactNod
 
   if (status === 'accepted') return <>{children}</>
   return (
-    <main className="workspace-access">
-      <section className="workspace-access__panel">
-        <Brand size={40} />
-        <h1>Gizlilik ve kullanım koşulları</h1>
+    <AccessScreen title="Gizlilik ve kullanım koşulları" headingRef={heading}>
         {status === 'checking' ? (
-          <p className="text-body text-muted" role="status">Hesap onayı kontrol ediliyor…</p>
+          <div className="access-panel__loading" role="status">
+            <p className="text-body text-muted">Hesap onayı kontrol ediliyor…</p>
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-11 w-3/4" />
+          </div>
         ) : readError ? (
           <>
             <p className="text-body text-negative" role="alert">
@@ -77,23 +81,22 @@ function AccountLegalPrompt({ uid, children }: { uid: string; children: ReactNod
             <PrivacyPolicyLink documents={['notice', 'privacy', 'terms']} />
             <form onSubmit={(event) => void submit(event)} className="space-y-3">
               <label className="flex min-h-11 items-center gap-3 text-body text-ink">
-                <input type="checkbox" className="size-5 shrink-0 accent-[var(--accent)]" required />
+                <input type="checkbox" name="privacy-notice" className="size-5 shrink-0 accent-[var(--accent)]" required />
                 <span>KVKK aydınlatma metnini ve gizlilik politikasını okudum.</span>
               </label>
               <label className="flex min-h-11 items-center gap-3 text-body text-ink">
-                <input type="checkbox" className="size-5 shrink-0 accent-[var(--accent)]" required />
+                <input type="checkbox" name="terms" className="size-5 shrink-0 accent-[var(--accent)]" required />
                 <span>Kullanım koşullarını kabul ediyorum.</span>
               </label>
               {writeError && <p className="text-body text-negative" role="alert">Onay kaydedilemedi. Bağlantını kontrol edip yeniden dene.</p>}
-              <Button type="submit" variant="primary" disabled={busy} aria-busy={busy}>
+            <Button type="submit" variant="primary" className="w-full" disabled={busy} aria-busy={busy}>
                 {busy ? 'Kaydediliyor…' : 'Onayı kaydet ve devam et'}
               </Button>
             </form>
           </>
         )}
         <Button variant="ghost" onClick={() => setAccountOpen(true)}>Hesabımı yönet</Button>
-        {accountOpen && <AccountSheet open startDeletion onClose={() => setAccountOpen(false)} />}
-      </section>
-    </main>
+        {accountOpen && <AccountSheet open onClose={() => setAccountOpen(false)} />}
+    </AccessScreen>
   )
 }

@@ -130,6 +130,12 @@ export function HeaderSearch({
     setActiveIndex(0)
   }, [query])
 
+  function moveOption(index: number) {
+    setActiveIndex(index)
+    const item = flatResults[index]
+    if (item) document.getElementById(`${listboxId}-opt-${item.doc.id}`)?.scrollIntoView({ block: 'nearest' })
+  }
+
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: MouseEvent | TouchEvent) => {
@@ -149,7 +155,6 @@ export function HeaderSearch({
     hapticTap()
     setOpen(false)
     setQuery('')
-    inputRef.current?.blur()
 
     const action = doc.action
     switch (action.kind) {
@@ -210,7 +215,13 @@ export function HeaderSearch({
     open && flatResults[activeIndex] ? `${listboxId}-opt-${flatResults[activeIndex].doc.id}` : undefined
 
   return (
-    <div className="header-search" ref={rootRef}>
+    <div
+      className="header-search"
+      ref={rootRef}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+      }}
+    >
       <div className={`header-search__field${open ? ' is-open' : ''}`}>
         <Search size={15} className="header-search__lens" aria-hidden="true" />
         <input
@@ -218,7 +229,7 @@ export function HeaderSearch({
           type="search"
           role="combobox"
           aria-expanded={open}
-          aria-controls={listboxId}
+          aria-controls={open ? listboxId : undefined}
           aria-activedescendant={activeOptionId}
           aria-autocomplete="list"
           aria-label="Uygulamada akıllı arama"
@@ -227,7 +238,7 @@ export function HeaderSearch({
           value={query}
           placeholder="Ara: market, benzin, ekstre, altın…"
           className="header-search__input"
-          onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
           onChange={(event) => {
             setQuery(event.target.value)
             if (!open) setOpen(true)
@@ -237,12 +248,12 @@ export function HeaderSearch({
               event.preventDefault()
               if (!open) setOpen(true)
               else if (flatResults.length > 0) {
-                setActiveIndex((idx) => (idx + 1) % flatResults.length)
+                moveOption((activeIndex + 1) % flatResults.length)
               }
             } else if (event.key === 'ArrowUp') {
               event.preventDefault()
               if (flatResults.length > 0) {
-                setActiveIndex((idx) => (idx - 1 + flatResults.length) % flatResults.length)
+                moveOption((activeIndex - 1 + flatResults.length) % flatResults.length)
               }
             } else if (event.key === 'Enter' && open && flatResults[activeIndex]) {
               event.preventDefault()
@@ -253,7 +264,6 @@ export function HeaderSearch({
                 setQuery('')
               } else {
                 setOpen(false)
-                inputRef.current?.blur()
               }
             }
           }}
@@ -301,6 +311,7 @@ export function HeaderSearch({
                           key={hit.doc.id}
                           id={`${listboxId}-opt-${hit.doc.id}`}
                           type="button"
+                          tabIndex={-1}
                           role="option"
                           aria-selected={isActive}
                           className={`header-search__item${isActive ? ' is-active' : ''}`}

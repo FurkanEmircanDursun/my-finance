@@ -57,14 +57,10 @@
 
 .release-tour__text h1 {
   font-size: clamp(2.125rem, 5.4vw, 3.75rem);
-  font-weight: 700;
+  font-weight: 640;
   line-height: 1.04;
   letter-spacing: -.04em;
   text-wrap: balance;
-}
-
-.release-tour__text h1:focus {
-  outline: 0;
 }
 
 .release-tour__text p {
@@ -97,9 +93,9 @@
 
 .release-tour__preview {
   padding: clamp(.875rem, 3vw, 1.625rem);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  background: var(--surface-sheen), var(--bg-raised);
+  background: var(--bg-raised);
 }
 
 .release-tour__preview-heading {

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useStore } from '../store/AppStore'
 import { firebaseErrorMessage } from '../firebase/errors'
-import { Brand } from '../ui/Brand'
 import { Button, Field, TextInput } from '../ui/primitives'
+import { setBackInterceptor } from '../platform/native'
+import { AccessScreen } from './AccessScreen'
 import { ReleaseTour } from './ReleaseTour'
 import { LegalLink, PrivacyPolicyLink } from './legalLinks'
 
@@ -97,6 +98,16 @@ function LegacySessionLink({ uid, onBack, onLinked }: {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const busy = useRef(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => { heading.current?.focus() }, [])
+  useEffect(() => {
+    setBackInterceptor(() => {
+      if (!busy.current) onBack()
+      return true
+    })
+    return () => setBackInterceptor(null)
+  }, [onBack])
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -117,17 +128,13 @@ function LegacySessionLink({ uid, onBack, onLinked }: {
   }
 
   return (
-    <main className="workspace-access">
-      <section className="workspace-access__panel">
-        <Brand size={36} />
-        <h1>Bu oturuma giriş bilgisi ekle</h1>
+    <AccessScreen title="Bu oturuma giriş bilgisi ekle" headingRef={heading}>
         <p className="text-body text-muted">
           Eski oturumunda giriş bilgisi bulunmuyor. Kullanılmamış bir e-posta ve şifre ekleyerek aynı hesabı ve kayıtlarını koru.
         </p>
-        <PrivacyPolicyLink />
         <form onSubmit={submit} className="grid gap-4">
           <Field label="E-posta">
-            <TextInput required type="email" name="email" autoComplete="email" value={email}
+            <TextInput required type="email" name="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={email}
               onChange={event => setEmail(event.target.value)} />
           </Field>
           <Field label="Yeni şifre" hint="En az 6 karakter kullan.">
@@ -137,17 +144,17 @@ function LegacySessionLink({ uid, onBack, onLinked }: {
           <div className="text-label text-muted">
             <LegalLink document="terms" />
             <label className="flex min-h-11 items-center gap-3">
-              <input type="checkbox" className="size-5 shrink-0 accent-[var(--accent)]" required />
+              <input type="checkbox" name="terms" className="size-5 shrink-0 accent-[var(--accent)]" required />
               Kullanım koşullarını kabul ediyorum.
             </label>
           </div>
           {error && <p role="alert" className="text-body text-negative">{error}</p>}
-          <Button type="submit" variant="primary" disabled={submitting}>
+          <Button type="submit" variant="primary" disabled={submitting} aria-busy={submitting}>
             {submitting ? 'Giriş bilgisi ekleniyor…' : 'Giriş bilgisi ekle'}
           </Button>
         </form>
         <Button variant="ghost" disabled={submitting} onClick={onBack}>Tanıtıma dön</Button>
-      </section>
-    </main>
+        <PrivacyPolicyLink documents={['notice', 'privacy', 'deletion', 'support']} />
+    </AccessScreen>
   )
 }

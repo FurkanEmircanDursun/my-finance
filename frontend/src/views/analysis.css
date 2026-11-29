@@ -7,7 +7,7 @@
 .analysis-destinations {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .analysis-dest-card {
@@ -24,7 +24,7 @@
   font-size: 0.875rem;
   font-weight: 500;
   box-shadow: var(--shadow-card);
-  transition: all var(--dur-micro) var(--ease-smooth);
+  transition: background-color var(--dur-micro) var(--ease-smooth), border-color var(--dur-micro) var(--ease-smooth), color var(--dur-micro) var(--ease-smooth);
 }
 
 .analysis-dest-card:hover {
@@ -532,21 +532,7 @@
   margin-top: 3px;
 }
 
-.analysis-assets-grid {
-  display: grid;
-  grid-template-columns: minmax(230px, 1fr) minmax(0, 1.65fr);
-  gap: 30px;
-}
 
-.analysis-asset-total {
-  display: block;
-  font-size: clamp(1.6rem, 3vw, 2.4rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  margin: 8px 0 14px;
-  color: var(--text);
-  overflow-wrap: anywhere;
-}
 
 .analysis-history-heading {
   display: flex;
@@ -635,9 +621,6 @@
   .analysis-main-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .analysis-assets-grid {
-    gap: 22px;
-  }
 }
 
 @media (max-width: 780px) {
@@ -645,9 +628,6 @@
   .analysis-habits {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-  }
-  .analysis-assets-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
   .analysis-panel {
     padding: 18px 16px;
@@ -811,7 +791,7 @@
   font-weight: 450;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: all var(--dur-micro) var(--ease-smooth);
+  transition: background-color var(--dur-micro) var(--ease-smooth), border-color var(--dur-micro) var(--ease-smooth), color var(--dur-micro) var(--ease-smooth);
 }
 
 .analysis-month-chip:hover {
@@ -913,7 +893,7 @@
   color: var(--text-muted);
   font-size: 0.78rem;
   font-weight: 450;
-  transition: all var(--dur-micro) var(--ease-smooth);
+  transition: background-color var(--dur-micro) var(--ease-smooth), border-color var(--dur-micro) var(--ease-smooth), color var(--dur-micro) var(--ease-smooth);
 }
 
 .mom-filter-tab:hover {

@@ -1,26 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowUpRight, RefreshCw, Download, ShieldAlert, Wrench, X } from 'lucide-react'
-import { Brand } from '../ui/Brand'
+import { ArrowUpRight, RefreshCw } from 'lucide-react'
 import { initialUpdateState, watchUpdates, type UpdateState } from '../platform/updates'
 import { dismissSoftUpdate, resolvePolicyVersions, softUpdateDismissed } from '../platform/updatesPolicy'
 import { setBackInterceptor } from '../platform/native'
-import './updates.css'
+import { Modal } from '../ui/Modal'
+import { Button } from '../ui/primitives'
+import { AccessScreen } from './AccessScreen'
 
 function storeActionLabel(platform: UpdateState['platform']): string {
-  if (platform === 'android') return 'Google Play’de Güncelle'
-  if (platform === 'ios') return 'App Store’da Güncelle'
-  return 'Şimdi Güncelle'
+  if (platform === 'android') return 'Google Play’de güncelle'
+  if (platform === 'ios') return 'App Store’da güncelle'
+  return 'Şimdi güncelle'
 }
 
-/**
- * Remote Config driven release gate:
- * - Maintenance mode blocks all versions with a non-dismissible maintenance modal.
- * - Hard (mandatory) updates open a blocking modal popup that cannot be closed
- *   via Escape, backdrop click, or Android back button and direct the user to
- *   the store (or reload the web app).
- * - Soft (optional) updates open a dismissible modal popup with persistent
- *   24-hour snooze.
- */
 export function UpdateGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<UpdateState>(initialUpdateState)
   const [dismissedVersion, setDismissedVersion] = useState<string | null>(null)
@@ -37,55 +29,30 @@ export function UpdateGate({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const policy = state.policy
-  const resolvedVersions = policy ? resolvePolicyVersions(policy, state.platform) : null
-  const targetVersion = resolvedVersions?.latestVersion ?? policy?.latestVersion ?? null
-
+  const { policy, platform, updateUrl } = state
+  const targetVersion = policy ? resolvePolicyVersions(policy, platform)?.latestVersion ?? policy.latestVersion : null
   const isMaintenance = Boolean(policy && state.decision === 'maintenance')
-  const isHard = Boolean(!isMaintenance && policy && state.updateUrl && state.decision === 'hard')
+  const isHard = Boolean(policy && updateUrl && state.decision === 'hard')
   const isBlocking = isMaintenance || isHard
-  const isSoftVisible = Boolean(
-    !isBlocking &&
-      policy &&
-      state.updateUrl &&
-      state.decision === 'soft' &&
-      targetVersion &&
-      dismissedVersion !== targetVersion &&
-      !softUpdateDismissed(localStorage, targetVersion),
-  )
+  const softVersion = !isBlocking && updateUrl && state.decision === 'soft' && targetVersion
+    && dismissedVersion !== targetVersion && !softUpdateDismissed(localStorage, targetVersion)
+    ? targetVersion : null
 
   useEffect(() => {
     if (!isBlocking) return
     heading.current?.focus()
     setBackInterceptor(() => true)
     return () => setBackInterceptor(null)
-  }, [isBlocking])
-
-  useEffect(() => {
-    if (!isSoftVisible || !targetVersion) return
-    heading.current?.focus()
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        dismissSoftUpdate(localStorage, targetVersion)
-        setDismissedVersion(targetVersion)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isSoftVisible, targetVersion])
-
-  if (!policy || state.decision === 'none' || (!isMaintenance && !state.updateUrl) || (!isBlocking && !isSoftVisible)) {
-    return <>{children}</>
-  }
+  }, [isBlocking, isMaintenance])
 
   const postpone = () => {
-    if (!targetVersion) return
-    dismissSoftUpdate(localStorage, targetVersion)
-    setDismissedVersion(targetVersion)
+    if (!softVersion) return
+    dismissSoftUpdate(localStorage, softVersion)
+    setDismissedVersion(softVersion)
   }
 
   const retry = async () => {
-    if (!refresh.current) return
+    if (!refresh.current || retrying) return
     setRetrying(true)
     try {
       await refresh.current()
@@ -93,170 +60,78 @@ export function UpdateGate({ children }: { children: ReactNode }) {
       setRetrying(false)
     }
   }
+  const retryAction = (primary = false) => (
+    <Button variant={primary ? 'primary' : 'secondary'} disabled={retrying} aria-busy={retrying} onClick={() => void retry()}>
+      <RefreshCw size={16} className={retrying ? 'motion-safe:animate-spin' : undefined} aria-hidden="true" />
+      {retrying ? 'Kontrol ediliyor…' : 'Yeniden kontrol et'}
+    </Button>
+  )
 
-  if (isMaintenance) {
+  if (isMaintenance && policy) {
     return (
-      <div className="mizan-update-backdrop mizan-update-backdrop--hard">
-        <section
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="update-dialog-title"
-          aria-describedby="update-dialog-desc"
-          className="mizan-update-modal"
-        >
-          <div className="mizan-update-modal-header">
-            <div className="mizan-update-brand-row">
-              <Brand size={32} />
-              <span className="mizan-update-badge mizan-update-badge--hard">
-                <Wrench size={13} aria-hidden="true" /> Bakım modu
-              </span>
-            </div>
-          </div>
-
-          <h1 id="update-dialog-title" tabIndex={-1} ref={heading} className="mizan-update-title">
-            Mizan kısa süreli bakımda
-          </h1>
-
-          <p id="update-dialog-desc" className="mizan-update-desc">
-            {policy.maintenanceMessage ||
-              'Sistem güvenliği ve kararlılığı için planlı bakım çalışması yapıyoruz. Tüm kayıtların güvende; birazdan yeniden kontrol edebilirsin.'}
-          </p>
-
-          <div className="mizan-update-modal-actions">
-            <button
-              type="button"
-              className="primary-button mizan-update-cta"
-              disabled={retrying}
-              onClick={() => { void retry() }}
-            >
-              <RefreshCw size={15} className={retrying ? 'update-refreshing' : ''} />
-              {retrying ? 'Kontrol ediliyor…' : 'Tekrar kontrol et'}
-            </button>
-          </div>
-        </section>
-      </div>
+      <AccessScreen title="Mizan kısa süreli bakımda" headingRef={heading}>
+        <p className="text-body text-muted">
+          {policy.maintenanceMessage || 'Planlı bakım devam ediyor. Birazdan yeniden kontrol edebilirsin.'}
+        </p>
+        {retryAction(true)}
+      </AccessScreen>
     )
   }
 
-  const handleWebReload = () => {
-    try {
-      const target = new URL(state.updateUrl!)
-      if (target.origin === window.location.origin) {
-        window.location.reload()
-        return
-      }
-    } catch {
-      // Fallback to direct anchor navigation.
-    }
-    window.open(state.updateUrl!, '_blank', 'noopener,noreferrer')
+  if (!policy || !updateUrl || (!isHard && !softVersion)) return <>{children}</>
+
+  const update = () => {
+    if (new URL(updateUrl, window.location.href).origin === window.location.origin) window.location.reload()
+    else window.open(updateUrl, '_blank', 'noopener,noreferrer')
   }
 
-  const actionLabel = storeActionLabel(state.platform)
+  const actionLabel = storeActionLabel(platform)
+  const updateAction = platform === 'web' ? (
+    <Button variant="primary" onClick={update}>{actionLabel}</Button>
+  ) : (
+    <a className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius)] bg-accent px-4 py-2 text-body font-medium text-[var(--text-inverse)] hover:bg-accent-hover"
+      href={updateUrl} target="_blank" rel="noopener noreferrer">
+      {actionLabel} <ArrowUpRight size={16} aria-hidden="true" />
+    </a>
+  )
+  const versionInfo = (
+    <dl className="grid grid-cols-2 gap-4 rounded-[var(--radius)] bg-sunken p-3.5">
+      <div>
+        <dt className="text-label text-muted">Yüklü sürüm</dt>
+        <dd className="num text-body">{state.currentVersion}</dd>
+      </div>
+      {targetVersion && (
+        <div>
+          <dt className="text-label text-muted">Yeni sürüm</dt>
+          <dd className="num text-body">{targetVersion}</dd>
+        </div>
+      )}
+    </dl>
+  )
+
+  if (isHard) {
+    return (
+      <AccessScreen title="Devam etmek için Mizan’ı güncelle" headingRef={heading}>
+        <p className="text-body text-muted">{policy.message || 'Hesabına erişmek için Mizan’ın güncel sürümünü yükle.'}</p>
+        {versionInfo}
+        {updateAction}
+        {retryAction()}
+        {state.status === 'offline' && (
+          <p className="text-label text-muted" role="status">Güncellemek için internet bağlantını kontrol et.</p>
+        )}
+      </AccessScreen>
+    )
+  }
 
   return (
     <>
-      {!isHard && children}
-      <div
-        className={isHard ? 'mizan-update-backdrop mizan-update-backdrop--hard' : 'mizan-update-backdrop'}
-        onClick={isHard ? undefined : postpone}
+      {children}
+      <Modal open onClose={postpone} size="sm" title="Mizan’ın yeni sürümü hazır"
+        description={policy.message || 'Yeni sürümü şimdi yükleyebilir veya daha sonra hatırlatılmasını seçebilirsin.'}
+        footer={<><Button onClick={postpone}>Daha sonra</Button>{updateAction}</>}
       >
-        <section
-          role={isHard ? 'alertdialog' : 'dialog'}
-          aria-modal="true"
-          aria-labelledby="update-dialog-title"
-          aria-describedby="update-dialog-desc"
-          className="mizan-update-modal"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <div className="mizan-update-modal-header">
-            <div className="mizan-update-brand-row">
-              <Brand size={32} />
-              <span className={isHard ? 'mizan-update-badge mizan-update-badge--hard' : 'mizan-update-badge'}>
-                {isHard ? (
-                  <>
-                    <ShieldAlert size={13} aria-hidden="true" /> Zorunlu güncelleme
-                  </>
-                ) : (
-                  <>
-                    <Download size={13} aria-hidden="true" /> Yeni sürüm
-                  </>
-                )}
-              </span>
-            </div>
-            {!isHard && (
-              <button
-                type="button"
-                aria-label="Kapat"
-                className="mizan-update-close"
-                onClick={postpone}
-              >
-                <X size={18} />
-              </button>
-            )}
-          </div>
-
-          <h1 id="update-dialog-title" tabIndex={-1} ref={heading} className="mizan-update-title">
-            {isHard ? 'Devam etmek için Mizan’ı güncelle' : 'Mizan’ın yeni sürümü hazır'}
-          </h1>
-
-          <p id="update-dialog-desc" className="mizan-update-desc">
-            {policy.message ||
-              (isHard
-                ? 'Bu sürüm artık desteklenmiyor. Kayıtlarınla güvenli şekilde devam etmek için en yeni Mizan sürümünü yükle.'
-                : `${targetVersion} sürümündeki yeniliklerle devam et. Dilersen mevcut sürümünü kullanmayı sürdürebilirsin.`)}
-          </p>
-
-          <div className="mizan-update-meta">
-            <span>
-              Yüklü sürüm <strong>{state.currentVersion}</strong>
-            </span>
-            {targetVersion && (
-              <span>
-                Yeni sürüm <strong>{targetVersion}</strong>
-              </span>
-            )}
-          </div>
-
-          <div className="mizan-update-modal-actions">
-            {state.platform === 'web' ? (
-              <button type="button" className="primary-button mizan-update-cta" onClick={handleWebReload}>
-                {actionLabel} <RefreshCw size={16} />
-              </button>
-            ) : (
-              <a
-                className="primary-button mizan-update-cta"
-                href={state.updateUrl!}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {actionLabel} <ArrowUpRight size={18} />
-              </a>
-            )}
-
-            {isHard ? (
-              <button
-                type="button"
-                className="text-button mizan-update-secondary"
-                disabled={retrying}
-                onClick={() => { void retry() }}
-              >
-                <RefreshCw size={15} className={retrying ? 'update-refreshing' : ''} />
-                {retrying ? 'Kontrol ediliyor…' : 'Yeniden kontrol et'}
-              </button>
-            ) : (
-              <button type="button" className="quiet-button mizan-update-secondary" onClick={postpone}>
-                Daha Sonra
-              </button>
-            )}
-          </div>
-
-          {isHard && state.status === 'offline' && (
-            <p className="mizan-update-offline" role="status">
-              Son doğrulanan güncelleme bilgisi gösteriliyor. Yeniden kontrol için internete bağlan.
-            </p>
-          )}
-        </section>
-      </div>
+        {versionInfo}
+      </Modal>
     </>
   )
 }

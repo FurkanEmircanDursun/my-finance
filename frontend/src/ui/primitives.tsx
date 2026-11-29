@@ -1,4 +1,5 @@
 import { clsx } from 'clsx'
+import { forwardRef } from 'react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 
 /* ── Layout ──────────────────────────────────────────────────────────────── */
@@ -126,7 +127,7 @@ export function IconButton({
       title={label}
       className={clsx(
         'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted',
-        'transition-all duration-200 hover:bg-hover hover:text-ink active:scale-95',
+        'transition-[background-color,color,transform] duration-200 hover:bg-hover hover:text-ink active:scale-95',
         className,
       )}
       {...props}
@@ -269,7 +270,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(option.value)}
           aria-pressed={value === option.value}
           className={clsx(
-            'inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[9px] px-3.5 py-1.5 text-label font-medium whitespace-nowrap transition-all duration-200',
+            'inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[9px] px-3.5 py-1.5 text-label font-medium whitespace-nowrap transition-colors duration-200',
             value === option.value
               ? 'bg-raised text-ink shadow-card'
               : 'text-muted hover:text-ink',
@@ -297,7 +298,7 @@ export function Chip({
       onClick={onClick}
       aria-pressed={selected}
       className={clsx(
-        'inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-label font-medium transition-all duration-200 active:scale-95',
+        'inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-label font-medium transition-[background-color,border-color,color,transform] duration-200 active:scale-95',
         selected
           ? 'border-accent-border bg-accent-soft text-accent-text'
           : 'border-line bg-raised text-ink hover:bg-hover hover:border-line-strong',
@@ -308,18 +309,19 @@ export function Chip({
   )
 }
 
-export function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function TextInput({ className, ...props }, ref) {
   return (
     <input
+      ref={ref}
       className={clsx(
-        'h-11 w-full min-w-0 rounded-[var(--radius)] border border-line bg-sunken px-3.5 text-body text-ink transition-all duration-200',
-        'placeholder:text-faint hover:border-line-strong focus:border-accent focus:bg-raised focus:outline-none focus:ring-2 focus:ring-accent/20',
+        'h-11 w-full min-w-0 rounded-[var(--radius)] border border-line bg-sunken px-3.5 text-body text-ink transition-colors duration-200',
+        'placeholder:text-faint hover:border-line-strong focus:border-accent focus:bg-raised focus-visible:ring-2 focus-visible:ring-accent aria-[invalid=true]:border-negative',
         className,
       )}
       {...props}
     />
   )
-}
+})
 
 export function Field({
   label,

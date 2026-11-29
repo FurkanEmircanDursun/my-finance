@@ -50,17 +50,35 @@ export function EntrySheet({
   const [method, setMethod] = useState<EntryMethod>(
     resolvedKind === 'income' ? 'Banka / EFT' : 'Nakit',
   )
-  const [error, setError] = useState('')
+  const [attempted, setAttempted] = useState(false)
+  const [entryError, setEntryError] = useState('')
+  const amountInput = useRef<HTMLInputElement>(null)
+  const dateInput = useRef<HTMLInputElement>(null)
+  const details = useRef<HTMLDetailsElement>(null)
   const amountErrorId = useId()
+  const dateErrorId = useId()
   const parsed = entryAmount(amount)
+  const amountInvalid = parsed === null && (attempted || Boolean(amount))
+  const dateInvalid = !date && attempted
 
   return (
-    <FlowScreen open onClose={onClose} title="İşlem Ekle" size="wide">
+    <FlowScreen open onClose={onClose} title="İşlem ekle" size="wide">
       <form
         className="entry-composer"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault()
           if (submitted.current) return
+          setAttempted(true)
+          if (parsed === null) {
+            amountInput.current?.focus()
+            return
+          }
+          if (!date) {
+            if (details.current) details.current.open = true
+            dateInput.current?.focus()
+            return
+          }
           const transaction = createEntry({
             description: description.trim() || (kind === 'income' ? 'Gelir' : categoryLabel(category)),
             amount,
@@ -70,7 +88,7 @@ export function EntrySheet({
             kind,
           })
           if (!transaction) {
-            setError('Tutarı ve tarihi kontrol et. Örnek tutar: 1.250,50')
+            setEntryError('İşlem kaydedilemedi. Tutarı ve tarihi gözden geçir.')
             return
           }
           submitted.current = true
@@ -98,8 +116,8 @@ export function EntrySheet({
             hapticTap()
           }}
           options={[
-            { value: 'expense', label: <><ArrowUpRight size={15} /> Gider</> },
-            { value: 'income', label: <><ArrowDownLeft size={15} /> Gelir</> },
+            { value: 'expense', label: <><ArrowUpRight size={15} aria-hidden="true" /> Gider</> },
+            { value: 'income', label: <><ArrowDownLeft size={15} aria-hidden="true" /> Gelir</> },
           ]}
         />
 
@@ -108,6 +126,8 @@ export function EntrySheet({
           <div>
             <span aria-hidden="true">₺</span>
             <input
+              ref={amountInput}
+              name="amount"
               data-modal-initial-focus
               aria-label="Tutar (TL)"
               inputMode="decimal"
@@ -117,18 +137,18 @@ export function EntrySheet({
               value={amount}
               onChange={(event) => {
                 setAmount(event.target.value)
-                setError('')
+                setEntryError('')
               }}
-              aria-invalid={Boolean(amount && parsed === null)}
-              aria-describedby={amount && parsed === null ? amountErrorId : undefined}
+              aria-invalid={amountInvalid || undefined}
+              aria-describedby={amountInvalid ? amountErrorId : undefined}
               required
             />
           </div>
         </label>
 
-        {amount && parsed === null && (
-          <p id={amountErrorId} role="alert" className="text-label text-negative">
-            Tutarı 1.250,50 biçiminde yaz.
+        {amountInvalid && (
+          <p id={amountErrorId} aria-live="polite" className="text-label text-negative">
+            {amount ? 'Sıfırdan büyük bir tutar yaz. Örnek 1.250,50.' : 'İşlem tutarını yaz.'}
           </p>
         )}
 
@@ -153,10 +173,10 @@ export function EntrySheet({
                       color: categoryColor(id),
                     }}
                   >
-                    <Icon size={17} strokeWidth={1.9} />
+                    <Icon size={17} strokeWidth={1.9} aria-hidden="true" />
                   </span>
                   <span className="text-center leading-tight">{label}</span>
-                  {category === id && <Check className="entry-selected-check" size={13} />}
+                  {category === id && <Check className="entry-selected-check" size={13} aria-hidden="true" />}
                 </button>
               ))}
             </div>
@@ -168,7 +188,7 @@ export function EntrySheet({
                     <span className="ml-1.5 font-semibold text-accent-text">· {categoryLabel(category)}</span>
                   )}
                 </span>
-                <ChevronDown size={15} />
+                <ChevronDown size={15} aria-hidden="true" />
               </summary>
               <Field label="Tüm kategoriler">
                 <Select
@@ -190,7 +210,7 @@ export function EntrySheet({
           </fieldset>
         )}
 
-        <details className="entry-details">
+        <details className="entry-details" ref={details}>
           <summary>
             <span>
               <strong>Ayrıntılar</strong>
@@ -198,11 +218,13 @@ export function EntrySheet({
                 {date ? fullDayLabel(date) : 'Tarih seç'} · {method}
               </small>
             </span>
-            <ChevronDown size={17} />
+            <ChevronDown size={17} aria-hidden="true" />
           </summary>
           <div className="entry-details-fields">
             <Field label="Açıklama (isteğe bağlı)">
               <TextInput
+                name="description"
+                autoComplete="off"
                 maxLength={160}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
@@ -212,11 +234,19 @@ export function EntrySheet({
             <div className="entry-date-row">
               <Field label="İşlem tarihi">
                 <TextInput
+                  ref={dateInput}
+                  name="date"
+                  aria-invalid={dateInvalid || undefined}
+                  aria-describedby={dateInvalid ? dateErrorId : undefined}
                   required
                   type="date"
                   value={date}
-                  onChange={(event) => setDate(event.target.value)}
+                  onChange={(event) => {
+                    setDate(event.target.value)
+                    setEntryError('')
+                  }}
                 />
+                {dateInvalid && <span id={dateErrorId} className="text-label text-negative">İşlem tarihini seç.</span>}
               </Field>
               <Field label="Ödeme yöntemi">
                 <Select
@@ -234,19 +264,18 @@ export function EntrySheet({
           </div>
         </details>
 
-        {error && (
+        {entryError && (
           <p role="alert" className="text-label text-negative">
-            {error}
+            {entryError}
           </p>
         )}
 
         <Button
           type="submit"
           variant="primary"
-          disabled={parsed === null || !date}
           className="entry-submit"
         >
-          <Check size={17} />
+          <Check size={17} aria-hidden="true" />
           {kind === 'income' ? 'Geliri' : 'Gideri'} kaydet
         </Button>
       </form>

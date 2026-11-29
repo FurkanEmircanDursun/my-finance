@@ -10,14 +10,34 @@ import react from '@vitejs/plugin-react'
  * touches cloud sync.
  */
 import { readFileSync } from 'node:fs'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import { fileURLToPath } from 'node:url'
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string
 }
 
+const { hosting } = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url), 'utf8')) as {
+  hosting: { rewrites: { source: string; destination: string }[] }
+}
+const publicDocuments = new Map(hosting.rewrites
+  .filter(({ source, destination }) => source.startsWith('/') && destination.endsWith('.html'))
+  .map(({ source, destination }) => [source, destination]))
+
+function rewritePublicDocument(request: IncomingMessage, _response: ServerResponse, next: () => void) {
+  const requestPath = request.url ?? '/'
+  const pathname = requestPath.split('?', 1)[0]
+  const destination = publicDocuments.get(pathname)
+  if (destination) request.url = destination + requestPath.slice(pathname.length)
+  next()
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'mizan-public-document-routes',
+    configureServer: ({ middlewares }) => { middlewares.use(rewritePublicDocument) },
+    configurePreviewServer: ({ middlewares }) => { middlewares.use(rewritePublicDocument) },
+  }],
   // Surfaced in Ayarlar. A support conversation that starts with "which
   // version?" is the one thing a shipped app should never have to guess at.
   define: { __APP_VERSION__: JSON.stringify(version) },

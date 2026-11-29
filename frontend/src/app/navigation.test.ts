@@ -26,6 +26,14 @@ describe('page routes', () => {
     expect(navigationSection('assets')).toBe('analysis')
     expect(parseRoute('#/transactions')).toEqual({ view: 'transactions' })
   })
+
+  it('opens a Plan section without creating a separate primary destination', () => {
+    for (const section of ['budget', 'payments', 'scenario']) {
+      expect(parseRoute(routeHash('future', section))).toEqual({ view: 'future', futureSection: section })
+    }
+    expect(parseRoute('#/future/unknown')).toEqual({ view: 'future' })
+    expect(parseRoute('#/commitments')).toEqual({ view: 'future' })
+  })
 })
 
 function browserHistory(initialHash: string) {
@@ -74,6 +82,21 @@ function browserHistory(initialHash: string) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('workspace history', () => {
+  it('restores the prior Plan link while keeping the mounted Plan screen', async () => {
+    vi.resetModules()
+    const finishTraversal = browserHistory('#/future/payments')
+    const nav = await import('./navigation')
+    const original = nav.getNavigationSnapshot()
+    nav.navigateTo('future', 'scenario')
+    expect(nav.getNavigationSnapshot()).toMatchObject({
+      screenKey: original.screenKey,
+      route: { view: 'future', futureSection: 'scenario' },
+    })
+    nav.goBack()
+    await finishTraversal()
+    expect(nav.getNavigationSnapshot()).toEqual(original)
+  })
+
   it('retains the originating tab and each route entry across nested Back', async () => {
     vi.resetModules()
     const finishTraversal = browserHistory('#/transactions')

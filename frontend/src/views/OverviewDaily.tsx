@@ -51,6 +51,7 @@ export function OverviewDaily({
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
   const gradId = useId().replace(/:/g, '')
+  const headingId = useId()
 
   const series = useMemo(() => {
     let running = 0
@@ -97,10 +98,10 @@ export function OverviewDaily({
   }
 
   return (
-    <section className="bento-card overview-daily" aria-labelledby="overview-daily">
+    <section className="bento-card overview-daily" aria-labelledby={headingId}>
       <header className="overview-panel-heading">
         <div>
-          <h2 id="overview-daily">Günlük harcamalar</h2>
+          <h2 id={headingId}>Günlük harcamalar</h2>
           <p>
             {mode === 'daily'
               ? 'Harcama eksi iade · Taksitler yansıdığı günde'

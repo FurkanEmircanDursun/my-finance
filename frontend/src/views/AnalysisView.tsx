@@ -11,7 +11,6 @@ import {
   Coins,
   Minus,
   Plus,
-  RefreshCw,
   RotateCcw,
   Store,
   TrendingDown,
@@ -21,14 +20,15 @@ import { clsx } from 'clsx'
 import { Area, Bar, CartesianGrid, ComposedChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useStore } from '../store/AppStore'
 import { useSheets } from '../app/sheets'
+import { RouteLink } from '../app/RouteLink'
 import { useNow } from '../app/useNow'
 import type { ViewId } from '../app/navigation'
 import { buildLongitudinalAnalysis, compareMonthlySpending, dailyNetSpending, type LongitudinalAnalysis, type LongitudinalMonth, type MonthCoverage } from '../analytics/longitudinal'
 import { addMonths, daysInMonth, eachMonth, fullDayLabel, monthLabel } from '../core/date'
-import { count, money, money2, moneyCompact } from '../core/money'
+import { count, money2, moneyCompact } from '../core/money'
 import { entryAmount } from '../domain/entry'
 import { assetValuationDay, createManualAssetValuation, upsertAssetValuation } from '../domain/assetsHistory'
-import { CATEGORIES, categoryColor, categoryLabel, sortCategoriesTr, type CategoryId } from '../domain/categories'
+import { CATEGORIES, categoryLabel, sortCategoriesTr, type CategoryId } from '../domain/categories'
 import type { Transaction } from '../domain/types'
 import { useAssetValuationCapture } from '../hooks/useAssetValuationCapture'
 import { cachedAssetRates, isQuoteAvailable, refreshAssetRates, type RateSnapshot } from '../platform/rates'
@@ -41,8 +41,7 @@ import { FlowScreen } from '../ui/Modal'
 import { useFeedback } from '../ui/Feedback'
 import { ChartTooltipShell, InteractiveDonutChart } from '../ui/charts'
 import { MoneyValue } from '../ui/MoneyValue'
-import { AnimatedProgress, Stagger } from '../ui/motion'
-import { AssetsView } from './AssetsView'
+import { Stagger } from '../ui/motion'
 import { FinanceNotice } from '../ui/FinanceNotice'
 import './analysis.css'
 
@@ -64,12 +63,11 @@ const shortMonth = (value: string) => monthLabel(value, true)
 const weekdayShort = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
 
 export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => void }) {
-  const { state, overall } = useStore()
+  const { state } = useStore()
   const { openImport, openEntry, openTransactions } = useSheets()
   const now = useNow(60_000)
   const asOf = assetValuationDay(now)
   const thisMonth = asOf.slice(0, 7)
-  const [subTab, setSubTab] = useState<'trends' | 'portfolio' | 'merchants'>('trends')
   const [deepTab, setDeepTab] = useState<'daily' | 'mom' | 'tables'>('daily')
   const [windowRange, setWindowRange] = useState('all')
   const [customFrom, setCustomFrom] = useState('')
@@ -77,8 +75,6 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
   const [category, setCategory] = useState<CategoryId | 'all'>('all')
   const [explorerCategory, setExplorerCategory] = useState<CategoryId | null>(null)
   const [rates, setRates] = useState<RateSnapshot | null>(() => cachedAssetRates())
-  const [rateBusy, setRateBusy] = useState(false)
-  const [rateError, setRateError] = useState('')
   const [historyEditor, setHistoryEditor] = useState(false)
   const gradSpendId = useId().replace(/:/g, '')
   const gradIncomeId = useId().replace(/:/g, '')
@@ -88,20 +84,11 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
   useEffect(() => {
     if (!hasHoldings) return
     let active = true
-    setRateBusy(true)
-    void refreshAssetRates()
-      .then((result) => {
-        if (active) {
-          setRates(result)
-          setRateError('')
-        }
-      })
-      .catch(() => {
-        if (active) setRateError('Kurlar alınamadı. Yeniden deneyebilirsin.')
-      })
-      .finally(() => {
-        if (active) setRateBusy(false)
-      })
+    void refreshAssetRates().then((result) => {
+      if (active) setRates(result)
+    }, () => {
+      // Keep the last cached snapshot. The portfolio screen offers manual refresh.
+    })
     return () => {
       active = false
     }
@@ -190,19 +177,6 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
     if (/^\d{4}$/.test(windowRange) && !years.includes(windowRange)) setWindowRange('all')
   }, [windowRange, years])
 
-  const refresh = async () => {
-    if (rateBusy) return
-    setRateBusy(true)
-    try {
-      setRates(await refreshAssetRates(true))
-      setRateError('')
-    } catch {
-      setRateError('Kurlar alınamadı. Yeniden deneyebilirsin.')
-    } finally {
-      setRateBusy(false)
-    }
-  }
-
   const report = result.report
   const activeCategory = report?.categories.some((row) => row.id === category) ? category : 'all'
   const distributions = report?.categories.filter((row) => row.pieValue > 0) ?? []
@@ -253,167 +227,23 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
     <div className="analysis-page">
       <header className="dashboard-title">
         <div>
-          <h1>Varlık & Analiz Merkezi</h1>
-          <p>Gelir-gider trendlerin, altın/döviz portföyün ve işyeri alışkanlık radarın</p>
-          <FinanceNotice />
-          <button type="button" className="quiet-button mt-3" onClick={() => onNavigate('overview-detail')}>
-            Ay Analizi
-          </button>
-        </div>
-        <div className="tx-mode-switch" role="tablist" aria-label="Varlık ve analiz bölümleri">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subTab === 'trends'}
-            className={subTab === 'trends' ? 'is-active' : ''}
-            onClick={() => {
-              hapticTap()
-              setSubTab('trends')
-            }}
-          >
-            <BarChart3 size={15} /> Harcama Trendi
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subTab === 'portfolio'}
-            className={subTab === 'portfolio' ? 'is-active' : ''}
-            onClick={() => {
-              hapticTap()
-              setSubTab('portfolio')
-            }}
-          >
-            <Coins size={15} /> Altın & Döviz ({count(state.profile.assets?.length ?? 0)})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subTab === 'merchants'}
-            className={subTab === 'merchants' ? 'is-active' : ''}
-            onClick={() => {
-              hapticTap()
-              setSubTab('merchants')
-            }}
-          >
-            <Store size={15} /> İşyeri & Alışkanlık
-          </button>
+          <h1>Analiz</h1>
+          <p>Gelir, harcama ve varlıkların zaman içinde nasıl değiştiğini gör.</p>
         </div>
       </header>
-
-      {subTab === 'portfolio' && <AssetsView embedded />}
-
-      {subTab === 'merchants' && (
-        <div className="space-y-5">
-          {/* Top Merchants Leaderboard */}
-          <section className="bento-card">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <span className="text-micro font-medium uppercase text-faint">İşyeri Radarı</span>
-                <h2 className="mt-0.5 text-title font-semibold text-ink">
-                  En Çok Harcama Yapılan İşyerleri
-                </h2>
-              </div>
-              <Button size="sm" onClick={() => onNavigate('spending')}>
-                Kategori detayı
-              </Button>
-            </div>
-
-            {overall.merchants.length > 0 ? (
-              <ul className="mt-4 divide-y divide-line mizan-scroll-box mizan-scroll-box--lg">
-                {overall.merchants.slice(0, 20).map((m, idx) => (
-                  <li key={m.merchant}>
-                    <button
-                      type="button"
-                      onClick={() => openTransactions({ merchant: m.merchant, title: m.label, overall: true })}
-                      className="flex w-full flex-col gap-2 rounded-[var(--radius)] px-2 py-3.5 text-left transition-colors hover:bg-hover"
-                    >
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="flex min-w-0 items-center gap-2.5">
-                          <span className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sunken text-xs font-medium text-muted">
-                            {idx + 1}
-                          </span>
-                          <strong className="truncate text-body font-medium text-ink">
-                            {m.label}
-                          </strong>
-                          {m.label.toLocaleLowerCase('tr-TR') !==
-                            categoryLabel(m.category).toLocaleLowerCase('tr-TR') && (
-                            <Badge dot={categoryColor(m.category)}>
-                              {categoryLabel(m.category)}
-                            </Badge>
-                          )}
-                        </span>
-                        <span className="num shrink-0 text-body font-semibold text-ink">
-                          {money2(m.total)}
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-8">
-                        <AnimatedProgress
-                          value={m.total}
-                          max={overall.merchants[0]?.total || 1}
-                          color={categoryColor(m.category)}
-                          height={5}
-                          className="min-w-[80px] flex-1"
-                        />
-                        <span className="num shrink-0 text-xs text-muted">
-                          {count(m.count)} işlem · ortanca {money2(m.median)}
-                        </span>
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Empty
-                compact
-                title="İşyeri analizi için henüz harcama yok"
-                description="Ekstre veya gider eklediğinde en sık alışveriş yaptığın işyerleri ve ortanca fiş tutarları burada sıralanır."
-              />
-            )}
-          </section>
-
-          {/* Recurring Habit Annual Footprint */}
-          <section className="bento-card">
-            <span className="text-micro font-medium uppercase text-faint">Alışkanlık İzi</span>
-            <h2 className="mt-0.5 text-title font-semibold text-ink">
-              Sık Tekrarlanan Harcamaların Yıllık Maliyeti
-            </h2>
-            {overall.habits.length > 0 ? (
-              <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {overall.habits.slice(0, 6).map((h) => (
-                  <li
-                    key={h.merchant}
-                    className="rounded-[var(--radius)] border border-line bg-sunken p-4"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <strong className="truncate text-body font-medium text-ink">
-                        {h.label}
-                      </strong>
-                      <Badge dot={categoryColor(h.category)}>{categoryLabel(h.category)}</Badge>
-                    </div>
-                    <p className="mt-1 text-label text-muted">
-                      Ayda ~{h.perMonth.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} kez ·
-                      ortanca {money(h.medianAmount)}
-                    </p>
-                    <div className="mt-3 flex items-baseline justify-between gap-2 border-t border-line pt-2.5">
-                      <span className="text-xs text-faint">Yıllık projeksiyon</span>
-                      <strong className="num text-body font-semibold text-warning">
-                        {money(h.annualProjection)} / yıl
-                      </strong>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-label text-muted">
-                Aynı işyerinde en az birkaç kez tekrarlanan günlük alışkanlıklar yakalandığında yıllık toplam maliyetleri burada hesaplanır.
-              </p>
-            )}
-          </section>
-        </div>
-      )}
-
-      {subTab === 'trends' && (
-        <>
+      <nav className="analysis-destinations" aria-label="Analiz ayrıntıları">
+        <RouteLink view="overview-detail" onNavigate={onNavigate} className="analysis-dest-card">
+          <CalendarRange size={17} aria-hidden="true" /> Ay analizi
+        </RouteLink>
+        <RouteLink view="spending" onNavigate={onNavigate} className="analysis-dest-card">
+          <Store size={17} aria-hidden="true" /> Harcama detayları
+        </RouteLink>
+        <RouteLink view="assets" onNavigate={onNavigate} className="analysis-dest-card">
+          <Coins size={17} aria-hidden="true" /> Varlıklar
+        </RouteLink>
+      </nav>
+      <FinanceNotice />
+      <>
           <section className="analysis-period-card" aria-label="Dinamik analiz dönemi seçimi">
             <div className="analysis-period-top">
               <div className="analysis-period-presets" role="group" aria-label="Hızlı dönem seçenekleri">
@@ -876,11 +706,10 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
           )}
 
           <div className="analysis-deep-tabs">
-            <div className="tx-mode-switch" role="tablist" aria-label="Detaylı analiz sekmeleri">
+            <div className="tx-mode-switch" role="group" aria-label="Ayrıntılı analiz görünümü">
               <button
                 type="button"
-                role="tab"
-                aria-selected={deepTab === 'daily'}
+                aria-pressed={deepTab === 'daily'}
                 className={deepTab === 'daily' ? 'is-active' : ''}
                 onClick={() => {
                   hapticTap()
@@ -891,8 +720,7 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={deepTab === 'mom'}
+                aria-pressed={deepTab === 'mom'}
                 className={deepTab === 'mom' ? 'is-active' : ''}
                 onClick={() => {
                   hapticTap()
@@ -903,8 +731,7 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={deepTab === 'tables'}
+                aria-pressed={deepTab === 'tables'}
                 className={deepTab === 'tables' ? 'is-active' : ''}
                 onClick={() => {
                   hapticTap()
@@ -1093,83 +920,16 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
           {deepTab === 'tables' && (
             <>
               <Panel
-                title="Varlıkların ve birikimin"
-                description="Bugünkü portföyün ve gerçekten kaydedilmiş aylık değerleri."
-                action={
-                  <button type="button" className="text-button" onClick={() => onNavigate('assets')}>
-                    Varlıkları yönet <ArrowUpRight size={15} />
-                  </button>
-                }
+                title="Varlık geçmişi"
+                description="Aylık olarak kaydedilen portföy değerleri."
               >
-                <div className="analysis-assets-grid">
-                  <div>
-                    <span className="analysis-caption">
-                      {report.portfolio.total === null ? 'Fiyatı bilinen varlıklar' : 'Bugünkü tahmini değer'}
-                    </span>
-                    <strong className="analysis-asset-total num">
-                      {hasHoldings && (report.portfolio.total ?? report.portfolio.knownValue) !== null ? (
-                        <MoneyValue value={(report.portfolio.total ?? report.portfolio.knownValue)!} />
-                      ) : (
-                        '—'
-                      )}
-                    </strong>
-                    {report.portfolio.missing > 0 && (
-                      <p className="analysis-caption">
-                        {report.portfolio.missing} varlığın fiyatı eksik; bu toplam portföyünün tamamı değil.
-                      </p>
-                    )}
-                    <ul className="analysis-key mizan-scroll-box mizan-scroll-box--sm">
-                      {report.portfolio.composition.map((row) => (
-                        <li key={row.id} className="flex items-center justify-between gap-2 py-2.5 text-label">
-                          <span className="flex items-center text-ink">
-                            <i style={{ background: row.color }} />
-                            <span>
-                              {row.label}
-                              <small className="ml-1.5 text-faint">{row.holdingCount} kayıt</small>
-                            </span>
-                          </span>
-                          <strong className="num">{row.unpriced ? 'Fiyat eksik' : amount(row.valueMinor)}</strong>
-                        </li>
-                      ))}
-                    </ul>
-                    {!hasHoldings && (
-                      <p className="analysis-caption">Altın, gümüş ve dövizini Varlıklarım’dan ekleyebilirsin.</p>
-                    )}
-                    <div className="analysis-actions mt-3">
-                      <Button size="sm" disabled={!hasHoldings || rateBusy} onClick={() => void refresh()}>
-                        <RefreshCw size={14} className={rateBusy ? 'animate-spin' : ''} />
-                        {rateBusy ? 'Kurlar alınıyor' : 'Kurları yenile'}
-                      </Button>
-                    </div>
-                    {(rateError || rates?.warning) && (
-                      <p role="status" className="analysis-caption">
-                        {rateError || rates?.warning}
-                      </p>
-                    )}
-                    {hasHoldings && (
-                      <p className="analysis-caption">
-                        Kaynak tarihi:{' '}
-                        {Object.values(quotes).length
-                          ? new Date(Math.min(...Object.values(quotes).map((quote) => quote.asOf))).toLocaleDateString(
-                              'tr-TR',
-                              { timeZone: 'Europe/Istanbul' },
-                            )
-                          : 'Fiyat bekleniyor'}
-                        . Önbellek ve günlük referans fiyatı kullanılabilir; satış fiyatı garantisi değildir.
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <AssetHistoryChart report={report} />
-                    <Button size="sm" className="mt-3" onClick={() => setHistoryEditor(true)}>
-                      <Plus size={15} /> Geçmiş ay değeri ekle / düzelt
-                    </Button>
-                    <p className="analysis-caption">
-                      Fark; miktar ekleme/çıkarma ve fiyat hareketlerini birlikte içerir. Yatırım getirisi değildir. Geçmiş kurlar veya varlıklar tahmin edilmez.
-                    </p>
-                  </div>
-                </div>
+                <AssetHistoryChart report={report} />
+                <Button size="sm" className="mt-3" onClick={() => setHistoryEditor(true)}>
+                  <Plus size={15} aria-hidden="true" /> Geçmiş ay değerini düzenle
+                </Button>
+                <p className="analysis-caption">
+                  Toplam değişime varlık miktarı ve fiyat hareketleri birlikte yansır.
+                </p>
               </Panel>
 
               <Panel title="Harcama alışkanlıkların" description="Seçili dönemdeki alışveriş kayıtlarından.">
@@ -1306,8 +1066,7 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
           )}
         </>
       )}
-        </>
-      )}
+      </>
 
       {historyEditor && <AssetHistoryEditor onClose={() => setHistoryEditor(false)} />}
     </div>
@@ -1975,11 +1734,10 @@ function MonthOverMonthCategoryRadar({
           </div>
         </div>
 
-        <div className="mom-filter-tabs" role="tablist" aria-label="Değişim yönü filtresi">
+        <div className="mom-filter-tabs" role="group" aria-label="Değişim yönü filtresi">
           <button
             type="button"
-            role="tab"
-            aria-selected={filter === 'all'}
+            aria-pressed={filter === 'all'}
             className={clsx('mom-filter-tab', filter === 'all' && 'is-active')}
             onClick={() => {
               hapticTap()
@@ -1990,8 +1748,7 @@ function MonthOverMonthCategoryRadar({
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={filter === 'up'}
+            aria-pressed={filter === 'up'}
             className={clsx('mom-filter-tab', filter === 'up' && 'is-active')}
             onClick={() => {
               hapticTap()
@@ -2002,8 +1759,7 @@ function MonthOverMonthCategoryRadar({
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={filter === 'down'}
+            aria-pressed={filter === 'down'}
             className={clsx('mom-filter-tab', filter === 'down' && 'is-active')}
             onClick={() => {
               hapticTap()

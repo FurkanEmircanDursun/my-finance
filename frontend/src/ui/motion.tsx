@@ -162,25 +162,26 @@ export function RadialGauge({
   )
 }
 
-/** Bespoke Bento Cockpit shimmer skeleton for lazy route & period transitions. */
-export function CockpitSkeleton() {
+type ScreenSkeletonLayout = 'summary' | 'list' | 'cards'
+
+export function ScreenSkeleton({ layout = 'list' }: { layout?: ScreenSkeletonLayout }) {
   return (
-    <div className="space-y-5 fade-in" aria-busy="true" aria-label="Yükleniyor">
-      <div className="flex items-end justify-between gap-4">
-        <div className="space-y-2">
-          <div className="mizan-skeleton h-9 w-44" />
-          <div className="mizan-skeleton h-4 w-32" />
+    <div className="grid gap-5" role="status">
+      <span className="sr-only">Ekran yükleniyor…</span>
+      <div className="mizan-skeleton h-9 w-40 max-w-full" aria-hidden="true" />
+      {layout === 'summary' && <div className="mizan-skeleton h-48 rounded-[var(--radius-xl)]" aria-hidden="true" />}
+      {layout === 'cards' ? (
+        <div className="grid gap-4 sm:grid-cols-2" aria-hidden="true">
+          <div className="mizan-skeleton h-44 rounded-[var(--radius-lg)]" />
+          <div className="mizan-skeleton h-44 rounded-[var(--radius-lg)]" />
         </div>
-        <div className="mizan-skeleton h-10 w-32 rounded-full" />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="mizan-skeleton h-52 rounded-[var(--radius-xl)] lg:col-span-7" />
-        <div className="mizan-skeleton h-52 rounded-[var(--radius-xl)] lg:col-span-5" />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="mizan-skeleton h-72 rounded-[var(--radius-lg)] lg:col-span-7" />
-        <div className="mizan-skeleton h-72 rounded-[var(--radius-lg)] lg:col-span-5" />
-      </div>
+      ) : (
+        <div className="grid gap-2" aria-hidden="true">
+          <div className="mizan-skeleton h-14" />
+          <div className="mizan-skeleton h-14" />
+          <div className="mizan-skeleton h-14" />
+        </div>
+      )}
     </div>
   )
 }

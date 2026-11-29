@@ -1,0 +1,71 @@
+.settings-account {
+  grid-column: 1 / -1;
+}
+
+.settings-section-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  background: var(--bg-sunken);
+}
+
+.settings-theme-option {
+  display: flex;
+  min-height: 48px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border-width: 1px;
+  border-radius: var(--radius);
+  text-align: center;
+  transition: background-color var(--dur-micro), border-color var(--dur-micro), color var(--dur-micro);
+}
+
+.settings-page .settings-disclosure {
+  padding-block: 8px;
+}
+
+.settings-disclosure > summary {
+  display: grid;
+  align-content: center;
+  min-height: 48px;
+  padding-block: 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  list-style: none;
+}
+
+.settings-disclosure-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.settings-disclosure > summary:hover .settings-section-icon {
+  background: var(--bg-hover);
+}
+
+.settings-disclosure-chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.settings-disclosure[open] .settings-disclosure-chevron {
+  transform: rotate(180deg);
+}
+
+.settings-disclosure-body {
+  border-top: 1px solid var(--line);
+  padding-block: 16px 10px;
+}

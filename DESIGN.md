@@ -1,51 +1,54 @@
 # Mizan tasarım sistemi
 
-Mizan 3.2 • Mobil çalışma alanı ve masaüstü finans görünümü
+Mizan’da kullanıcı seçili dönemin dengesini Kokpit’te görür, kaydını ekler ve ekstre, bütçe veya analiz ayrıntısına ilgili ekrandan ulaşır. Mobil alt çubuk ve masaüstü yan gezinme aynı sıra ve dilde çalışır.
 
-## Görsel yaklaşım
+## Denetim ve ekran sahipliği
 
-Mizan, ayın finansal durumunu bir bakışta okunur kılar. Anlamlı tutarlar, düz ve sakin yüzeyler ile kısa eylem etiketleri hiyerarşiyi kurar. Var olan M monogramı, Mizan’ın yeşim vurgusu ve Türkçe sayı gösterimi marka kimliğini taşır.
+Önceki masaüstü Kokpit’i ile Ay Analizi aynı raporu ayrı yerleşimlerde sunuyordu. Mobil Kokpit, dört ana sekmeyi kartlarla yeniden listeliyordu. Analiz içinde ikinci bir portföy editörü, Harcama ve Plan içinde iki ayrı düzenli ödeme listesi vardı. Kart yönetimi ve ilk ekstre yükleme için çağrılmayan ekranlar bulundu. Giriş, hesap onayı ve güncelleme kapıları kendi çerçevelerini çiziyordu.
 
-### Mobil finans uygulamaları
+| Ekran | Birincil görev | Ayrıntılar |
+| --- | --- | --- |
+| Kokpit · `#/overview` | Seçili dönemin dengesini okumak ve işlem eklemek | Son işlemler, aylık limit durumu ve Ay Analizi bağlantısı |
+| İşlemler · `#/transactions` | Kayıtları bulmak ve düzenlemek | Liste, takvim, kategori ve tür filtreleri, gelir veya gider ekleme. Liste konumu ve seçili takvim günü korunur. |
+| Kartlar · `#/cards` | Kartları ve ekstreleri yönetmek | Kart detayı, ekstre yükleme, arşiv, ödüller ve hatırlatıcılar. Ekstre detayı hareketleri ve mutabakatı gösterir. |
+| Plan · `#/future` | Bütçeyi ve gelecek ödemeleri yönetmek | Bütçe, Ödemeler ve Senaryo. `#/future/budget`, `#/future/payments` ve `#/future/scenario` bağlama uygun bölümü açar. |
+| Analiz · `#/analysis` | Birden fazla aya yayılan değişimleri incelemek | Dönem karşılaştırması, ayrıntılı tablolar ve varlık geçmişi. Ay Analizi, Harcama detayları ve Varlıklar bu ekrandan açılır. |
+| Ay Analizi · `#/overview-detail` | Seçili ayı incelemek | Günlük harcamalar, denge, içgörüler, dönem kayıtları ve örnek bütçe |
+| Harcama detayları · `#/spending` | Giderin bileşimini ve işyerlerini incelemek | Kategori ve işyeri ayrıntıları, seçili dönem ile tüm geçmiş arasında geçiş, Plan’daki düzenli ödemelere bağlantı |
+| Varlıklar · `#/assets` | Portföyü ve güncel değerlemeyi yönetmek | Varlık ekleme ve düzenleme, kurlar, kur çevirici ve dağılım |
+| Ayarlar · `#/settings` | Tercihleri yönetmek | Tema, finansal referanslar, hedef, hesap, yerel güvenlik ve açılır gelişmiş gruplar |
 
-- **Papara.** Her kart önizlemesi tek nesneye odaklanıyor. Kart seçimi, özellikler ve ana eylem farklı gruplarda. Mizan’da aynı odak ilkesi, ekstre inceleme ve kayıt düzenleme gibi akışların kendi başlığına ve ekranına sahip olmasıyla uygulanır. Ana sayfadaki varlıklar ve harcama grafikleri kendi gezinme hedeflerine açılır. [Papara Google Play ekranları](https://play.google.com/store/apps/details?hl=tr&id=com.mobillium.papara) · [Papara Card](https://www.papara.com/card)
-- **Juzdan.** Açık, yuvarlatılmış kartlardan oluşan bilgi alanı ve ikonla etiketi birleştiren alt gezinme görülüyor. Program görünümünde ana puan toplamı, yan göstergeler ve ana eylem ağırlıkla ayrılıyor. Mizan’da benzer bilgi hiyerarşisi, iki ana gösterge ve beş eşit sekme ile uygulanır. [Juzdan Google Play ekranları](https://play.google.com/store/apps/details?hl=tr&id=com.akbank.android.apps.axess) · [Akbank Juzdan](https://www.akbank.com/dijital-bankacilik/juzdan)
-- **BonusFlaş.** Ana ekran, kart özeti çevresinde sık kullanılan eylemleri aynı hizada sunuyor. QR ödemesi kendine ayrılmış, başlıklı bir ekran olarak gösteriliyor. Mizan bunu 2 × 3 modül ızgarası, tek dokunuşla erişim ve bağlama bağlı tam ekran akışlarla uygular. [BonusFlaş Google Play ekranları](https://play.google.com/store/apps/details?hl=tr&id=com.garanti.bonusapp) · [Garanti BBVA BonusFlaş](https://www.garantibbva.com.tr/kartlar/bonusflas)
+Kayıt ekleme, ekstre yükleme ve filtreli işlem listeleri bağlamlarından aynı formu veya ayrıntı akışını açar. Geri düğmesi önceki ekran ve odak noktasına döner. Kayıt listesinin ana modları ve Plan bölümleri ikinci bir ekran kopyası oluşturmadan durumlarını korur. Kart ve ekstre kimlikli bağlantıları, önceki hash adresleri ve hesap silme giriş bağlantısı geçerlidir.
 
-Mağaza ekranları statiktir. Hareket süreleri, güvenli alanlar ve çubuğun geri dönüş davranışı Mizan’ın kendi uygulama kurallarıdır.
+Giriş, hesap onayı, güncelleme ve hesap silme ortak erişim çerçevesini kullanır. Kurulum gerçek hesap ayarlarını, tanıtım ve örnek bütçe temsili verileri gösterir. Ekstre yükleme bir dosya seçimi ve inceleme akışıdır. Desteklenen biçimler, dosya bilgisi ve ikincil seçenekler gerektiğinde açılır.
 
-## Renk ve derinlik
+## Görsel dil
 
-Açık, koyu ve sistem seçimi korunur. Semantik CSS değişkenlerinin kaynağı `frontend/src/styles/tokens.css` dosyasıdır.
+Kokpit’in koyu orman yeşili hesap özeti, ürünün görsel odağıdır. Diğer ekranlarda ortam zeminleri, tek piksel ayraçlar ve yakın başlıklar sıralamayı kurar. Yükselti, kontrollerin birbirinden ayrılmasına ve geçici katmanların zeminden ayrışmasına yardım eder.
+
+Semantik renk değişkenlerini `frontend/src/styles/tokens.css` tanımlar. Statik yasal sayfalar aynı renk rollerini kendi stil dosyasında kullanır.
 
 | Rol | Açık | Koyu |
 | --- | --- | --- |
-| Uygulama zemini, `--bg` | Sisli nötr `#F7F8FA` | Gece mavisi `#0E1116` |
-| Kart ve çubuk, `--bg-raised` | Kırık beyaz `#FDFDFE` | Kömür mavisi `#161B22` |
-| Öne çıkan yüzey, `--bg-elevated` | Açık gri `#F1F4F7` | Kurşun mavisi `#1E252E` |
-| Girdi ve liste kuyusu, `--bg-sunken` | Sis grisi `#EDF0F4` | Koyu kaya `#11161D` |
-| Ana metin, `--text` | Mürekkep `#1B2430` | Gümüş beyazı `#E9EEF4` |
-| İkincil metin, `--text-muted` | Arduvaz `#505F70` | Çelik grisi `#ACB8C7` |
-| Yardımcı metin, `--text-faint` | Kurşun `#5D6C7A` | Çelik `#96A5B6` |
-| Ana eylem ve odak, `--accent` | Yeşim `#086C54` | Yumuşak yeşim `#65D6AA` |
-| Başarı, `--positive` | `#146C4B` | `#73D6AA` |
-| Uyarı, `--warning` | `#8A520D` | `#F2C579` |
-| Hata veya kayıp, `--negative` | `#A83443` | `#F69AA5` |
+| Uygulama zemini | Sisli nötr `#F7F8FA` | Gece mavisi `#0E1116` |
+| Kaldırılmış yüzey | Kırık beyaz `#FDFDFE` | Kömür mavisi `#161B22` |
+| İç yüzey | Sis grisi `#EDF0F4` | Koyu kaya `#11161D` |
+| Ana metin | Mürekkep `#1B2430` | Gümüş beyazı `#E9EEF4` |
+| İkincil metin | Arduvaz `#505F70` | Çelik grisi `#ACB8C7` |
+| Ana eylem ve odak | Yeşim `#086C54` | Yumuşak yeşim `#65D6AA` |
+| Başarı | `#146C4B` | `#73D6AA` |
+| Uyarı | `#8A520D` | `#F2C579` |
+| Hata veya kayıp | `#A83443` | `#F69AA5` |
+| Kokpit özeti | Orman yeşili `#153B32` | Orman yeşili `#153B32` |
 
-Hafif çizgiler küçük grupları ayırır. Kart, zeminden tonal ayrım ve `--shadow-card` gölgesiyle yükselir. Üst katmanlar daha belirgin gölgeyi kullanır. Aktif sekme yeşime ek olarak şekil ve etiket ağırlığıyla ayrılır. Grafikte kategori ayrımı renk, etiket ve erişilebilir sayısal tabloyla sağlanır. Altın tonu ödül ve emtia gibi veri anlamı taşıyan yerlerle sınırlı kalır. Metin normal boyutta en az 4,5:1 kontrast hedefler. Etkileşimli kenar ve odak halkaları en az 3:1 hedefler.
+- DM Sans Variable, sistem yazı tipi yedeğiyle kullanılır. Başlıklarda yaklaşık 650, gövde ve yardımcı bilgide 400–500 ağırlık kullanılır. Rakamlar tablo hizalıdır. `MoneyValue` kesin tutarı ekran okuyucu için bir kez sunar.
+- Boşluk dizisi 4, 8, 12, 16, 20, 24 ve 32 px. Mobil yatay kenar 16 px. Girdi köşesi 12 px, gruplu yüzey köşesi 18 px, Kokpit özeti köşesi 24 px. Kısa filtre ve gezinme göstergeleri yumuşak kenarlıdır.
+- Normal metin için en az 4,5:1, durum ve odak göstergeleri için en az 3:1 kontrast hedeflenir. Aktif gezinme öğesi renk, çerçeve ve ağırlıkla görünür. Grafik açıklamaları ve sayısal tablolar aynı veriyi alternatif biçimde sunar.
 
-## Tipografi ve ölçü
+## Eylemler ve durumlar
 
-- DM Sans Variable, sistem fontları yedeğiyle kullanılır. Başlıklar 600–700, gövde 400–500 ağırlığındadır. Finansal rakamlar tablo hizalıdır. `MoneyValue` para birimini ve kuruşları ekran okuyucuyla birlikte ifade eder.
-- Mobil ekran başlığı 24–28 px, ana KPI 30–36 px, kart etiketi 14–16 px, yardımcı metin 12–14 px. Minimum dokunma alanı 44 × 44 px.
-- Boşluk dizisi 4, 8, 12, 16, 20, 24 ve 32 px. Mobil yatay kenar 16 px, Kokpit kart aralığı 12 px. Girdi köşesi 12 px, kart köşesi 18 px, özet köşesi 24 px. Kısa filtreler pill biçimindedir.
-- Kokpit kartları için özgün, gömülü SVG çizimleri kullanılır. Ortak 64 × 48 görüş alanına yakın ölçü, 1,5–2 px yuvarlatılmış çizgi, sol üstten hafif aydınlanan katmanlar ve yeşim–nötr iki tonu kullanılır. Altı çizim işlemi, kartı, planı, analizi, varlığı ve ekstre yüklemeyi çağrıştırır. Başlığı tekrar eden çizim dekoratiftir. Harici dosya bağımlılığı yoktur.
-
-## Bileşenler ve düzen
-
-- Mobil yerleşim 800 px’in altında, masaüstü rayı 800 px ve üstünde açılır. Kokpit’te bir özet yüzeyi ve üç sıra halinde altı modül bulunur. Ekran bütçesi üst ve alt çubuklar ile güvenli alanlardan sonra hesaplanır. Standart üç test boyutunda kartlar kaydırmadan görünür. Klavye, büyütme ve çok kısa ekranlarda içerik erişilebilir biçimde kaydırılabilir.
-- Üst çubuk dönem, arama, tutar gizliliği, hesap, ayarlar ve işlem eklemeyi erişilebilir tutar. Alt çubuk **Kokpit**, **İşlemler**, **Kartlar**, **Plan** ve **Analiz** sekmelerini içerir. Masaüstünde daha açıklayıcı etiketler kullanılır.
-- Detay ve form katmanı güvenli alan içine yerleşen geri düğmesi ve kısa başlıkla açılır. Yatay giriş animasyonu 240 ms, basılma 120 ms ve 0,97 ölçek kullanır. Hareket azaltma tercihi bu hareketleri kaldırır. Odak sırası ve liste konumu geri dönüşte geri yüklenir.
-- Dönem, kategori, analiz görünümü ve işlem türleri mümkün olduğunda sayfa içinde segmentler veya kaydırılabilir pill gruplarıyla seçilir. Uzun içerik ve formlar kendi ekranında kayar. Kısa kritik onaylar ortalanmış diyalogla, odak yönetimi ve Escape desteğiyle açılır.
-- Mobil metinler seçime ve uzun basma menüsüne kapalıdır. Metin alanları ve düzenlenebilir içerikler seçilebilir. Kopyalanması gereken bilgiler açık bir kopyala eylemi ve kısa bir durum mesajı sunar. Masaüstünde klavye ile gezinme ve doğal seçim desteklenir.
-- Finansal uyarılar, gizlilik, bağlantı hataları, boş ve yükleniyor durumları kendi görevine yakın durur. Gizlilik kipi yeni tutarlar ve grafikler için de geçerlidir.
+- Bir ekranın ana eylemi kısa bir fiille yazılır. İkincil eylemler ilgili kartın, listenin veya açılır alanın içinde yer alır. Yönetim formları Kartlar, Varlıklar, Plan ve Ayarlar çevresinde toplanır.
+- Dokunma hedefi 44 × 44 px. Mobil çubuklar, tam ekran formlar ve ara katmanlar güvenli alanları hesaba katar. Kaydırma alanı klavye ve yakınlaştırmaya uyum sağlar. Etkileşim alanlarında kazara seçim azaltılır, kayıt metinleri ve alanlar seçilebilir kalır.
+- Liste ve grafik yüklemeleri içerik ölçüsüne yakın iskeletlerle karşılanır. İşlem ekleme kaydı hemen gösterir ve Geri al eylemi sunar. Geri dönüşü zor silme işlemleri etkilenecek veriyi açıklayan bir onayla ilerler.
+- Form hataları ilgili alana bağlanır. Başarısız gönderim ilk hataya odaklanır. Boş ekran, bağlama göre ilk kayıt, farklı dönem veya ilgili yönetim ekranına yol gösterir.
+- Kısa kritik kararlar için `ConfirmDialog`, uzun form ve ayrıntılar için `FlowScreen` kullanılır. Masaüstünde diyalog, mobilde gezinme geçmişiyle bağlı tam ekran katman çalışır. Hareket azaltma tercihi geçişleri kısaltır veya kapatır.

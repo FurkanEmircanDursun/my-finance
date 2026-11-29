@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useExplore } from '../app/ExploreContext'
 import { useStore } from '../store/AppStore'
 import { applyFilters } from '../store/selectors'
-import { effectiveDate, spendAmount } from '../domain/types'
+import { spendAmount } from '../domain/types'
 import { demoTransactions } from '../domain/demo'
 import { nextCardDate } from '../domain/cards'
 import { statementMonth } from '../domain/cardLifecycle'
@@ -11,6 +11,8 @@ import { analyze } from '../analytics/engine'
 import { buildLedgers } from '../analytics/ledger'
 import { monthLabel, monthOf, todayKey } from '../core/date'
 import { biggestBudgetOverrun, overviewSpending, spendingHabits } from './overviewSpending'
+
+const sampleSpendingLimit = 3_000_000
 
 /** The period summary keeps sample records outside the store. */
 export function useOverviewPeriod() {
@@ -35,19 +37,17 @@ export function useOverviewPeriod() {
   }, [rows])
   const month = demo ? demoMonth : state.filters.month
   const period = demo ? monthLabel(demoMonth) : state.filters.month === 'all' ? 'Tüm dönemler' : monthLabel(state.filters.month)
-  return { state, analysis, historyReady, demo, setDemo, today, sampleRows, rows, spend, income, month, period }
+  const scopedBudget = demo || (month !== 'all' && !state.filters.cards.length && !state.filters.categories.length && !state.filters.query)
+  const limit = demo ? sampleSpendingLimit : scopedBudget ? state.profile.spendingLimit : 0
+  return { state, analysis, historyReady, demo, setDemo, today, sampleRows, rows, spend, income, month, period, scopedBudget, limit }
 }
 
 export function useOverviewModel() {
-  const { state, analysis, historyReady, demo, setDemo, today, sampleRows, rows, spend, income, month, period } = useOverviewPeriod()
-  const demoProfile = useMemo(() => ({ ...defaultProfile, spendingLimit: 3000000 }), [])
+  const { state, analysis, historyReady, demo, setDemo, today, sampleRows, rows, spend, income, month, period, scopedBudget, limit } = useOverviewPeriod()
+  const demoProfile = useMemo(() => ({ ...defaultProfile, spendingLimit: sampleSpendingLimit }), [])
   const demoAnalysis = useMemo(() => demo ? analyze(sampleRows, demoProfile) : null, [demo, sampleRows, demoProfile])
   const current = demoAnalysis ?? analysis
   const profile = demo ? demoProfile : state.profile
-  const scopedBudget = demo || (state.filters.month !== 'all' && !state.filters.cards.length && !state.filters.categories.length && !state.filters.query)
-  const limit = scopedBudget ? profile.spendingLimit : 0
-  const recent = useMemo(() => [...rows].filter(tx => tx.kind !== 'payment')
-    .sort((a, b) => effectiveDate(b).localeCompare(effectiveDate(a))).slice(0, 4), [rows])
   const unknown = rows.filter(tx => tx.kind === 'expense' && tx.category === 'other')
   const spending = useMemo(() => overviewSpending(rows, month, today), [rows, month, today])
   const habit = spendingHabits(spend, spending.gross, income, limit,
@@ -64,5 +64,5 @@ export function useOverviewModel() {
     { label: 'Kira ve aidat', value: rows.filter(tx => tx.source === 'manual' && tx.category === 'rent').reduce((sum, tx) => sum + spendAmount(tx), 0) },
     { label: 'Diğer kart dışı giderler', value: rows.filter(tx => tx.source === 'manual' && tx.category !== 'rent').reduce((sum, tx) => sum + spendAmount(tx), 0) },
   ]
-  return { state, demo, setDemo, sampleRows, rows, current, profile, spend, income, scopedBudget, limit, period, recent, unknown, statementLedgers, upcoming, methods, historyReady, today, month, spending, habit, budgetOverrun }
+  return { state, demo, setDemo, sampleRows, rows, current, profile, spend, income, scopedBudget, limit, period, unknown, statementLedgers, upcoming, methods, historyReady, today, month, spending, habit, budgetOverrun }
 }

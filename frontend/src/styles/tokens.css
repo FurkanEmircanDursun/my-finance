@@ -17,6 +17,7 @@
 
   /* ── Ergonomic Touch Target Minimum ─────────────────────────────────────── */
   --hit-target: 44px;
+  --cockpit-bg: #153B32;
 
   /* ── Editorial + High-Density Typography Scale ──────────────────────────── */
   --font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

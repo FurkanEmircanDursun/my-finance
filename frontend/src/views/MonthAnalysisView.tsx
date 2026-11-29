@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { useSheets } from '../app/sheets'
 import { useMobileWorkspace } from '../app/ResponsiveFlowHost'
+import { RouteLink } from '../app/RouteLink'
 import { useStore } from '../store/AppStore'
 import { cardDisplayName } from '../domain/cards'
 import { portfolioValue, type AssetHolding } from '../domain/assets'
@@ -27,14 +28,12 @@ import { OverviewCategories, OverviewReview, type PeriodAdvice } from './Overvie
 import { ForYouStories } from './ForYouStories'
 import './overview.css'
 import { TransactionItem } from '../ui/TransactionItem'
-import { useTransactionDelete } from '../ui/useTransactionDelete'
 import { BudgetRibbon } from '../ui/BudgetRibbon'
 import { MoneyValue } from '../ui/MoneyValue'
 import { Stagger } from '../ui/motion'
 import { FlowScreen } from '../ui/Modal'
 import { FindingsSheet } from './FindingsSheet'
 import { useOverviewModel } from './useOverviewModel'
-import { MobileCockpit } from './MobileCockpit'
 import type { ViewId } from '../app/navigation'
 
 interface OverviewProps {
@@ -55,25 +54,16 @@ type DemoSelection = { day?: string; category?: string }
 const noAssets: AssetHolding[] = []
 const noStatements: Statement[] = []
 
-export function OverviewView(props: OverviewProps) {
-  return useMobileWorkspace() ? <MobileCockpit {...props} /> : <OverviewReport {...props} />
-}
-
-export function MonthAnalysisView(props: OverviewProps) {
-  return <OverviewReport {...props} report />
-}
-
-function OverviewReport({ onNavigate, privateMode, report = false }: OverviewProps & { report?: boolean }) {
+export function MonthAnalysisView({ onNavigate, privateMode }: OverviewProps) {
   const sheets = useSheets()
   const { overall } = useStore()
-  const remove = useTransactionDelete()
   const mobile = useMobileWorkspace()
   const categoriesRef = useRef<HTMLElement>(null)
   const recentHeadingId = useId()
   const statementHeadingId = useId()
   const [section, setSection] = useState<ReportSection>('spending')
   const [heroMode, setHeroMode] = useState<'cashflow' | 'networth'>('cashflow')
-  const show = (candidate: ReportSection) => !report || candidate === section
+  const show = (candidate: ReportSection) => candidate === section
   const {
     state,
     demo,
@@ -87,7 +77,6 @@ function OverviewReport({ onNavigate, privateMode, report = false }: OverviewPro
     scopedBudget,
     limit,
     period,
-    recent,
     unknown,
     statementLedgers,
     upcoming,
@@ -113,8 +102,8 @@ function OverviewReport({ onNavigate, privateMode, report = false }: OverviewPro
   )
   const showPlan = useCallback(() => onNavigate('future'), [onNavigate])
   const showAssets = useCallback(
-    () => onNavigate(report ? 'assets' : 'analysis'),
-    [onNavigate, report],
+    () => onNavigate('assets'),
+    [onNavigate],
   )
   const startReal = () => {
     setDemo(false)
@@ -169,10 +158,7 @@ function OverviewReport({ onNavigate, privateMode, report = false }: OverviewPro
         'Aylık limit aşıldı',
         `Net harcaman aylık limitini ${money2(spend - limit)} aştı. Esnek giderlerden birini seçip bir sonraki alışveriş için sınır koy.`,
         'Kategorileri incele',
-        action(() => {
-          if (report) setSection('spending')
-          else categoriesRef.current?.scrollIntoView({ block: 'start' })
-        }),
+        action(() => setSection('spending')),
       )
     }
     if (scopedBudget && budgetOverrun) {
@@ -260,24 +246,17 @@ function OverviewReport({ onNavigate, privateMode, report = false }: OverviewPro
   const netWorthEstimate = portfolioTotal + Math.max(0, income - spend) - (displayedDebt ?? 0)
 
   return (
-    <div className={report ? 'month-overview overview-month-report' : 'month-overview'}>
-      {!(report && mobile) && (
+    <div className="month-overview overview-month-report">
+      {!mobile && (
         <header className="overview-title">
           <div>
-            <h1>{report ? 'Ay Analizi' : 'Finansal Kokpit'}</h1>
-            <p>{report ? period : `${period} · 360° nakit akışı ve varlık dengen`}</p>
+            <h1>Ay analizi</h1>
+            <p>{period}</p>
           </div>
-          {!report && !demo && spending.gross > 0 && !privateMode && (
-            <button type="button" className="quiet-button" onClick={showFindings}>
-              <ShieldCheck size={16} className="text-accent-text" />
-              Bütçe bulguları
-            </button>
-          )}
         </header>
       )}
 
-      {report && (
-        <div className="overview-report-sections" role="group" aria-label="Ay analizi bölümleri">
+      <div className="overview-report-sections" role="group" aria-label="Ay analizi bölümleri">
           {reportSections.map(({ id, label }) => (
             <button
               key={id}
@@ -291,12 +270,11 @@ function OverviewReport({ onNavigate, privateMode, report = false }: OverviewPro
               {label}
             </button>
           ))}
-        </div>
-      )}
+      </div>
 
       {show('insights') && (
         <>
-          {report && !demo && spending.gross > 0 && !privateMode && (
+          {!demo && spending.gross > 0 && !privateMode && (
             <div>
               <button type="button" className="quiet-button" onClick={showFindings}>
                 <ShieldCheck size={16} className="text-accent-text" />
@@ -349,7 +327,7 @@ function OverviewReport({ onNavigate, privateMode, report = false }: OverviewPro
             <section className="bento-hero overview-hero" aria-label={period}>
               <div>
                 <div className="overview-hero__header">
-                  <div className="overview-hero__modes" role="tablist" aria-label="Kokpit görünüm modu">
+                  <div className="overview-hero__modes" role="group" aria-label="Denge görünümü">
                     {(
                       [
                         ['cashflow', 'Nakit Akışı'],
@@ -359,8 +337,7 @@ function OverviewReport({ onNavigate, privateMode, report = false }: OverviewPro
                       <button
                         key={id}
                         type="button"
-                        role="tab"
-                        aria-selected={heroMode === id}
+                        aria-pressed={heroMode === id}
                         className={`overview-hero__mode-btn ${heroMode === id ? 'is-active' : ''}`}
                         onClick={() => {
                           hapticTap()
@@ -585,14 +562,12 @@ function OverviewReport({ onNavigate, privateMode, report = false }: OverviewPro
       {/* ── Bento Row 2: Daily/Cumulative Flow + Interactive Exploding Donut ── */}
       {show('spending') && (
         <>
-          {report && (
-            <div>
-              <button type="button" className="quiet-button" onClick={() => setDetail('sources')}>
-                <Wallet size={16} aria-hidden="true" />
-                Harcama kaynakları
-              </button>
-            </div>
-          )}
+          <div>
+            <button type="button" className="quiet-button" onClick={() => setDetail('sources')}>
+              <Wallet size={16} aria-hidden="true" />
+              Harcama kaynakları
+            </button>
+          </div>
           <div className="overview-evidence">
             <Stagger index={2} className="overview-col-7">
               <OverviewDaily
@@ -661,25 +636,16 @@ function OverviewReport({ onNavigate, privateMode, report = false }: OverviewPro
           <Stagger index={5} className="overview-col-7">
             <section className="bento-card month-activity" aria-labelledby={recentHeadingId}>
               <div className="workspace-section-heading">
-                <h2 id={recentHeadingId}>Son işlemler</h2>
-                {recent.length > 0 && (
-                  <button type="button" className="text-button" onClick={showTransactions}>
-                    Tüm işlemler <ArrowRight size={15} />
-                  </button>
-                )}
+                <h2 id={recentHeadingId}>Dönem kayıtları</h2>
               </div>
-              {recent.length ? (
-                <ul key={period} className="mizan-scroll-box mizan-scroll-box--md">
-                  {recent.map((tx) => (
-                    <li key={tx.id}>
-                      <TransactionItem
-                        transaction={tx}
-                        onOpen={showTransactions}
-                        onDelete={demo ? undefined : () => remove(tx)}
-                      />
-                    </li>
-                  ))}
-                </ul>
+              {demo ? (
+                <button type="button" className="quiet-button" onClick={showTransactions}>
+                  Örnek işlemleri incele <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              ) : rows.length ? (
+                <RouteLink view="transactions" onNavigate={onNavigate} className="quiet-button">
+                  İşlem listesine git <ArrowRight size={15} aria-hidden="true" />
+                </RouteLink>
               ) : (
                 <div className="rounded-[var(--radius)] border border-dashed border-line bg-sunken/50 p-6 text-center">
                   <p className="text-body text-muted">Bu dönemde işlem kaydı yok.</p>
@@ -769,7 +735,7 @@ function OverviewReport({ onNavigate, privateMode, report = false }: OverviewPro
       )}
 
       {/* ── Collapsible Setup & Discovery ──────────────────────────────────── */}
-      {demo && report && show('discover') && (
+      {demo && show('discover') && (
         <div>
           <button type="button" className="quiet-button" onClick={() => showDemo()}>
             Örnek hareketleri incele <ArrowRight size={15} aria-hidden="true" />
@@ -777,7 +743,7 @@ function OverviewReport({ onNavigate, privateMode, report = false }: OverviewPro
         </div>
       )}
       {!demo && show('discover') && (
-        <details className="month-detail" open={report || undefined}>
+        <details className="month-detail" open>
           <summary>
             <span>Mizan’ı kur ve keşfet</span>
             <ChevronDown size={18} className="transition-transform duration-200" />

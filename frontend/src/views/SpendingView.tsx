@@ -1,45 +1,147 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronDown, Plus, Search, Upload } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronDown, Plus, Upload } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Badge, Button, Empty, Meter, Section } from '../ui/primitives'
 import { MonthlyFlowChart } from '../ui/charts'
 import { TrendPill } from '../ui/finance'
 import { MoneyValue } from '../ui/MoneyValue'
 import { AnimatedProgress, Stagger } from '../ui/motion'
-import { money, money2, count, percent, signedPercent } from '../core/money'
+import { money, money2, count, percent } from '../core/money'
 import { BreakdownFooter } from '../ui/breakdown'
 import { monthLabel } from '../core/date'
 import { categoryLabel } from '../domain/categories'
 import { useStore } from '../store/AppStore'
 import { useSheets } from '../app/sheets'
-import type { RecurringPayment } from '../analytics/types'
+import { RouteLink } from '../app/RouteLink'
+import type { ViewId } from '../app/navigation'
 
-export function SpendingView() {
+export function SpendingView({ onNavigate, onBack, privateMode }: {
+  onNavigate: (view: ViewId, id?: string) => void
+  onBack: () => void
+  privateMode: boolean
+}) {
   const { state, analysis, overall } = useStore()
   const { openBudgets, openIncomeEntry, openTransactions, openImport, openEntry } = useSheets()
   const [detail, setDetail] = useState(false)
   const [allCategories, setAllCategories] = useState(false)
+  const [merchantScope, setMerchantScope] = useState<'period' | 'history'>('period')
 
-  const { totals, categories, merchants, monthly, trend, habits, meta, budgets } = analysis
+  const { totals, categories, monthly, trend, meta, budgets } = analysis
+  const { month, cards, categories: selectedCategories, query } = state.filters
+  const canChangeMerchantScope = month !== 'all' || cards.length > 0 || selectedCategories.length > 0 || Boolean(query)
+  const history = merchantScope === 'history' || !canChangeMerchantScope
+  const { merchants, habits } = history ? overall : analysis
   const limit = state.profile.spendingLimit
   const latest = monthly[monthly.length - 1]
   const shownCategories = allCategories ? categories : categories.slice(0, 6)
-  const period = state.filters.month === 'all' ? 'Tüm dönemler' : monthLabel(state.filters.month)
+  const period = month === 'all' ? 'Tüm dönemler' : monthLabel(month)
   const heading = (
-    <header className="dashboard-title">
-      <div>
-        <h1>Harcamalar</h1>
-        <p>{period} · Paranın nereye gittiğini incele</p>
-      </div>
-      <button type="button" className="quiet-button" onClick={() => openTransactions()}>
-        <Search size={16} /> İşlem ara
+    <>
+      <button type="button" className="card-back-button" onClick={onBack}>
+        <ArrowLeft size={17} aria-hidden="true" /> Geri dön
       </button>
-    </header>
+      <header className="dashboard-title">
+        <div>
+          <h1 className="max-[799px]:sr-only">Harcama detayları</h1>
+          <p>{period}</p>
+        </div>
+        {meta.transactionCount > 0 && (
+          <RouteLink view="transactions" onNavigate={onNavigate} className="quiet-button">
+            İşlemleri aç <ArrowRight size={16} aria-hidden="true" />
+          </RouteLink>
+        )}
+      </header>
+    </>
+  )
+
+  const merchantPatterns = (overall.merchants.length > 0 || trend.movers.length > 0) && (
+    <SpendingDisclosure title="İşyerleri ve alışkanlıklar">
+      {canChangeMerchantScope && (
+        <div className="tx-mode-switch" role="group" aria-label="İşyeri görünümü">
+          <button type="button" aria-pressed={!history} className={!history ? 'is-active' : ''} onClick={() => setMerchantScope('period')}>
+            Seçili dönem
+          </button>
+          <button type="button" aria-pressed={history} className={history ? 'is-active' : ''} onClick={() => setMerchantScope('history')}>
+            Tüm geçmiş
+          </button>
+        </div>
+      )}
+      <Section title="En çok harcama yapılan işyerleri">
+        {merchants.length ? (
+          <ul className="-mx-2 mizan-scroll-box mizan-scroll-box--lg divide-y divide-line">
+            {merchants.slice(0, history ? 20 : 8).map((merchant) => (
+              <li key={merchant.merchant}>
+                <button
+                  type="button"
+                  onClick={() => openTransactions({ merchant: merchant.merchant, title: merchant.label, overall: history })}
+                  className="flex min-h-[56px] w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-[var(--radius)] px-2.5 py-2.5 text-left transition-colors hover:bg-hover"
+                >
+                  <span className="min-w-0">
+                    <span className="block break-words text-body font-medium text-ink">{merchant.label}</span>
+                    <span className="mt-0.5 block text-label text-muted">
+                      {categoryLabel(merchant.category)} · {count(merchant.count)} işlem
+                      {!privateMode && <> · Ortanca <span className="num">{money2(merchant.median)}</span></>}
+                    </span>
+                  </span>
+                  {!privateMode && <span className="num break-words text-body font-semibold text-ink">{money2(merchant.total)}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-body text-muted">Bu dönemde işyeri harcaması yok.</p>}
+      </Section>
+
+      {habits.length > 0 && (
+        <Section title="Sık harcamaların yıllık karşılığı">
+          <ul className="-mx-2 mizan-scroll-box mizan-scroll-box--lg divide-y divide-line">
+            {habits.slice(0, history ? 6 : 5).map((habit) => (
+              <li key={habit.merchant}>
+                <button
+                  type="button"
+                  onClick={() => openTransactions({ merchant: habit.merchant, title: habit.label, overall: history })}
+                  className="flex min-h-[56px] w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-[var(--radius)] px-2.5 py-2.5 text-left transition-colors hover:bg-hover"
+                >
+                  <span className="min-w-0">
+                    <span className="block break-words text-body font-medium text-ink">{habit.label}</span>
+                    <span className="mt-0.5 block text-label text-muted">
+                      Ayda {habit.perMonth.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} kez
+                      {!privateMode && <> · Ortanca <span className="num">{money(habit.medianAmount)}</span></>}
+                    </span>
+                  </span>
+                  {!privateMode && <span className="num break-words text-body font-semibold text-ink">{money(habit.annualProjection)} / yıl</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {trend.movers.length > 0 && (
+        <Section title="Geçen aya göre">
+          <ul className="-mx-2 mizan-scroll-box mizan-scroll-box--lg">
+            {trend.movers.slice(0, 6).map((mover) => (
+              <li key={mover.id} className="flex min-h-[46px] flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-1.5">
+                <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: mover.color }} />
+                  <span className="truncate text-body text-ink">{mover.label}</span>
+                </span>
+                {!privateMode && (
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="num text-body text-muted">{money(mover.delta, { sign: true })}</span>
+                    <TrendPill value={mover.deltaPct} />
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+    </SpendingDisclosure>
   )
 
   if (!meta.transactionCount) {
     return (
-      <div>
+      <div className="space-y-5">
         {heading}
         <Empty
           title="Bu dönemde henüz işlem yok"
@@ -59,6 +161,7 @@ export function SpendingView() {
             </div>
           }
         />
+        {merchantPatterns}
       </div>
     )
   }
@@ -93,7 +196,7 @@ export function SpendingView() {
               <button
                 type="button"
                 onClick={openIncomeEntry}
-                className="rounded-[var(--radius)] border border-line bg-sunken p-4 text-left transition-all duration-200 hover:border-accent-border hover:bg-hover sm:p-5"
+                className="rounded-[var(--radius)] border border-line bg-sunken p-4 text-left transition-colors duration-200 hover:border-accent-border hover:bg-hover sm:p-5"
               >
                 <div className="text-micro font-medium uppercase text-faint">Gelirden kalan</div>
                 <div className="num mt-2 text-figure font-semibold text-faint">—</div>
@@ -260,86 +363,11 @@ export function SpendingView() {
         </SpendingDisclosure>
       )}
 
-      <RecurringSection
-        items={overall.recurring}
-        onOpen={(item) => openTransactions({ merchant: item.merchant, title: item.label, overall: true })}
-      />
-
-      {(merchants.length > 0 || habits.length > 0 || trend.movers.length > 0) && (
-        <SpendingDisclosure
-          title="İşyerleri ve harcama alışkanlıkları"
-          description={`${count(merchants.length)} işyeri · sık ödemeler ve geçen aya göre değişimler`}
-        >
-          <Section title="En çok harcadığın yerler">
-            <ul className="-mx-2 mizan-scroll-box mizan-scroll-box--lg">
-              {merchants.slice(0, 8).map((merchant) => (
-                <li key={merchant.merchant}>
-                  <button
-                    type="button"
-                    onClick={() => openTransactions({ merchant: merchant.merchant, title: merchant.label })}
-                    className="flex min-h-[56px] w-full items-center gap-3 rounded-[var(--radius)] px-2.5 py-2.5 text-left transition-colors duration-200 hover:bg-hover"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-body font-medium text-ink">{merchant.label}</span>
-                      <span className="mt-0.5 block text-label text-faint">
-                        {categoryLabel(merchant.category)} · {count(merchant.count)} işlem
-                      </span>
-                    </span>
-                    <span className="num shrink-0 text-body font-semibold text-ink">
-                      {money2(merchant.total)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </Section>
-
-          {habits.length > 0 && (
-            <Section title="Küçük ama sık" description="Tek tek küçük, yıllık toplamı büyük">
-              <ul className="-mx-2 mizan-scroll-box mizan-scroll-box--lg">
-                {habits.slice(0, 5).map((habit) => (
-                  <li key={habit.merchant}>
-                    <button
-                      type="button"
-                      onClick={() => openTransactions({ merchant: habit.merchant, title: habit.label })}
-                      className="flex min-h-[56px] w-full items-center gap-3 rounded-[var(--radius)] px-2.5 py-2.5 text-left transition-colors duration-200 hover:bg-hover"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-body font-medium text-ink">{habit.label}</span>
-                        <span className="mt-0.5 block text-label text-faint">
-                          ayda {habit.perMonth} kez · {money(habit.medianAmount)}
-                        </span>
-                      </span>
-                      <span className="num shrink-0 text-body font-semibold text-ink">
-                        {money(habit.annualProjection)}
-                        <span className="ml-1 text-label font-normal text-faint">/yıl</span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
-
-          {trend.movers.length > 0 && (
-            <Section title="Geçen aya göre">
-              <ul className="-mx-2 mizan-scroll-box mizan-scroll-box--lg">
-                {trend.movers.slice(0, 6).map((mover) => (
-                  <li key={mover.id} className="flex min-h-[46px] flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-1.5">
-                    <span className="flex min-w-0 flex-1 items-center gap-2.5">
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: mover.color }} />
-                      <span className="truncate text-body text-ink">{mover.label}</span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2">
-                      <span className="num text-body text-muted">{money(mover.delta, { sign: true })}</span>
-                      <TrendPill value={mover.deltaPct} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
-        </SpendingDisclosure>
+      {merchantPatterns}
+      {overall.recurring.length > 0 && (
+        <RouteLink view="future" routeId="payments" onNavigate={onNavigate} className="quiet-button">
+          Düzenli ödemeleri aç <ArrowRight size={16} aria-hidden="true" />
+        </RouteLink>
       )}
     </div>
   )
@@ -387,70 +415,5 @@ function DetailRow({ label, value, note }: { label: string; value: string; note?
       </dt>
       <dd className="num text-body font-medium text-ink">{value}</dd>
     </div>
-  )
-}
-
-function RecurringSection({
-  items,
-  onOpen,
-}: {
-  items: RecurringPayment[]
-  onOpen: (item: RecurringPayment) => void
-}) {
-  const [showLapsed, setShowLapsed] = useState(false)
-
-  const active = items.filter((r) => r.status === 'active')
-  const lapsed = items.filter((r) => r.status === 'lapsed')
-  const rows = showLapsed ? [...active, ...lapsed] : active
-
-  if (!items.length) return null
-
-  const monthly = active.reduce((s, r) => s + r.monthlyEquivalent, 0)
-
-  return (
-    <SpendingDisclosure
-      title="Düzenli ödemeler"
-      description={`${count(active.length)} aktif ödeme · ayda yaklaşık ${money(monthly)}`}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-label text-muted">
-          Aktif ödemelerin yıllık karşılığı{' '}
-          <strong className="num text-ink">{money(active.reduce((s, r) => s + r.annualCost, 0))}</strong>. Tüm kayıtlarından tahmin edilir.
-        </p>
-        {lapsed.length > 0 && (
-          <Button size="sm" variant="ghost" onClick={() => setShowLapsed((v) => !v)}>
-            {showLapsed ? 'Durmuşları gizle' : `Durmuş (${lapsed.length})`}
-          </Button>
-        )}
-      </div>
-      <ul className="-mx-2">
-        {rows.map((item) => {
-          const rise = item.priceChangePct !== null && item.priceChangePct >= 10
-          return (
-            <li key={item.merchant}>
-              <button
-                type="button"
-                onClick={() => onOpen(item)}
-                className="flex min-h-[56px] w-full items-center gap-3 rounded-[var(--radius)] px-2.5 py-2.5 text-left transition-colors duration-200 hover:bg-hover"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-body font-medium text-ink">{item.label}</span>
-                    {item.status === 'lapsed' && <Badge tone="warning">Durmuş</Badge>}
-                    {rise && <Badge tone="negative">{signedPercent(item.priceChangePct!)}</Badge>}
-                  </span>
-                  <span className="mt-0.5 block text-label text-faint">
-                    {item.cadenceLabel} · yılda {money(item.annualCost)}
-                  </span>
-                </span>
-                <span className="num shrink-0 text-body font-semibold text-ink">
-                  {money(item.lastAmount, { decimals: true })}
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-    </SpendingDisclosure>
   )
 }

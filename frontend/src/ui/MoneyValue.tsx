@@ -69,7 +69,8 @@ export function MoneyValue({
     : [formatted, '']
 
   return (
-    <span className={`money-value num ${className}`.trim()} aria-label={exact}>
+    <span className={`money-value num ${className}`.trim()}>
+      <span className="sr-only money-value__accessible">{exact}</span>
       <span aria-hidden="true">
         {whole}
         {fraction && <span className="money-value__fraction">{fraction}</span>}
@@ -120,7 +121,8 @@ export function RollingNumber({
   }, [value, duration])
 
   return (
-    <span className={`num ${className}`.trim()} aria-label={`${prefix}${value}${suffix}`}>
+    <span className={`num ${className}`.trim()}>
+      <span className="sr-only money-value__accessible">{prefix}{value}{suffix}</span>
       <span aria-hidden="true">
         {prefix}
         {display}

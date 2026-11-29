@@ -1,4 +1,19 @@
-/* ── Sleek Editorial Transaction Tabs & Single-Line Category Strip ────────── */
+.transactions-page .tx-mode-switch button {
+  transition: background-color var(--dur-micro) var(--ease-smooth), color var(--dur-micro) var(--ease-smooth);
+}
+
+.transactions-page .mizan-cal-day {
+  transition: background-color var(--dur-micro) var(--ease-smooth), border-color var(--dur-micro) var(--ease-smooth);
+}
+
+.transactions-page .mizan-cal-day:hover {
+  transform: none;
+}
+
+.transactions-page .mizan-cal-day:focus-visible {
+  outline-offset: -2px;
+}
+
 .tx-kind-bar {
   display: flex;
   flex-wrap: wrap;
@@ -11,6 +26,7 @@
 
 .tx-kind-tabs {
   display: flex;
+  max-inline-size: 100%;
   align-items: center;
   gap: 2px;
   overflow-x: auto;
@@ -38,6 +54,10 @@
 
 .tx-kind-tab:hover {
   color: var(--text);
+}
+
+.tx-kind-tab:focus-visible {
+  outline-offset: -2px;
 }
 
 .tx-kind-tab.is-active {
@@ -71,7 +91,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 10px;
   border: 1px solid var(--line);
@@ -107,7 +127,6 @@
   flex-shrink: 0;
 }
 
-/* Bounded scrollable transaction ledger container so long lists don't stretch the page */
 .transaction-list-scroll {
   max-height: min(62dvh, 580px);
   overflow-y: auto;
@@ -135,6 +154,11 @@
   border-top: 0;
 }
 
+.transaction-list-rows > li {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 64px;
+}
+
 .transaction-list-footer {
   display: flex;
   align-items: center;
@@ -149,10 +173,14 @@
 }
 
 @media (max-width: 799px) {
-  .tx-cat-pill {
-    min-height: 44px;
-  }
   .transaction-list-scroll {
     max-height: min(64dvh, 520px);
+  }
+}
+
+@media (max-width: 420px) {
+  .transactions-page .mizan-cal-day__top {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

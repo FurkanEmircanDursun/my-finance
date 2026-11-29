@@ -1,7 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowDownLeft,
-  ArrowRight,
   CalendarClock,
   Check,
   ChevronDown,
@@ -9,7 +8,6 @@ import {
   Coins,
   Plus,
   Receipt,
-  Repeat,
   Scale,
   SlidersHorizontal,
   Upload,
@@ -29,17 +27,39 @@ import { AnimatedProgress, Stagger } from '../ui/motion'
 import { GOAL_STATUS_LABEL, type GoalProgress } from '../analytics/goal'
 import { sliceForecast, type CashFlowForecast } from '../analytics/forecast'
 import { buildUpcomingPayments, type UpcomingPayment } from '../analytics/upcoming'
+import type { RecurringPayment } from '../analytics/types'
 import { computeFiftyThirtyTwenty } from '../analytics/fiftyThirtyTwenty'
 import { simulateWhatIf } from '../analytics/whatIf'
 import { portfolioValue } from '../domain/assets'
 import { cachedAssetRates } from '../platform/rates'
-import { money, money2, count, percent } from '../core/money'
+import { money, money2, count, percent, signedPercent } from '../core/money'
 import { monthLabel, monthOf, fullDayLabel, todayKey } from '../core/date'
-import { categoryColor, categoryLabel } from '../domain/categories'
+import { categoryLabel } from '../domain/categories'
 import { useStore } from '../store/AppStore'
 import { useSheets } from '../app/sheets'
-import { navigateTo } from '../app/navigation'
+import { navigateTo, useNavigationEntry, type AppRoute } from '../app/navigation'
+import { RouteLink } from '../app/RouteLink'
+import { hapticTap } from '../platform/haptics'
 import { useFeedback } from '../ui/Feedback'
+import './future.css'
+
+type PlanSection = NonNullable<AppRoute['futureSection']>
+const planSections: Array<{ value: PlanSection; label: string }> = [
+  { value: 'budget', label: 'Bütçe' },
+  { value: 'payments', label: 'Ödemeler' },
+  { value: 'scenario', label: 'Senaryo' },
+]
+
+interface PlanSectionState {
+  section: PlanSection
+  visited: ReadonlySet<PlanSection>
+}
+
+function selectPlanSection(current: PlanSectionState, section: PlanSection): PlanSectionState {
+  if (current.section === section) return current
+  const visited = current.visited.has(section) ? current.visited : new Set([...current.visited, section])
+  return { section, visited }
+}
 
 export function FutureView() {
   const { state, analysis, overall } = useStore()
@@ -51,8 +71,28 @@ export function FutureView() {
     openIncome,
     openTransactions,
   } = useSheets()
+  const entry = useNavigationEntry()
+  const requestedSection = entry.route.view === 'future' ? entry.route.futureSection : undefined
+  const sectionByEntry = useRef(new Map<string, PlanSection>())
+  const [{ section, visited }, setActiveSection] = useState<PlanSectionState>(() => {
+    const initial = requestedSection ?? 'budget'
+    return { section: initial, visited: new Set(['budget', initial]) }
+  })
   const { installments, commitments, recurring, goal, forecast } = overall
   const [activeRuleSlice, setActiveRuleSlice] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!requestedSection || entry.flowIds.length) return
+    const restoredSection = sectionByEntry.current.get(entry.id) ?? requestedSection
+    setActiveSection((current) => selectPlanSection(current, restoredSection))
+  }, [entry.id, entry.flowIds.length, requestedSection])
+
+  const changeSection = (next: PlanSection) => {
+    if (next === section) return
+    hapticTap()
+    if (requestedSection) sectionByEntry.current.set(entry.id, next)
+    setActiveSection((current) => selectPlanSection(current, next))
+  }
 
   const upcoming = useMemo(
     () => buildUpcomingPayments(recurring, state.statements, todayKey()),
@@ -61,8 +101,6 @@ export function FutureView() {
 
   const open = installments.filter((plan) => plan.remainingCount > 0)
   const activeRecurring = recurring.filter((r) => r.status === 'active')
-  const monthlySubTotal = activeRecurring.reduce((s, r) => s + r.monthlyEquivalent, 0)
-  const annualSubTotal = activeRecurring.reduce((s, r) => s + r.annualCost, 0)
 
   const income = analysis.totals.income > 0 ? analysis.totals.income : state.profile.monthlyIncome
   const spend = analysis.totals.netSpend
@@ -119,592 +157,449 @@ export function FutureView() {
   const periodText =
     state.filters.month === 'all' ? 'Tüm dönemler' : monthLabel(state.filters.month)
 
-  const heading = (
-    <header className="dashboard-title">
-      <div>
-        <h1>Plan &amp; Bütçe Merkezi</h1>
-        <p>{periodText} · 50/30/20 dengesi, kategori zarfları, abonelik keşfi ve canlı senaryo</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="primary" onClick={openBudgets}>
-          <SlidersHorizontal size={15} /> Limitleri düzenle
-        </Button>
-        <Button size="sm" onClick={openIncome}>
-          <ArrowDownLeft size={15} /> Sabit gelir &amp; gider
-        </Button>
-        <Button size="sm" onClick={openSettings}>
-          Hedef ayarları
-        </Button>
-      </div>
-    </header>
-  )
-
   return (
     <div className="space-y-5">
-      {heading}
-      <FinanceNotice />
-
-      {/* ── Row 1: 4-Card Plan & Budget KPI Strip ─────────────────────────── */}
-      <Stagger index={0}>
-        <div className="grid grid-cols-1 gap-3 min-[440px]:grid-cols-2 lg:grid-cols-4">
-          <button
-            type="button"
-            onClick={openBudgets}
-            className="bento-card min-w-0 text-left transition-all hover:border-accent-border"
-          >
-            <span className="text-micro font-medium uppercase text-faint">Aylık Bütçe Limiti</span>
-            <div className="mt-2 break-words text-figure font-semibold text-ink">
-              {limit > 0 ? <MoneyValue value={limit} /> : <span className="text-accent-text">Limit koy →</span>}
-            </div>
-            <span className="mt-1 block text-label text-muted">
-              {limit > 0
-                ? `${money(Math.max(0, limit - spend))} kullanılabilir`
-                : `${count(analysis.budgets.items.length)} kategori zarfı`}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={openIncome}
-            className="bento-card min-w-0 text-left transition-all hover:border-accent-border"
-          >
-            <span className="text-micro font-medium uppercase text-faint">Gelir &amp; Sabit Gider</span>
-            <div className="mt-2 break-words text-figure font-semibold text-positive">
-              {income > 0 ? <MoneyValue value={income} /> : <span className="text-accent-text">Gelir ekle →</span>}
-            </div>
-            <span className="mt-1 block text-label text-muted">
-              {income > 0 ? `Tasarruf oranı %${savePct}` : 'Maaş, kira ve fatura planı'}
-            </span>
-          </button>
-
-          <div className="bento-card min-w-0">
-            <span className="text-micro font-medium uppercase text-faint">Aktif Abonelik Yükü</span>
-            <div className="mt-2 break-words text-figure font-semibold text-ink">
-              <MoneyValue value={monthlySubTotal} />
-              <span className="ml-1 text-label font-normal text-muted">/ay</span>
-            </div>
-            <span className="mt-1 block text-label text-muted">
-              {count(activeRecurring.length)} abonelik · yıllık {money(annualSubTotal)}
-            </span>
-          </div>
-
-          <div className="bento-card min-w-0">
-            <span className="text-micro font-medium uppercase text-faint">12 Aylık Bağlı Yük</span>
-            <div className="mt-2 break-words text-figure font-semibold text-ink">
-              <MoneyValue value={twelveMonthTotal} />
-            </div>
-            <span className="mt-1 block text-label text-muted">
-              {count(open.length)} açık taksit · {count(upcoming.length)} yaklaşan ödeme
-            </span>
-          </div>
+      <header className="dashboard-title">
+        <div>
+          <h1>Plan ve bütçe</h1>
+          <p>Harcamana sınır koy, yaklaşan ödemeleri ve tasarruf hedefini takip et.</p>
         </div>
-      </Stagger>
+      </header>
 
-      {/* ── Row 2: 50/30/20 Needs-Wants-Savings + Category Budget Envelopes ── */}
-      <Stagger index={1}>
-        <div className="grid gap-4 lg:grid-cols-12">
-          {/* 50/30/20 Rule Engine */}
-          <section className="bento-card lg:col-span-5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <span className="text-micro font-medium uppercase text-accent-text">
-                  50 / 30 / 20 Finansal Denge Kuralı
-                </span>
-                <h2 className="mt-0.5 text-title font-semibold text-ink">
-                  Zorunlu · Keyfi · Tasarruf
-                </h2>
-              </div>
-              <Scale size={18} className="shrink-0 text-accent-text" />
+      <div role="group" aria-label="Plan ve bütçe bölümleri">
+        <Segmented options={planSections} value={section} onChange={changeSection} className="future-section-switch" />
+      </div>
+
+      <div className="space-y-5" hidden={section !== 'budget'}>
+        <section className="bento-card">
+          <header className="future-section-heading">
+            <div>
+              <h2>Aylık bütçe</h2>
+              <p>{periodText}</p>
             </div>
+            <div className="future-section-actions">
+              <Button size="sm" variant="primary" onClick={openBudgets}>
+                <SlidersHorizontal size={15} aria-hidden="true" /> Limitleri düzenle
+              </Button>
+              <Button size="sm" variant="ghost" onClick={openIncome}>
+                <ArrowDownLeft size={15} aria-hidden="true" /> Sabit gelir ve gider
+              </Button>
+            </div>
+          </header>
+          <dl className="future-metrics">
+            <div>
+              <dt>Harcama limiti</dt>
+              <dd>{limit > 0 ? <MoneyValue value={limit} /> : 'Belirlenmedi'}</dd>
+            </div>
+            <div>
+              <dt>{limit > 0 ? 'Limitten kalan' : 'Net harcama'}</dt>
+              <dd><MoneyValue value={limit > 0 ? Math.max(0, limit - spend) : spend} /></dd>
+            </div>
+            <div>
+              <dt>Gelir</dt>
+              <dd>{income > 0 ? <MoneyValue value={income} /> : '—'}</dd>
+            </div>
+          </dl>
+        </section>
 
-            {ruleSlices.length > 0 ? (
-              <>
-                <div className="mt-3">
-                  <InteractiveDonutChart
-                    data={ruleSlices}
-                    height={196}
-                    activeId={activeRuleSlice}
-                    onSelect={setActiveRuleSlice}
-                    totalLabel={
-                      income > 0
-                        ? state.filters.month === 'all'
-                          ? 'Toplam Gelir'
-                          : 'Aylık Gelir'
-                        : 'Toplam Harcama'
-                    }
-                    totalValue={rule.base > 0 ? rule.base : undefined}
-                  />
+        <Stagger index={1}>
+          <div className="grid gap-4 lg:grid-cols-12">
+            <section className="bento-card lg:col-span-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-title font-semibold text-ink">50/30/20 dengesi</h2>
+                  <p className="mt-1 text-label text-muted">Zorunlu gider, esnek harcama ve tasarruf</p>
                 </div>
+                <Scale size={18} className="shrink-0 text-accent-text" aria-hidden="true" />
+              </div>
 
-                <div className="mt-3 space-y-3">
-                  <div>
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
-                      <span className="font-medium text-ink">
-                        Zorunlu İhtiyaçlar <small className="font-normal text-faint">(Hedef ≤%50)</small>
-                      </span>
-                      <span className="num font-semibold text-ink">
-                        %{needPct} · {money2(needTotal)}
-                      </span>
-                    </div>
-                    <AnimatedProgress
-                      value={Math.min(100, needPct)}
-                      max={100}
-                      color="#2BD49B"
-                      height={6}
-                      className="mt-1.5"
+              {ruleSlices.length > 0 ? (
+                <>
+                  <div className="mt-3">
+                    <InteractiveDonutChart
+                      data={ruleSlices}
+                      height={196}
+                      activeId={activeRuleSlice}
+                      onSelect={setActiveRuleSlice}
+                      totalLabel={
+                        income > 0
+                          ? state.filters.month === 'all'
+                            ? 'Toplam Gelir'
+                            : 'Aylık Gelir'
+                          : 'Toplam Harcama'
+                      }
+                      totalValue={rule.base > 0 ? rule.base : undefined}
                     />
                   </div>
 
-                  <div>
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
-                      <span className="font-medium text-ink">
-                        Esnek / Keyfi İstekler <small className="font-normal text-faint">(Hedef ≤%30)</small>
-                      </span>
-                      <span className="num font-semibold text-ink">
-                        %{wantPct} · {money2(wantTotal)}
-                      </span>
-                    </div>
-                    <AnimatedProgress
-                      value={Math.min(100, wantPct)}
-                      max={100}
-                      color={wantPct > 35 ? 'var(--warning)' : '#FBBF24'}
-                      height={6}
-                      className="mt-1.5"
-                    />
-                  </div>
-
-                  {otherTotal > 0 && (
+                  <div className="mt-3 space-y-3">
                     <div>
                       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
                         <span className="font-medium text-ink">
-                          Diğer / Sınıflanmayan <small className="font-normal text-faint">(Diğer, cüzdan, nakit)</small>
+                          Zorunlu İhtiyaçlar <small className="font-normal text-faint">(Hedef ≤%50)</small>
                         </span>
                         <span className="num font-semibold text-ink">
-                          %{otherPct} · {money2(otherTotal)}
+                          %{needPct} · {money2(needTotal)}
                         </span>
                       </div>
                       <AnimatedProgress
-                        value={Math.min(100, otherPct)}
+                        value={Math.min(100, needPct)}
                         max={100}
-                        color="#94A3B8"
+                        color="#2BD49B"
                         height={6}
                         className="mt-1.5"
                       />
                     </div>
-                  )}
 
-                  <div>
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
-                      <span className="font-medium text-ink">
-                        Net Tasarruf / Kalan <small className="font-normal text-faint">(Hedef ≥%20)</small>
-                      </span>
-                      <span
-                        className={clsx(
-                          'num font-semibold',
-                          deficitTotal > 0 ? 'text-negative' : 'text-positive',
-                        )}
-                      >
-                        {income > 0
-                          ? deficitTotal > 0
-                            ? `Gelir ${money2(deficitTotal)} aşıldı`
-                            : `%${savePct} · ${money2(savingsTotal)}`
-                          : 'Gelir girilmedi'}
-                      </span>
+                    <div>
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
+                        <span className="font-medium text-ink">
+                          Esnek / Keyfi İstekler <small className="font-normal text-faint">(Hedef ≤%30)</small>
+                        </span>
+                        <span className="num font-semibold text-ink">
+                          %{wantPct} · {money2(wantTotal)}
+                        </span>
+                      </div>
+                      <AnimatedProgress
+                        value={Math.min(100, wantPct)}
+                        max={100}
+                        color={wantPct > 35 ? 'var(--warning)' : '#FBBF24'}
+                        height={6}
+                        className="mt-1.5"
+                      />
                     </div>
-                    <AnimatedProgress
-                      value={Math.min(100, savePct)}
-                      max={100}
-                      color="#38BDF8"
-                      height={6}
-                      className="mt-1.5"
-                    />
+
+                    {otherTotal > 0 && (
+                      <div>
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
+                          <span className="font-medium text-ink">
+                            Diğer / Sınıflanmayan <small className="font-normal text-faint">(Diğer, cüzdan, nakit)</small>
+                          </span>
+                          <span className="num font-semibold text-ink">
+                            %{otherPct} · {money2(otherTotal)}
+                          </span>
+                        </div>
+                        <AnimatedProgress
+                          value={Math.min(100, otherPct)}
+                          max={100}
+                          color="#94A3B8"
+                          height={6}
+                          className="mt-1.5"
+                        />
+                      </div>
+                    )}
+
+                    <div>
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
+                        <span className="font-medium text-ink">
+                          Net Tasarruf / Kalan <small className="font-normal text-faint">(Hedef ≥%20)</small>
+                        </span>
+                        <span
+                          className={clsx(
+                            'num font-semibold',
+                            deficitTotal > 0 ? 'text-negative' : 'text-positive',
+                          )}
+                        >
+                          {income > 0
+                            ? deficitTotal > 0
+                              ? `Gelir ${money2(deficitTotal)} aşıldı`
+                              : `%${savePct} · ${money2(savingsTotal)}`
+                            : 'Gelir girilmedi'}
+                        </span>
+                      </div>
+                      <AnimatedProgress
+                        value={Math.min(100, savePct)}
+                        max={100}
+                        color="#38BDF8"
+                        height={6}
+                        className="mt-1.5"
+                      />
+                    </div>
+
+                    {analysis.totals.unallocatedRefunds > 0 && (
+                      <p className="pt-1 text-micro text-muted">
+                        Kategorisiz {money2(analysis.totals.unallocatedRefunds)} iade kredisi net tasarrufa yansıtıldı.
+                      </p>
+                    )}
                   </div>
-
-                  {analysis.totals.unallocatedRefunds > 0 && (
-                    <p className="pt-1 text-micro text-muted">
-                      Kategorisiz {money2(analysis.totals.unallocatedRefunds)} iade kredisi net tasarrufa yansıtıldı.
-                    </p>
-                  )}
-                </div>
-              </>
-            ) : (
-              <div className="mt-5 rounded-[var(--radius)] border border-dashed border-line bg-sunken p-5 text-center">
-                <p className="text-label text-muted">
-                  Harcama ve gelir eklediğinde 50/30/20 zorunlu-keyfi-tasarruf analiz halkası otomatik oluşur.
-                </p>
-                <div className="mt-3 flex flex-wrap justify-center gap-2">
-                  <Button size="sm" variant="primary" onClick={() => openEntry()}>
-                    <Plus size={14} /> Gider ekle
-                  </Button>
-                  <Button size="sm" onClick={openIncome}>
-                    Gelir ekle
+                </>
+              ) : (
+                <div className="mt-5 rounded-[var(--radius)] border border-dashed border-line bg-sunken p-5 text-center">
+                  <p className="text-label text-muted">
+                    Gelir veya gider eklediğinde dağılımı burada görürsün.
+                  </p>
+                  <Button size="sm" className="mt-3" onClick={openEntry}>
+                    <Plus size={14} aria-hidden="true" /> İşlem ekle
                   </Button>
                 </div>
-              </div>
-            )}
-          </section>
+              )}
+            </section>
 
-          {/* Category Budget Envelopes */}
-          <section className="bento-card lg:col-span-7">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <span className="text-micro font-medium uppercase text-faint">Kategori Zarfları</span>
-                <h2 className="mt-0.5 text-title font-semibold text-ink">
-                  Kategori Bütçeleri ve Harcama Hızı
-                </h2>
-              </div>
-              <Button size="sm" onClick={openBudgets}>
-                <SlidersHorizontal size={14} /> Kategori limiti koy
-              </Button>
-            </div>
+            <section className="bento-card lg:col-span-7">
+              <h2 className="text-title font-semibold text-ink">Kategori limitleri</h2>
 
-            {analysis.budgets.items.length > 0 ? (
-              <ul className="mt-4 grid gap-3 sm:grid-cols-2 mizan-scroll-box mizan-scroll-box--md">
-                {analysis.budgets.items.map((b) => {
-                  const over = b.status === 'over'
-                  const warn = b.status === 'warning'
-                  return (
-                    <li key={b.category} className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => openTransactions({ category: b.category })}
-                        className="w-full rounded-[var(--radius)] border border-line bg-sunken p-3.5 text-left transition-all hover:border-line-strong hover:bg-hover"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="flex min-w-0 items-center gap-2 text-body font-medium text-ink">
+              {analysis.budgets.items.length > 0 ? (
+                <ul className="mt-4 grid gap-3 sm:grid-cols-2 mizan-scroll-box mizan-scroll-box--md">
+                  {analysis.budgets.items.map((b) => {
+                    const over = b.status === 'over'
+                    const warn = b.status === 'warning'
+                    return (
+                      <li key={b.category} className="min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => openTransactions({ category: b.category })}
+                          className="w-full rounded-[var(--radius)] border border-line bg-sunken p-3.5 text-left transition-colors hover:border-line-strong hover:bg-hover"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="flex min-w-0 items-center gap-2 text-body font-medium text-ink">
+                              <i
+                                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                style={{ background: b.color }}
+                              />
+                              <span className="min-w-0 break-words">{b.label}</span>
+                            </span>
+                            <Badge tone={over ? 'negative' : warn ? 'warning' : 'positive'}>
+                              {over
+                                ? `${money(b.spent - b.limit)} aşıldı`
+                                : `${money(Math.max(0, b.limit - b.spent))} kaldı`}
+                            </Badge>
+                          </div>
+
+                          <div className="mt-2.5">
+                            <AnimatedProgress value={b.spent} max={b.limit} height={7} />
+                          </div>
+
+                          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 text-label text-muted num">
+                            <span>{money2(b.spent)} harcandı</span>
+                            <span>/ {money(b.limit)} limit</span>
+                          </div>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : analysis.categories.length > 0 ? (
+                <div className="mt-4 space-y-3">
+                  <p className="text-label text-muted">
+                    Limit belirlerken en çok harcadığın kategorilere bakabilirsin.
+                  </p>
+                  <ul className="grid gap-2.5 sm:grid-cols-2">
+                    {analysis.categories.slice(0, 6).map((cat) => (
+                      <li key={cat.id} className="min-w-0">
+                        <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-line bg-sunken px-3 py-2.5">
+                          <span className="flex min-w-0 items-center gap-2">
                             <i
                               className="h-2.5 w-2.5 shrink-0 rounded-full"
-                              style={{ background: b.color }}
+                              style={{ background: cat.color }}
                             />
-                            <span className="truncate">{b.label}</span>
+                            <span className="min-w-0 break-words text-body font-medium text-ink">{cat.label}</span>
                           </span>
-                          <Badge tone={over ? 'negative' : warn ? 'warning' : 'positive'}>
-                            {over
-                              ? `${money(b.spent - b.limit)} aşıldı`
-                              : `${money(Math.max(0, b.limit - b.spent))} kaldı`}
-                          </Badge>
+                          <span className="num shrink-0 text-label font-medium text-ink">
+                            {money2(cat.total)}
+                          </span>
                         </div>
-
-                        <div className="mt-2.5">
-                          <AnimatedProgress value={b.spent} max={b.limit} height={7} />
-                        </div>
-
-                        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 text-label text-muted num">
-                          <span>{money2(b.spent)} harcandı</span>
-                          <span>/ {money(b.limit)} limit</span>
-                        </div>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            ) : analysis.categories.length > 0 ? (
-              <div className="mt-4 space-y-3">
-                <p className="text-label text-muted">
-                  Henüz kategori bazlı zarf limiti koymadın. En çok harcadığın kategorilere tek dokunuşla tavan belirleyebilirsin:
-                </p>
-                <ul className="grid gap-2.5 sm:grid-cols-2">
-                  {analysis.categories.slice(0, 6).map((cat) => (
-                    <li key={cat.id} className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={openBudgets}
-                        className="flex min-h-[44px] w-full flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-line bg-sunken px-3.5 py-3 text-left transition-all hover:border-accent-border hover:bg-hover"
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <i
-                            className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{ background: cat.color }}
-                          />
-                          <span className="truncate text-body font-medium text-ink">{cat.label}</span>
-                        </span>
-                        <span className="num shrink-0 text-label font-medium text-ink">
-                          {money2(cat.total)} · <span className="text-accent-text">Limit koy</span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <Empty
-                compact
-                title="Kategori bütçesi için ilk kaydını ekle"
-                description="Market, restoran, fatura gibi kategorilere ayrı ayrı aylık tavan koyabilirsin."
-                action={
-                  <Button size="sm" variant="primary" onClick={openBudgets}>
-                    Kategori limitlerini aç
-                  </Button>
-                }
-              />
-            )}
-          </section>
-        </div>
-      </Stagger>
-
-      {/* ── Row 3: Subscription & Recurring Bills Radar (Confirmed Multi-Month Only) ── */}
-      <Stagger index={2}>
-        <section className="bento-card">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span className="text-micro font-medium uppercase text-faint">
-                Abonelik &amp; Düzenli Ödeme Radarı
-              </span>
-              <h2 className="mt-0.5 text-title font-semibold text-ink">
-                Tekrarlanan Abonelikler
-              </h2>
-            </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <div className="mt-4">
+                  <Empty
+                    compact
+                    title="Kategori limiti henüz yok"
+                    description="Market, restoran ve fatura gibi kategoriler için ayrı harcama limitleri belirleyebilirsin."
+                  />
+                </div>
+              )}
+            </section>
           </div>
+        </Stagger>
+      </div>
 
-          {recurring.length > 0 ? (
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mizan-scroll-box mizan-scroll-box--md">
-              {recurring.map((sub) => {
-                const hiked = (sub.priceChangePct ?? 0) > 2
-                return (
-                  <li
-                    key={sub.merchant}
-                    className="flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius)] border border-line bg-sunken p-4"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{ background: categoryColor(sub.category) }}
-                          />
-                          <strong className="truncate text-body font-medium text-ink">
-                            {sub.label}
-                          </strong>
-                        </div>
-                        <span className="mt-0.5 block text-label text-faint">
-                          {categoryLabel(sub.category)} · {sub.cadenceLabel} ({count(sub.occurrences)} kez)
-                        </span>
-                      </div>
-                      <Badge tone={sub.status === 'active' ? (hiked ? 'warning' : 'accent') : 'neutral'}>
-                        {hiked
-                          ? `+%${Math.round(sub.priceChangePct!)} zam`
-                          : sub.status === 'active'
-                            ? 'Aktif'
-                            : 'Pasif'}
-                      </Badge>
+      {visited.has('payments') && (
+        <div className="space-y-5" hidden={section !== 'payments'}>
+          <Stagger index={4}>
+            {upcoming.length > 0 ? (
+              <UpcomingSection payments={upcoming} />
+            ) : (
+              <div className="bento-card">
+                <Section title="Yaklaşan ödemeler" description="Önümüzdeki 45 gün">
+                  <p className="max-w-xl text-body text-muted">
+                    Kayıtlı ödeme görünmüyor. Ekstreni yükleyerek son ödeme tarihlerini takibe al.
+                  </p>
+                  <Button size="sm" className="mt-3" onClick={() => openImport()}>
+                    <Upload size={15} aria-hidden="true" /> Ekstre yükle
+                  </Button>
+                </Section>
+              </div>
+            )}
+          </Stagger>
+
+          <RecurringPayments
+            active={activeRecurring}
+            stopped={recurring.filter((payment) => payment.status === 'lapsed')}
+            onOpen={(payment) => openTransactions({ merchant: payment.merchant, title: payment.label, overall: true })}
+          />
+
+          <Stagger index={5}>
+            <section className="bento-card">
+              <div className="flex flex-wrap items-baseline justify-between gap-4">
+                <h2 className="text-title font-semibold text-ink">12 aylık ödeme yükü</h2>
+                {twelveMonthTotal > 0 && (
+                  <div className="text-figure font-semibold text-ink">
+                    <MoneyValue value={twelveMonthTotal} decimals={false} />
+                    <span className="ml-1.5 text-label font-normal text-muted">/ 12 ay</span>
+                  </div>
+                )}
+              </div>
+
+              <p className="mt-3 max-w-2xl text-body text-muted">
+                {next && next.total > 0 ? (
+                  <>
+                    <span className="font-medium text-ink">{monthLabel(next.month)}</span> için{' '}
+                    <span className="num font-semibold text-ink">{money(next.total)}</span> bağlı.{' '}
+                  </>
+                ) : (
+                  'Kayıtlı taksit veya aktif düzenli ödeme görünmüyor. '
+                )}
+                {heaviest && heaviest.total > 0 && (
+                  <>
+                    En yoğun ay <span className="font-medium text-ink">{monthLabel(heaviest.month)}</span>:{' '}
+                    <span className="num font-semibold text-ink">{money(heaviest.total)}</span>.{' '}
+                  </>
+                )}
+                {[
+                  open.length > 0 ? `${count(open.length)} açık taksit planı` : null,
+                  activeRecurring.length > 0 ? `${count(activeRecurring.length)} aktif abonelik` : null,
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+                {(open.length > 0 || activeRecurring.length > 0) && '.'}
+              </p>
+
+              {income > 0 && next && next.total > 0 && (
+                <div className="mt-5 space-y-2 rounded-[var(--radius)] border border-line bg-sunken p-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <span className="text-label font-normal text-muted">
+                      {monthLabel(next.month)} yükü, aylık gelirinin{' '}
+                      <span className="num font-medium text-ink">
+                        {percent((next.total / income) * 100)}
+                      </span>
+                      &apos;i
+                    </span>
+                    <span className="num text-label text-faint">
+                      {money(next.total)} / {money(income)}
+                    </span>
+                  </div>
+                  <Meter
+                    value={next.total}
+                    max={income}
+                    tone={next.total > income * 0.4 ? 'negative' : next.total > income * 0.25 ? 'warning' : 'positive'}
+                  />
+                </div>
+              )}
+
+              {twelveMonthTotal > 0 && (
+                <div className="mt-5 border-t border-line pt-5">
+                  <CommitmentChart data={commitments} height={225} />
+                </div>
+              )}
+            </section>
+          </Stagger>
+
+          {open.length > 0 && (
+            <FutureDisclosure
+              title="Açık taksit planları"
+              description={`${count(open.length)} plan · kalan toplam ${money(open.reduce((s, p) => s + p.remainingAmount, 0))}`}
+            >
+              <ul className="-mx-2 divide-y divide-line mizan-scroll-box mizan-scroll-box--md">
+                {open.map((plan) => (
+                  <li key={plan.id} className="px-2 py-3.5">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate text-body font-medium text-ink">
+                        {plan.label}{' '}
+                        <small className="ml-1.5 text-label font-normal text-faint">({plan.bank})</small>
+                      </span>
+                      <span className="num shrink-0 text-body font-semibold text-ink">
+                        {money(plan.monthlyAmount, { decimals: true })}
+                        <span className="ml-1 text-label font-normal text-faint">/ay</span>
+                      </span>
                     </div>
-
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 border-t border-line pt-2.5">
-                      <div>
-                        <span className="num text-body font-semibold text-ink">
-                          {money2(sub.lastAmount)}
-                        </span>
-                        <span className="ml-1 text-xs text-muted">/ {sub.cadenceLabel.toLowerCase()}</span>
-                      </div>
-                      <span className="text-xs text-faint">
-                        Sıradaki: {fullDayLabel(sub.nextExpected)}
+                    <div className="mt-2.5 flex flex-wrap items-center gap-3">
+                      <AnimatedProgress value={plan.paidCount} max={plan.totalCount} tone="accent" height={6} className="flex-1" />
+                      <span className="num shrink-0 text-right text-label text-faint">
+                        {plan.paidCount}/{plan.totalCount} taksit · bitiş {monthLabel(plan.endMonth, true)}
                       </span>
                     </div>
                   </li>
-                )
-              })}
-            </ul>
-          ) : (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius)] border border-line bg-sunken p-4">
-              <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-text">
-                  <Repeat size={18} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-body font-medium text-ink">
-                    Düzenli abonelikler birden fazla ayda tekrarlandığında otomatik görünür
-                  </p>
-                  <p className="text-label text-muted">
-                    Ekstrelerin biriktikçe düzenli tekrarlayan ödemelerin ve fiyat artışların burada takip edilir.
-                  </p>
-                </div>
-              </div>
-            </div>
+                ))}
+              </ul>
+            </FutureDisclosure>
           )}
-        </section>
-      </Stagger>
-
-      {/* ── Row 3.5: Live "Ne Olur?" (What-If) Scenario Bridge (Future × Assets × Debt) ── */}
-      <Stagger index={3}>
-        <WhatIfScenarioBridge
-          goal={goal}
-          monthlyIncome={income}
-          monthlySpend={spend}
-        />
-      </Stagger>
-
-      {/* ── Row 4: Upcoming Payments (Next 45 Days) ───────────────────────── */}
-      <Stagger index={4}>
-        {upcoming.length > 0 ? (
-          <UpcomingSection payments={upcoming} />
-        ) : (
-          <div className="bento-card">
-            <Section title="Yaklaşan ödemeler (45 gün)">
-              <p className="max-w-xl text-body text-muted">
-                Kayıtlarında önümüzdeki 45 güne ait bir ekstre son ödeme tarihi bulunamadı. Güncel ekstreni yükleyerek son ödeme geri sayımını başlatabilirsin.
-              </p>
-              <Button size="sm" className="mt-3" onClick={() => openImport()}>
-                <Upload size={15} /> Güncel ekstre ekle
-              </Button>
-            </Section>
-          </div>
-        )}
-      </Stagger>
-
-      {/* ── Row 5: Committed Payment Load & 12-Month Projection ───────────── */}
-      <Stagger index={5}>
-        <section className="bento-card">
-          <span className="text-micro font-medium uppercase text-faint">Bağlı Ödeme Yükü</span>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-4">
-            <h2 className="text-title font-semibold text-ink">Kayıtlarına göre gelecek ödeme yükün</h2>
-            {twelveMonthTotal > 0 && (
-              <div className="text-figure font-semibold text-ink">
-                <MoneyValue value={twelveMonthTotal} decimals={false} />
-                <span className="ml-1.5 text-label font-normal text-muted">/ 12 ay</span>
-              </div>
-            )}
-          </div>
-
-          <p className="mt-3 max-w-2xl text-body text-muted">
-            {next && next.total > 0 ? (
-              <>
-                <span className="font-medium text-ink">{monthLabel(next.month)}</span> için{' '}
-                <span className="num font-semibold text-ink">{money(next.total)}</span> bağlı.{' '}
-              </>
-            ) : (
-              'Kayıtlı taksit veya aktif düzenli ödeme görünmüyor. '
-            )}
-            {heaviest && heaviest.total > 0 && (
-              <>
-                En yoğun ay <span className="font-medium text-ink">{monthLabel(heaviest.month)}</span>:{' '}
-                <span className="num font-semibold text-ink">{money(heaviest.total)}</span>.{' '}
-              </>
-            )}
-            {[
-              open.length > 0 ? `${count(open.length)} açık taksit planı` : null,
-              activeRecurring.length > 0 ? `${count(activeRecurring.length)} aktif abonelik` : null,
-            ]
-              .filter(Boolean)
-              .join(', ')}
-            {(open.length > 0 || activeRecurring.length > 0) && '.'}
-          </p>
-
-          {income > 0 && next && next.total > 0 && (
-            <div className="mt-5 space-y-2 rounded-[var(--radius)] border border-line bg-sunken p-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <span className="text-label font-normal text-muted">
-                  {monthLabel(next.month)} yükü, aylık gelirinin{' '}
-                  <span className="num font-medium text-ink">
-                    {percent((next.total / income) * 100)}
-                  </span>
-                  &apos;i
-                </span>
-                <span className="num text-label text-faint">
-                  {money(next.total)} / {money(income)}
-                </span>
-              </div>
-              <Meter
-                value={next.total}
-                max={income}
-                tone={next.total > income * 0.4 ? 'negative' : next.total > income * 0.25 ? 'warning' : 'positive'}
-              />
-            </div>
-          )}
-
-          {twelveMonthTotal > 0 && (
-            <div className="mt-5 border-t border-line pt-5">
-              <CommitmentChart data={commitments} height={225} />
-            </div>
-          )}
-        </section>
-      </Stagger>
-
-      {/* ── Row 6: Open Installments ──────────────────────────────────────── */}
-      {open.length > 0 && (
-        <FutureDisclosure
-          title="Açık taksit planları"
-          description={`${count(open.length)} plan · kalan toplam ${money(open.reduce((s, p) => s + p.remainingAmount, 0))}`}
-          defaultOpen
-        >
-          <ul className="-mx-2 divide-y divide-line mizan-scroll-box mizan-scroll-box--md">
-            {open.map((plan) => (
-              <li key={plan.id} className="px-2 py-3.5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="min-w-0 truncate text-body font-medium text-ink">
-                    {plan.label}{' '}
-                    <small className="ml-1.5 text-label font-normal text-faint">({plan.bank})</small>
-                  </span>
-                  <span className="num shrink-0 text-body font-semibold text-ink">
-                    {money(plan.monthlyAmount, { decimals: true })}
-                    <span className="ml-1 text-label font-normal text-faint">/ay</span>
-                  </span>
-                </div>
-                <div className="mt-2.5 flex flex-wrap items-center gap-3">
-                  <AnimatedProgress value={plan.paidCount} max={plan.totalCount} tone="accent" height={6} className="flex-1" />
-                  <span className="num shrink-0 text-right text-label text-faint">
-                    {plan.paidCount}/{plan.totalCount} taksit · bitiş {monthLabel(plan.endMonth, true)}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </FutureDisclosure>
-      )}
-
-      {/* ── Row 7: 30/60/90 Day Cashflow Simulator ────────────────────────── */}
-      {hasForecast && (forecast.totalIn > 0 || forecast.hasOpeningBalance) ? (
-        <FutureDisclosure
-          title="30 / 60 / 90 Günlük Nakit Akışı Simülatörü"
-          description="Sabit gelir, taksit ve aboneliklerine göre ileriye dönük bakiye projeksiyonu"
-          defaultOpen
-        >
-          <ForecastSection forecast={forecast} onOpenSettings={openSettings} />
-        </FutureDisclosure>
-      ) : (
-        <div className="bento-card">
-          <Section title="Nakit Akışı Simülatörü (30 / 60 / 90 Gün)">
-            <button
-              type="button"
-              onClick={openSettings}
-              className="flex min-h-[56px] w-full items-center gap-3 rounded-[var(--radius)] border border-accent-border bg-accent-soft px-4 py-3 text-left transition-all duration-200 hover:brightness-105"
-            >
-              <span className="flex-1 text-body text-accent-text">
-                Önümüzdeki 30–90 gün için nakit akışı simülasyonunu açmak üzere aylık gelir planını veya başlangıç nakdini belirle.
-              </span>
-              <ChevronRight size={18} className="shrink-0 text-accent" />
-            </button>
-          </Section>
         </div>
       )}
 
-      {goal && <GoalSection goal={goal} />}
+      {visited.has('scenario') && (
+        <div className="space-y-5" hidden={section !== 'scenario'}>
+          {goal ? (
+            <GoalSection goal={goal} onOpenSettings={openSettings} />
+          ) : (
+            <section className="bento-card">
+              <Section
+                title="Tasarruf hedefi"
+                description="Bir tutar ve tarih belirleyerek ilerlemeni takip et."
+                actions={<Button size="sm" onClick={openSettings}>Hedef belirle</Button>}
+                children={null}
+              />
+            </section>
+          )}
+          <Stagger index={3}>
+            <WhatIfScenarioBridge
+              goal={goal}
+              monthlyIncome={income}
+              monthlySpend={spend}
+            />
+          </Stagger>
 
-      <p className="px-1 text-center text-label text-faint">
-        Bütçe oranları, nakit akışı tahminleri ve senaryolar yalnızca kişisel takip amaçlı yaklaşık hesaplamalardır; yatırım veya finansal danışmanlık yerine geçmez.
-      </p>
+          {hasForecast && (forecast.totalIn > 0 || forecast.hasOpeningBalance) ? (
+            <FutureDisclosure
+              title="30, 60 ve 90 günlük nakit akışı"
+              description="Sabit gelir, taksit ve aboneliklerle beklenen bakiyeni incele."
+            >
+              <ForecastSection forecast={forecast} onOpenSettings={openSettings} />
+            </FutureDisclosure>
+          ) : (
+            <div className="bento-card">
+              <Section
+                title="30, 60 ve 90 günlük nakit akışı"
+                description="Tahmini bakiyeni görmek için aylık gelirini veya başlangıç nakdini gir."
+              >
+                <Button size="sm" onClick={openSettings}>Nakit ayarlarını aç</Button>
+              </Section>
+            </div>
+          )}
+        </div>
+      )}
+
+      <FinanceNotice />
     </div>
   )
 }
 
-function FutureDisclosure({
-  title,
-  description,
-  children,
-  defaultOpen = false,
-}: {
+function FutureDisclosure({ title, description, children }: {
   title: string
   description?: string
   children: ReactNode
-  defaultOpen?: boolean
 }) {
-  const [expanded, setExpanded] = useState(defaultOpen)
+  const [opened, setOpened] = useState(false)
   return (
     <details
       className="bento-card group"
-      open={defaultOpen}
-      onToggle={(event) => setExpanded(event.currentTarget.open)}
+      onToggle={(event) => {
+        if (event.currentTarget.open) setOpened(true)
+      }}
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left">
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 text-left">
         <h2 className="text-title font-semibold text-ink">
           {title}
           {description && (
@@ -717,8 +612,90 @@ function FutureDisclosure({
           aria-hidden="true"
         />
       </summary>
-      {expanded && <div className="rise-in mt-5 border-t border-line pt-5">{children}</div>}
+      {opened && <div className="mt-5 border-t border-line pt-5">{children}</div>}
     </details>
+  )
+}
+
+function RecurringPayments({ active, stopped, onOpen }: {
+  active: RecurringPayment[]
+  stopped: RecurringPayment[]
+  onOpen: (payment: RecurringPayment) => void
+}) {
+  const [showStopped, setShowStopped] = useState(false)
+  const listId = useId()
+  const monthly = active.reduce((total, payment) => total + payment.monthlyEquivalent, 0)
+  const annual = active.reduce((total, payment) => total + payment.annualCost, 0)
+  const visible = showStopped ? [...active, ...stopped] : active
+
+  return (
+    <div className="bento-card">
+      <Section
+        title="Düzenli ödemeler"
+        description="Tüm kayıtlarındaki tekrarlar üzerinden tahmin edilir."
+        actions={stopped.length > 0 && (
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-controls={listId}
+            aria-pressed={showStopped}
+            onClick={() => setShowStopped((value) => !value)}
+          >
+            Durmuş ödemeler ({count(stopped.length)})
+          </Button>
+        )}
+      >
+        {active.length > 0 && (
+          <p className="mb-3 text-label text-muted">
+            {count(active.length)} aktif · ayda <span className="num">{money(monthly)}</span> · yılda <span className="num">{money(annual)}</span>
+          </p>
+        )}
+        <div id={listId}>
+          {visible.length > 0 ? (
+            <ul className="divide-y divide-line border-t border-line">
+              {visible.map((payment) => {
+                const increase = payment.priceChangePct
+                const activePayment = payment.status === 'active'
+                return (
+                  <li key={payment.merchant}>
+                    <button
+                      type="button"
+                      onClick={() => onOpen(payment)}
+                      className="flex min-h-[64px] w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius)] px-2 py-3 text-left transition-colors hover:bg-hover"
+                    >
+                      <span className="min-w-[min(100%,11rem)] flex-1">
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span className="min-w-0 break-words text-body font-medium text-ink">{payment.label}</span>
+                          {!activePayment && <Badge tone="neutral">Durmuş</Badge>}
+                          {increase !== null && increase > 2 && (
+                            <Badge className="num" tone={increase >= 10 ? 'negative' : 'warning'}>{signedPercent(increase)} zam</Badge>
+                          )}
+                        </span>
+                        <span className="mt-0.5 block text-label text-muted">
+                          {categoryLabel(payment.category)} · {payment.cadenceLabel} ({count(payment.occurrences)} kez)
+                        </span>
+                        <span className="mt-0.5 block text-label text-muted">
+                          Yılda <span className="num">{money(payment.annualCost)}</span>
+                          {activePayment && ` · Sıradaki ${fullDayLabel(payment.nextExpected)}`}
+                        </span>
+                      </span>
+                      <span className="ml-auto flex min-w-0 items-center gap-2 break-all font-medium text-ink">
+                        <MoneyValue value={payment.lastAmount} duration={0} />
+                        <ChevronRight size={16} className="shrink-0 text-muted" aria-hidden="true" />
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="text-body text-muted">
+              {stopped.length ? 'Aktif düzenli ödeme bulunamadı.' : 'Düzenli ödeme henüz görünmüyor.'}
+            </p>
+          )}
+        </div>
+      </Section>
+    </div>
   )
 }
 
@@ -833,7 +810,7 @@ function ForecastSection({
   )
 }
 
-function GoalSection({ goal }: { goal: GoalProgress }) {
+function GoalSection({ goal, onOpenSettings }: { goal: GoalProgress; onOpenSettings: () => void }) {
   const [showTrajectory, setShowTrajectory] = useState(true)
   const onPace = goal.status === 'ahead' || goal.status === 'reached'
   const g = goal.goal
@@ -843,8 +820,9 @@ function GoalSection({ goal }: { goal: GoalProgress }) {
       <Section
         title="Tasarruf hedefi"
         description={`${money(g.targetAmount)} · ${monthLabel(g.targetMonth)}`}
-        actions={<Badge tone={onPace ? 'positive' : 'negative'}>{GOAL_STATUS_LABEL[goal.status]}</Badge>}
+        actions={<Button size="sm" onClick={onOpenSettings}>Hedefi düzenle</Button>}
       >
+        <Badge className="mb-3" tone={onPace ? 'positive' : 'negative'}>{GOAL_STATUS_LABEL[goal.status]}</Badge>
         <p className="mb-4 max-w-xl text-body text-muted">
           <span className="num font-semibold text-ink">{money(goal.currentActual)}</span> birikti, gereken{' '}
           <span className="num">{money(goal.requiredAtNow)}</span>.{' '}
@@ -912,6 +890,7 @@ function WhatIfScenarioBridge({
   monthlyIncome: number
   monthlySpend: number
 }) {
+  const headingId = useId()
   const { state, dispatch } = useStore()
   const feedback = useFeedback()
   const holdings = state.profile.assets ?? []
@@ -996,23 +975,18 @@ function WhatIfScenarioBridge({
   return (
     <section
       className="bento-card space-y-5"
-      aria-labelledby="whatif-bridge-title"
+      aria-labelledby={headingId}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <span className="text-micro font-medium uppercase text-accent-text">
-            Canlı &quot;Ne Olur?&quot; (What-If) Senaryo Köprüsü · Gelecek × Varlıklar
-          </span>
-          <h2 id="whatif-bridge-title" className="mt-0.5 text-title font-semibold text-ink">
-            Portföy, Ek Tasarruf ve Borç Kapatma Simülatörü
-          </h2>
+          <h2 id={headingId} className="text-title font-semibold text-ink">Tasarruf senaryosu</h2>
           <p className="mt-1 text-label text-muted">
-            Altın/döviz varlıklarını, aylık ek tasarrufu ve kart borcunu tek denklemde birleştirerek hedef tarihinin kaç ay öne çekildiğini canlı test et.
+            Varlıkların, ek tasarrufun ve kart borcunun hedef tarihini nasıl değiştirdiğini gör.
           </p>
         </div>
-        <Button size="sm" onClick={() => navigateTo('assets')}>
-          <Coins size={14} /> Varlık portföyünü aç <ArrowRight size={14} />
-        </Button>
+        <RouteLink className="quiet-button" view="assets" onNavigate={navigateTo}>
+          <Coins size={14} aria-hidden="true" /> Varlıkları aç
+        </RouteLink>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-12">

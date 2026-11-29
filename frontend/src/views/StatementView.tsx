@@ -35,18 +35,18 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
 
   const back = (
     <button type="button" className="card-back-button" onClick={onBack}>
-      <ArrowLeft size={17} /> Geri dön
+      <ArrowLeft size={17} aria-hidden="true" /> Geri dön
     </button>
   )
 
   if (!statement || !ledger) {
     return (
       <div className="statement-page">
-        {back}
         <Empty
           icon={<FileText size={24} />}
           title="Ekstre bulunamadı"
-          description="Bu kayıt silinmiş veya henüz cihazına eşitlenmemiş olabilir."
+          description="Bu kayıt silinmiş veya henüz cihazına eşitlenmemiş olabilir. Kartından başka bir ekstre seçebilirsin."
+          action={<Button onClick={onBack}>Geri dön</Button>}
         />
       </div>
     )
@@ -71,7 +71,7 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
         : 'Doğrulanamadı'
   const retry = (
     <Button type="button" onClick={() => openImport(cardId, statement.id)}>
-      <Upload size={15} /> PDF ile düzelt
+      <Upload size={15} aria-hidden="true" /> PDF ile düzelt
     </Button>
   )
 
@@ -80,7 +80,7 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
       {back}
       <header className="dashboard-title statement-heading">
         <div>
-          <h1>Ekstre Detayı</h1>
+          <h1 className="max-[799px]:sr-only">Ekstre detayı</h1>
           <p>
             {ledger.card}
             {range && <> · {range}</>}
@@ -88,17 +88,22 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
           {statement.cardholderName && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Badge tone="neutral">
-                <UserCheck size={12} /> {statement.cardholderName}
+                <UserCheck size={12} aria-hidden="true" /> {statement.cardholderName}
               </Badge>
             </div>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {ledger.status === 'match' && retry}
-          <Button type="button" variant="danger" onClick={() => setDeleting(true)}>
-            <Trash2 size={15} /> Ekstreyi sil
-          </Button>
-        </div>
+        <details className="statement-details statement-actions">
+          <summary>
+            Ekstreyi yönet <ChevronDown size={16} aria-hidden="true" />
+          </summary>
+          <div className="flex flex-wrap gap-2">
+            {ledger.status === 'match' && retry}
+            <Button type="button" variant="danger" onClick={() => setDeleting(true)}>
+              <Trash2 size={15} aria-hidden="true" /> Ekstreyi sil
+            </Button>
+          </div>
+        </details>
       </header>
 
       <StatementDelete
@@ -147,10 +152,42 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
       </section>
 
       <div className="statement-body">
+        <section className="statement-rows" aria-labelledby="statement-rows-title">
+          <div className="workspace-section-heading">
+            <h2 id="statement-rows-title">Ekstre hareketleri</h2>
+            <span>{count(ledger.rowCount)} satır</span>
+          </div>
+          {ledger.sections.length === 0 && (
+            <p className="workspace-empty-line">
+              Bu ekstrede harcama veya ödeme satırı yok.
+              {ledger.status === 'match' && ' PDF’yi yeniden okumak için ekstre yönetimini aç.'}
+            </p>
+          )}
+          {ledger.sections.map((section) => (
+            <Section key={section.id} section={section} />
+          ))}
+
+          <div className="bento-card flex flex-wrap items-baseline justify-between gap-2 sm:gap-3">
+            <span className="min-w-0 text-body font-medium text-ink">
+              Dönem harcamaları
+              <span className="ml-2 text-label font-normal text-faint">
+                {ledger.sections
+                  .filter((s) => s.sign !== 0)
+                  .map((s) => `${s.sign > 0 ? '+' : '−'} ${s.label.toLocaleLowerCase('tr')}`)
+                  .join(' ')
+                  .replace(/^\+ /, '')}
+              </span>
+            </span>
+            <span className="num break-all text-title font-semibold text-ink">
+              {money2(ledger.charges)}
+            </span>
+          </div>
+        </section>
+
         <aside className="statement-aside" aria-label="Hesap ve ekstre bilgileri">
-          <details className="statement-details" open>
+          <details className="statement-details">
             <summary>
-              Ekstre hesabı <ChevronDown size={16} />
+              Ekstre hesabı <ChevronDown size={16} aria-hidden="true" />
             </summary>
             <div>
               <LedgerEquation
@@ -178,7 +215,7 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
           {statement.summary && (
             <details className="statement-details border-t border-line pt-2">
               <summary>
-                Ekstre bilgileri <ChevronDown size={16} />
+                Ekstre bilgileri <ChevronDown size={16} aria-hidden="true" />
               </summary>
               <div>
                 <SummaryFacts summary={statement.summary} showLoyalty={false} />
@@ -186,35 +223,6 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
             </details>
           )}
         </aside>
-
-        <section className="statement-rows" aria-labelledby="statement-rows-title">
-          <div className="workspace-section-heading">
-            <h2 id="statement-rows-title">Ekstre hareketleri</h2>
-            <span>{count(ledger.rowCount)} satır</span>
-          </div>
-          {ledger.sections.length === 0 && (
-            <p className="workspace-empty-line">Bu ekstrede harcama veya ödeme satırı yok.</p>
-          )}
-          {ledger.sections.map((section) => (
-            <Section key={section.id} section={section} />
-          ))}
-
-          <div className="bento-card flex flex-wrap items-baseline justify-between gap-2 sm:gap-3">
-            <span className="min-w-0 text-body font-medium text-ink">
-              Dönem harcamaları
-              <span className="ml-2 text-label font-normal text-faint">
-                {ledger.sections
-                  .filter((s) => s.sign !== 0)
-                  .map((s) => `${s.sign > 0 ? '+' : '−'} ${s.label.toLocaleLowerCase('tr')}`)
-                  .join(' ')
-                  .replace(/^\+ /, '')}
-              </span>
-            </span>
-            <span className="num shrink-0 text-title font-bold text-ink">
-              {money2(ledger.charges)}
-            </span>
-          </div>
-        </section>
       </div>
     </div>
   )
@@ -229,7 +237,7 @@ function Section({ section }: { section: LedgerSection }) {
           {section.label}
           <span className="ml-2 text-label font-normal text-faint">{count(section.count)} satır</span>
         </h3>
-        <span className="num shrink-0 text-title font-semibold text-ink">
+        <span className="num break-all text-right text-title font-semibold text-ink">
           {prefix}
           {money2(section.total)}
         </span>
@@ -267,7 +275,7 @@ function Row({ tx, sign }: { tx: Transaction; sign: 1 | -1 | 0 }) {
       </span>
       <span
         className={clsx(
-          'num shrink-0 text-body font-semibold',
+          'num text-right text-body font-semibold',
           sign < 0 ? 'text-positive' : sign === 0 ? 'text-muted' : 'text-ink',
         )}
       >
