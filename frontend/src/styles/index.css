@@ -437,3 +437,18 @@
     scale: 0.97;
   }
 }
+
+/* iOS WebKit can zoom the viewport when a text field smaller than 16px receives focus. */
+@media (max-width: 799px), (hover: none) and (pointer: coarse) {
+  body :is(
+    input:not(:where(
+      [type='button'], [type='checkbox'], [type='color'], [type='file'], [type='hidden'],
+      [type='image'], [type='radio'], [type='range'], [type='reset'], [type='submit']
+    )),
+    textarea,
+    select,
+    [contenteditable]:where(:not([contenteditable='false']))
+  ) {
+    font-size: max(16px, 1em);
+  }
+}
