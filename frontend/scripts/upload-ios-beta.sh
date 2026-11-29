@@ -119,11 +119,8 @@ npm run ios:validate
 auth=(-allowProvisioningUpdates -authenticationKeyPath "$workdir/key.p8"
   -authenticationKeyID "$MIZAN_ASC_KEY_ID" -authenticationKeyIssuerID "$MIZAN_ASC_ISSUER_ID")
 
-xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
-  -destination 'generic/platform=iOS' -archivePath "$workdir/Mizan.xcarchive" \
-  "DEVELOPMENT_TEAM=$MIZAN_APPLE_TEAM_ID" "${auth[@]}" archive
-
 signing='<key>signingStyle</key><string>automatic</string>'
+archive_auth=("${auth[@]}")
 
 install_profile() {
   local file="$workdir/$1.mobileprovision" uuid destination
@@ -160,6 +157,10 @@ if [[ -n "${MIZAN_IOS_DISTRIBUTION_P12:-}" ]]; then
   install_profile share
   app_uuid="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$workdir/app.plist")"
   share_uuid="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$workdir/share.plist")"
+  app_profile_name="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$workdir/app.plist")"
+  share_profile_name="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$workdir/share.plist")"
+  node scripts/configure-ios-archive-signing.mjs "$MIZAN_APPLE_TEAM_ID" "$app_profile_name" "$share_profile_name"
+  archive_auth=()
   signing="$(cat <<EOF
   <key>signingStyle</key><string>manual</string>
   <key>signingCertificate</key><string>Apple Distribution</string>
@@ -170,6 +171,10 @@ if [[ -n "${MIZAN_IOS_DISTRIBUTION_P12:-}" ]]; then
 EOF
   )"
 fi
+
+xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath "$workdir/Mizan.xcarchive" \
+  "DEVELOPMENT_TEAM=$MIZAN_APPLE_TEAM_ID" ${archive_auth[@]+"${archive_auth[@]}"} archive
 
 cat > "$workdir/ExportOptions.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
