@@ -1,5 +1,14 @@
 # Mizan sürüm teslimi
 
+## 3.2.1 (38) • 29 Kasım 2026
+
+- **Kaynak.** Arayüz ve paket sürümü `49e9bd2`. macOS arşiv imzası düzeltmesi `1022c06`. Android paket kimliği `com.faraday.followfinance`. APK sertifikası 3.2.0 ile eşleşti.
+- **Firebase Hosting.** Ana sayfa üretim derlemesiyle eşleşti ve beş yasal adres HTTP 200 döndü. [Canlı Mizan](https://my-finance-webapp-fd.web.app/)
+- **Firebase App Distribution Android.** İmzalı 38 numaralı APK, Türkçe sürüm notuyla **Mizan Release QA** grubuna dağıtıldı. [Firebase Android 38](https://console.firebase.google.com/project/my-finance-webapp-fd/appdistribution/app/android:com.faraday.followfinance/releases/30nkk215ass30)
+- **Google Play.** 3.2.1 (38) **Kapalı Test Alpha** için gönderildi. Sürüm incelemeye girdi. Daha sonra 22 kişilik **arkadaşlar** listesi seçildi ve testçi ayarı yeni sürümle birlikte yeniden incelemeye gönderildi ve Yayın özeti **İncelenmekte olan değişiklikler** gösterdi. Üretim başvurusu, en az 12 testçinin 14 gün kesintisiz kayıtlı kalmasına bağlı. Konsol başlangıçta 0 kayıt gösterdi. [Play yayın özeti](https://play.google.com/console/u/1/developers/7645506570390696530/app/4972243356468454840/publishing)
+- **iOS.** GitHub Actions macOS üzerinde simülatör derlemesi, paylaşım testi ve dağıtım imzası tamamlandı. Firebase Ad Hoc IPA, **Mizan Release QA** grubuna dağıtıldı. Apple build 38’i işledi. Build 38 **Mizan Dahili Test** grubuna eklendi, App Store Connect 3.2.1 taslağına bağlandı ve inceleme notu güncellendi. Add for Review işlemi **Content Rights Information** eksikliği nedeniyle reddedildi. [TestFlight işi](https://github.com/FurkanEmircanDursun/my-finance/actions/runs/46303107328) · [Firebase iOS 38](https://console.firebase.google.com/project/my-finance-webapp-fd/appdistribution/app/ios:com.faraday.followfinance/releases/7ujoc6rblhb0o)
+
+
 ## 3.2.0 (37) • 29 Kasım 2026
 
 Android ve iOS ana uygulaması ile iOS paylaşım uzantısı **3.2.0 (37)** sürümünde. Derleme kaynağı `974ee7c2397e2f71cd532f915d157a17c6eb795d`. Test kanalları için [Türkçe sürüm notu](store_release/google-play/tr-TR/changelogs/default.txt) hazır.

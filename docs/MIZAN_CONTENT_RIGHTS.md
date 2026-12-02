@@ -1,5 +1,13 @@
 # Mizan App Store içerik hakları beyanı taslağı
 
+## Mizan 3.2.1 (38) inceleme kaydı
+
+- Truncgil, açık API ve mobil finans entegrasyonunu belgeliyor. İncelenen sayfalarda verinin App Store dağıtım bölgelerinde yayımlanması ve kur geçmişinin yedekle dışa aktarılması için açık lisans metni bulunamadı. [Truncgil ürün ve geliştirici planı](https://www.truncgil.com/urun-hizmet/truncgil-finance) · [API belgeleri](https://finance.truncgil.com/docs)
+- Frankfurter, yazılımın MIT lisansı ile kur verisinin kaynak koşullarını ayrı açıklıyor. Mizan USD bazında TRY, EUR, XAU ve XAG karma serilerini kullanıyor. Seri koşulları ilgili veri sağlayıcılarına bağlı. [Frankfurter veri koşulları](https://frankfurter.dev/license/) · [Karma seri yöntemi](https://frankfurter.dev/methodology/)
+- ExchangeRate-API açık uç noktası atıfla kur dönüşümüne ve son kullanıcı önbelleğine izin veriyor. Mizan ise aylık değerleme satırlarına kaynak ve sayısal birim kuru ekliyor. Bu satırlar hesap eşitlemesine ve JSON yedeğine girebiliyor. Bu kullanıma yeniden dağıtım yasağının uygulanmadığını doğrulayan sağlayıcı açıklaması bulunamadı. [Açık uç nokta](https://www.exchangerate-api.com/docs/free) · [ExchangeRate-API koşulları](https://www.exchangerate-api.com/terms)
+
+App Store Connect, içerik haklarını her dağıtım bölgesi için soruyor. Mevcut kod ve kamusal koşullar birlikte değerlendirildiğinde **gerekli haklara sahibim** beyanı için açık kalan kapsam bulunuyor. [Apple içerik hakları gerekliliği](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-compliance-information/)
+
 ## Mizan 3.1.0 inceleme kaydı
 
 Kart ve ekstre arayüzü genel simgeler ve metin etiketleri kullanır. Banka adları yalnızca kartı, kullanıcı kaydını ve desteklenen belge biçimini tanımlar. Önceki sürümdeki banka logo envanteri aşağıda geçmiş kayıt olarak durur. Kur ve metal fiyatı sağlayıcılarının veri koşulları, atıf metinleri, önbellek ve dışa aktarım kapsamı üçüncü taraf incelemesinin parçasıdır. App Store Connect içerik hakları beyanı için geçerli kayıt sahibinin elindeki izin ve kullanım dayanakları esas alınır. [Güncel mağaza inceleme notu](../store_release/REVIEW_AND_TESTFLIGHT.md) · [Veri kaynakları](ASSET_DATA_SOURCES.md) · [Apple fikri mülkiyet kuralları](https://developer.apple.com/app-store/review/guidelines/#intellectual-property)
