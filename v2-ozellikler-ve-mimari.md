@@ -32,7 +32,7 @@ Kullanıcının harcamalarını gelirine oranlayabilmesi ve bütçesini aşmamak
 * **Dashboard Görünümü:** Mevcut özet kartlarının yanına "Bütçe Durumu" (🎯) progress bar'ı (İlerleme Çubuğu) eklendi. Bütçe kullanımınıza göre çubuk dinamik olarak (Yeşil -> Sarı -> Kırmızı) renk değiştirerek görsel uyarı sağlar.
 
 ---
-
+   
 ## 🛠 Teknik Yol Haritası ve Değişen Dosyalar (Proposed Changes)
 
 Mimarinin çekirdeğinde aşağıdaki güncellemeler yapılmıştır:
