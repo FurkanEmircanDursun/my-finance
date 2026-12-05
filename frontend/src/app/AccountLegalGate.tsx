@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { recordLegalReceipt, hasLegalReceipt } from '../firebase/legalReceipt'
-import { useStore } from '../store/AppStore'
+import { useAuthSync } from '../store/AppStore'
 import { Button, Skeleton } from '../ui/primitives'
 import { AccessScreen } from './AccessScreen'
 import { AccountSheet } from './AccountSheet'
 import { PrivacyPolicyLink } from './legalLinks'
 
 export function AccountLegalGate({ children }: { children: ReactNode }) {
-  const { authUser } = useStore()
+  const { authUser } = useAuthSync()
   if (!authUser || authUser.isAnonymous) return <>{children}</>
   return <AccountLegalPrompt key={authUser.uid} uid={authUser.uid}>{children}</AccountLegalPrompt>
 }

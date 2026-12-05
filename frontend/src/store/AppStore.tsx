@@ -1,5 +1,5 @@
 import {
-  createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode,
+  useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode,
 } from 'react'
 import { dbClaimLegacyState, dbReadFinancialState, dbReadFinancialValue, dbResetFinancialState, DeviceDataChangedError } from './db'
 import { initialState, reducer, toSnapshot, type Action, type AppState } from './state'
@@ -15,7 +15,6 @@ import type { AuthUser } from '../firebase/auth'
 import type { SyncEngine } from '../sync/engine'
 import type { Ledger } from '../sync/model'
 import { initialSyncState, type SyncState } from '../sync/status'
-import type { Analysis } from '../analytics/types'
 import type { Transaction } from '../domain/types'
 import { UserFacingError } from '../core/errors'
 import { verifyPin } from '../core/pin'
@@ -31,39 +30,42 @@ import { clearMerchantCache } from '../core/text'
 import { isNative } from '../platform'
 import { onAppBackground } from '../platform/native'
 import type { createScopedFirestoreTransport } from '../sync/firestoreTransport'
+import {
+  StoreActivityBoundary,
+  StoreSliceProviders,
+  useAuthSync,
+  useDerivedAnalytics,
+  useFinancialData,
+  usePeriodStore,
+  useStore,
+  useStoreDispatch,
+  type AuthSyncValue,
+  type DerivedAnalyticsValue,
+  type FinancialDataValue,
+  type PeriodStoreValue,
+  type StoreDispatchValue,
+  type StoreValue,
+} from './slices'
 
 export type { SyncState, SyncStatus } from '../sync/status'
-
-interface StoreValue {
-  state: AppState
-  getCurrentState: () => AppState
-  dispatch: (action: Action) => void
-  visible: Transaction[]
-  analysis: Analysis
-  overall: Analysis
-  cloudAvailable: boolean
-  authUser: AuthUser | null
-  authReady: boolean
-  authError: string | null
-  retryAuth: () => void
-  sync: SyncState
-  syncNow: () => void
-  legacyMigration: { pinRequired: boolean } | null
-  migrateLegacy: (choice: 'import' | 'later', pin?: string) => Promise<void>
-  eraseCloud: (options: { deleteAccount: boolean; nativeIdToken?: string }) => Promise<void>
-  logout: () => Promise<void>
-  logoutForRelease: (expectedUid: string) => Promise<void>
-  sessionBusy: boolean
-  sessionError: string | null
-  dataEpoch: number
-  loadedPeriods: ReadonlySet<string>
-  historyReady: boolean
-  requestPeriod: (period: string) => void
-  ensureHistory: () => Promise<AppState>
-  refreshAuthUser: () => void
+export {
+  StoreActivityBoundary,
+  useAuthSync,
+  useDerivedAnalytics,
+  useFinancialData,
+  usePeriodStore,
+  useStore,
+  useStoreDispatch,
+}
+export type {
+  AuthSyncValue,
+  DerivedAnalyticsValue,
+  FinancialDataValue,
+  PeriodStoreValue,
+  StoreDispatchValue,
+  StoreValue,
 }
 
-const StoreContext = createContext<StoreValue | null>(null)
 const pendingError = 'Buluta kaydedilmeyi bekleyen değişikliklerin var. Bağlantın geldiğinde eşitleyip tekrar dene.'
 
 async function clearAccountSession(previousUid: string | null = null, cleanPush = true) {
@@ -581,20 +583,99 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   )
 
   const getCurrentState = useCallback(() => stateRef.current, [])
-  const value = useMemo<StoreValue>(
-    () => ({
-      state, getCurrentState, dispatch, visible, analysis, overall, cloudAvailable, authUser, authReady, authError, retryAuth, sync,
-      syncNow, legacyMigration, migrateLegacy, eraseCloud, refreshAuthUser, logout, logoutForRelease, sessionBusy, sessionError, dataEpoch,
-      loadedPeriods, historyReady, requestPeriod, ensureHistory,
-    }),
-    [state, getCurrentState, dispatch, visible, analysis, overall, authUser, authReady, authError, retryAuth, sync, syncNow, legacyMigration, migrateLegacy, eraseCloud, refreshAuthUser, logout, logoutForRelease, sessionBusy, sessionError, dataEpoch, loadedPeriods, historyReady, requestPeriod, ensureHistory],
+
+  const dispatchApi = useMemo<StoreDispatchValue>(
+    () => ({ dispatch, getCurrentState }),
+    [dispatch, getCurrentState],
   )
 
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
-}
+  const authSync = useMemo<AuthSyncValue>(
+    () => ({
+      cloudAvailable,
+      authUser,
+      authReady,
+      authError,
+      retryAuth,
+      refreshAuthUser,
+      sync,
+      syncNow,
+      legacyMigration,
+      migrateLegacy,
+      eraseCloud,
+      logout,
+      logoutForRelease,
+      sessionBusy,
+      sessionError,
+      dataEpoch,
+    }),
+    [
+      authUser,
+      authReady,
+      authError,
+      retryAuth,
+      refreshAuthUser,
+      sync,
+      syncNow,
+      legacyMigration,
+      migrateLegacy,
+      eraseCloud,
+      logout,
+      logoutForRelease,
+      sessionBusy,
+      sessionError,
+      dataEpoch,
+    ],
+  )
 
-export function useStore(): StoreValue {
-  const value = useContext(StoreContext)
-  if (!value) throw new Error('useStore must be used inside <AppStoreProvider>')
-  return value
+  const period = useMemo<PeriodStoreValue>(
+    () => ({
+      filters: state.filters,
+      loadedPeriods,
+      historyReady,
+      requestPeriod,
+      ensureHistory,
+    }),
+    [state.filters, loadedPeriods, historyReady, requestPeriod, ensureHistory],
+  )
+
+  const financial = useMemo<FinancialDataValue>(
+    () => ({
+      version: state.version,
+      hydrated: state.hydrated,
+      transactions: state.transactions,
+      statements: state.statements,
+      rules: state.rules,
+      profile: state.profile,
+      settings: state.settings,
+      notices: state.notices,
+      lastImport: state.lastImport,
+      dispatch,
+      getCurrentState,
+    }),
+    [
+      state.version,
+      state.hydrated,
+      state.transactions,
+      state.statements,
+      state.rules,
+      state.profile,
+      state.settings,
+      state.notices,
+      state.lastImport,
+      dispatch,
+      getCurrentState,
+    ],
+  )
+
+  const derived = useMemo<DerivedAnalyticsValue>(
+    () => ({ visible, analysis, overall }),
+    [visible, analysis, overall],
+  )
+
+  const slices = useMemo(
+    () => ({ dispatchApi, authSync, period, financial, derived }),
+    [dispatchApi, authSync, period, financial, derived],
+  )
+
+  return <StoreSliceProviders slices={slices}>{children}</StoreSliceProviders>
 }

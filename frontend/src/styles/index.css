@@ -8,11 +8,23 @@
     border-color: var(--line);
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   html,
   body,
   #root {
     min-height: 100%;
     overflow-x: clip;
+  }
+
+  html,
+  body {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
 
   body {
@@ -40,21 +52,24 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  button,
-  a,
-  summary,
-  label,
-  nav,
-  [role='tab'],
-  [role='tablist'],
+  input,
+  textarea,
+  [contenteditable='true'],
+  [data-selectable='true'] {
+    user-select: text;
+    -webkit-user-select: text;
+    -webkit-touch-callout: default;
+  }
+
   input[type='range'],
-  .workspace-rail,
-  .workspace-toolbar,
-  .workspace-bottom-nav,
-  .foryou-strip,
-  .physical-card {
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='button'],
+  input[type='submit'],
+  input[type='reset'] {
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
 
   button,
@@ -407,9 +422,6 @@
 
 @media (max-width: 799px) {
   body :where(button, [role='button'], nav a, summary) {
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }

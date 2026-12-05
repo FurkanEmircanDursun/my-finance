@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Check, LoaderCircle } from 'lucide-react'
 import { Button } from '../ui/primitives'
-import { useStore } from '../store/AppStore'
+import { useAuthSync } from '../store/AppStore'
 
 /** A direct Sign in with Apple entry point for iOS, web, and the account summary. */
 export function AppleConnectButton({
@@ -13,7 +13,7 @@ export function AppleConnectButton({
   disabled?: boolean
   onConnected?: () => void
 }) {
-  const { authReady, authUser, refreshAuthUser } = useStore()
+  const { authReady, authUser, refreshAuthUser } = useAuthSync()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)

@@ -174,4 +174,65 @@ describe('workspace history', () => {
       hasPrevious: false,
     })
   })
+
+  it('dismisses nested flow and modal overlays in strict LIFO order via handleHardwareBack without mutating history', async () => {
+    vi.resetModules()
+    const finishTraversal = browserHistory('#/overview')
+    const nav = await import('./navigation')
+
+    nav.navigateTo('card-detail', 'card-42')
+    const dismissed: string[] = []
+    let flowId = ''
+    let modalId = ''
+    flowId = nav.pushOverlay('flow', () => {
+      dismissed.push('flow')
+      nav.removeOverlay(flowId)
+    })
+    modalId = nav.pushOverlay('modal', () => {
+      dismissed.push('modal')
+      nav.removeOverlay(modalId)
+    })
+
+    expect(nav.hasOpenOverlay()).toBe(true)
+    expect(nav.topOverlayId()).toBe(modalId)
+    expect(nav.getNavigationSnapshot().flowIds).toEqual([flowId])
+
+    // 1st hardware back closes the topmost modal, keeping the underlying flow open.
+    expect(nav.handleHardwareBack()).toBe(true)
+    expect(dismissed).toEqual(['modal'])
+    expect(nav.hasOpenOverlay()).toBe(true)
+    expect(nav.topOverlayId()).toBe(flowId)
+
+    // 2nd hardware back closes the flow, keeping the detail route open.
+    expect(nav.handleHardwareBack()).toBe(true)
+    expect(dismissed).toEqual(['modal', 'flow'])
+    expect(nav.hasOpenOverlay()).toBe(false)
+    expect(nav.getNavigationSnapshot().route).toEqual({ view: 'card-detail', cardId: 'card-42' })
+
+    // 3rd hardware back pops the detail route back to overview.
+    expect(nav.handleHardwareBack()).toBe(true)
+    await finishTraversal()
+    expect(nav.getNavigationSnapshot().route).toEqual({ view: 'overview' })
+
+    // 4th hardware back on root primary tab returns false so Android exits cleanly.
+    expect(nav.handleHardwareBack()).toBe(false)
+  })
+
+  it('dismisses all open overlays immediately when navigating to the same destination without calling history.go', async () => {
+    vi.resetModules()
+    browserHistory('#/cards')
+    const goSpy = vi.spyOn(window.history, 'go')
+    const nav = await import('./navigation')
+    const dismissed: string[] = []
+
+    const a = nav.pushOverlay('flow', () => dismissed.push('a'))
+    nav.pushOverlay('modal', () => dismissed.push('b'))
+    expect(nav.getNavigationSnapshot().flowIds).toEqual([a])
+
+    nav.navigateTo('cards')
+    expect(dismissed).toEqual(['b', 'a'])
+    expect(nav.hasOpenOverlay()).toBe(false)
+    expect(nav.getNavigationSnapshot().flowIds).toEqual([])
+    expect(goSpy).not.toHaveBeenCalled()
+  })
 })

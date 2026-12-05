@@ -1,4 +1,5 @@
 import type { CapacitorConfig } from '@capacitor/cli'
+import { KeyboardResize } from '@capacitor/keyboard'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -22,11 +23,16 @@ const config: CapacitorConfig = {
       ...(iosHasFirebase
         ? ['@capacitor-firebase/authentication', '@capacitor-firebase/crashlytics', '@capacitor-firebase/app-check']
         : []),
-      '@capacitor/app', '@capacitor/local-notifications',
+      '@capacitor/app', '@capacitor/keyboard', '@capacitor/local-notifications',
       '@capacitor/splash-screen', '@capacitor/status-bar',
     ],
   },
   plugins: {
+    Keyboard: {
+      resize: KeyboardResize.Native,
+      resizeOnFullScreen: true,
+      autoBackdropColor: 'dom',
+    },
     SplashScreen: {
       launchAutoHide: false,
       backgroundColor: '#07090C',

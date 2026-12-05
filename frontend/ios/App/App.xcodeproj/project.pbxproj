@@ -118,7 +118,6 @@
 			fileSystemSynchronizedGroups = (
 				1D3AC72C29404CCD835B733C /* Native */,
 				9556949895E34C72A937EEBE /* Shared */,
-				3DC2B81CD3BE45E4B90A807A /* Firebase */,
 			);
 		};
 		112DD9121AB943D9B51026FB /* "MizanShare" */ = {

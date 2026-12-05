@@ -29,6 +29,34 @@ export async function syncStatusBar(theme: ResolvedTheme): Promise<void> {
   } catch {
     // Keep theme changes usable when the native status-bar plugin is unavailable.
   }
+  if (Capacitor.getPlatform() === 'ios') {
+    try {
+      const { Keyboard, KeyboardStyle } = await import('@capacitor/keyboard')
+      await Keyboard.setStyle({ style: theme === 'dark' ? KeyboardStyle.Dark : KeyboardStyle.Light }).catch(() => {})
+    } catch {
+      // Keyboard plugin is optional in web/test environments.
+    }
+  }
+}
+
+export async function onKeyboardChange(
+  callback: (open: boolean, height: number) => void,
+): Promise<() => void> {
+  if (!isNative()) return () => {}
+  try {
+    const { Keyboard } = await import('@capacitor/keyboard')
+    const handles = await Promise.all([
+      Keyboard.addListener('keyboardWillShow', ({ keyboardHeight }) => callback(keyboardHeight > 0, keyboardHeight)),
+      Keyboard.addListener('keyboardDidShow', ({ keyboardHeight }) => callback(keyboardHeight > 0, keyboardHeight)),
+      Keyboard.addListener('keyboardWillHide', () => callback(false, 0)),
+      Keyboard.addListener('keyboardDidHide', () => callback(false, 0)),
+    ])
+    return () => {
+      for (const handle of handles) void handle.remove()
+    }
+  } catch {
+    return () => {}
+  }
 }
 
 /**
@@ -41,23 +69,31 @@ export async function syncStatusBar(theme: ResolvedTheme): Promise<void> {
  * forgot to unregister keeps swallowing every press after it is gone.
  */
 let backInterceptor: (() => boolean) | null = null
-let overlayBackHandler: (() => boolean) | null = null
-let routeBackFallback: (() => boolean) | null = null
-const navigationGestures = registerPlugin<{
+let navigationBackHandler: (() => boolean) | null = null
+let nativeOverlayOpen = false
+let navigationGesturesPlugin: {
   setOverlayOpen(options: { open: boolean }): Promise<void>
-}>('MizanNavigationGestures')
+} | null = null
 
-export function setOverlayBackHandler(handler: (() => boolean) | null): void {
-  const hadOverlay = overlayBackHandler !== null
-  overlayBackHandler = handler
-  const hasOverlay = handler !== null
-  if (hadOverlay !== hasOverlay && Capacitor.getPlatform() === 'ios') {
-    void navigationGestures.setOverlayOpen({ open: hasOverlay }).catch(() => {})
+function getNavigationGestures() {
+  if (!navigationGesturesPlugin) {
+    navigationGesturesPlugin = registerPlugin<{
+      setOverlayOpen(options: { open: boolean }): Promise<void>
+    }>('MizanNavigationGestures')
+  }
+  return navigationGesturesPlugin
+}
+
+export function setNativeOverlayOpen(open: boolean): void {
+  if (nativeOverlayOpen === open) return
+  nativeOverlayOpen = open
+  if (Capacitor.getPlatform() === 'ios') {
+    void getNavigationGestures().setOverlayOpen({ open }).catch(() => {})
   }
 }
 
-export function setRouteBackFallback(handler: (() => boolean) | null): void {
-  routeBackFallback = handler
+export function setNavigationBackHandler(handler: (() => boolean) | null): void {
+  navigationBackHandler = handler
 }
 
 export function setBackInterceptor(handler: (() => boolean) | null): void {
@@ -65,19 +101,18 @@ export function setBackInterceptor(handler: (() => boolean) | null): void {
 }
 
 /**
- * Maps the hardware back button to the same history the hash router already
- * keeps — one step back per press, exiting only from the root. A no-op pair
- * on web, where there is no hardware back button.
+ * Maps the Android hardware back button through a single deterministic handler:
+ * blocking gate interceptor -> active overlay/sheet stack -> route stack -> exit.
+ * A no-op on web, where there is no hardware back button.
  */
 export async function initNativeShell(): Promise<() => void> {
   if (!isNative()) return () => {}
 
   const { App: CapacitorApp } = await import('@capacitor/app')
-  const listener = await CapacitorApp.addListener('backButton', ({ canGoBack }) => {
-    if (overlayBackHandler?.()) return
+  const listener = await CapacitorApp.addListener('backButton', () => {
     if (backInterceptor?.()) return
-    if (canGoBack) window.history.back()
-    else if (!routeBackFallback?.()) void CapacitorApp.exitApp()
+    if (navigationBackHandler?.()) return
+    void CapacitorApp.exitApp()
   })
 
   return () => {

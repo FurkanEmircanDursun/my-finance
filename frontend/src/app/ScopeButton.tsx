@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CalendarDays, ChevronDown } from 'lucide-react'
 import { FlowScreen } from '../ui/Modal'
-import { useStore } from '../store/AppStore'
+import { useFinancialData, usePeriodStore } from '../store/AppStore'
 import { availablePeriodYears } from '../store/selectors'
 import { monthLabel, monthOf, todayKey } from '../core/date'
 import { useExplore } from './ExploreContext'
@@ -12,16 +12,17 @@ import { hapticTap } from '../platform/haptics'
 const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
 
 export function ScopeButton() {
-  const { state, dispatch } = useStore()
+  const { filters } = usePeriodStore()
+  const { transactions, statements, dispatch } = useFinancialData()
   const { stopExplore, exploring } = useExplore()
   const [open, setOpen] = useState(false)
   const current = monthOf(todayKey())
-  const selected = state.filters.month
+  const selected = filters.month
   const [year, setYear] = useState(Number(selected === 'all' ? current.slice(0, 4) : selected.slice(0, 4)))
   const currentYear = Number(current.slice(0, 4))
   const years = useMemo(
-    () => availablePeriodYears(state.transactions, state.statements),
-    [state.transactions, state.statements],
+    () => availablePeriodYears(transactions, statements),
+    [transactions, statements],
   )
   const activeYear = years.includes(year) ? year : years[0]
 

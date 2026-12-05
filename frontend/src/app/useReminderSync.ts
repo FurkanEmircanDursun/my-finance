@@ -2,12 +2,12 @@ import { useEffect } from 'react'
 import { App as CapacitorApp } from '@capacitor/app'
 import { defaultReminders } from '../domain/reminders'
 import { clearReminderSession, onReminderOpen, REMINDER_DELIVERY_UPDATED, supportsReminders, syncReminders } from '../platform/reminders'
-import { useStore } from '../store/AppStore'
+import { useAuthSync, useFinancialData } from '../store/AppStore'
 
 /** The OS owns delivery; React only maintains the upcoming twelve-month plan. */
 export function useReminderSync(): void {
-  const { state, authReady, authUser, sessionBusy } = useStore()
-  const { hydrated, profile, settings } = state
+  const { authReady, authUser, sessionBusy } = useAuthSync()
+  const { hydrated, profile, settings } = useFinancialData()
   const uid = authUser?.uid
   useEffect(() => {
     if (!supportsReminders() || !authReady || sessionBusy) return

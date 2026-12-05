@@ -4,16 +4,17 @@ import { defaultReminders } from '../domain/reminders'
 import { isAndroid } from '../platform'
 import { initializeProductAnalytics } from '../platform/analytics'
 import { PUSH_TOKEN_UPDATED, syncCloudPush } from '../platform/push'
-import { useStore } from '../store/AppStore'
+import { useAuthSync, useFinancialData } from '../store/AppStore'
 
 export function useCloudServices(): void {
-  const { state, authUser, authReady, sync, sessionBusy } = useStore()
+  const { authUser, authReady, sync, sessionBusy } = useAuthSync()
+  const { hydrated, settings } = useFinancialData()
   useEffect(() => { void initializeProductAnalytics() }, [])
   const uid = !sessionBusy && authUser && !authUser.isAnonymous ? authUser.uid : null
   const syncReady = sync.lastSyncedAt !== null && sync.pending === 0 && sync.status !== 'decision' && sync.status !== 'error'
   useEffect(() => {
-    if (!state.hydrated || !authReady || !isAndroid() || sessionBusy) return
-    const refresh = () => { void syncCloudPush(uid, state.settings.reminders ?? defaultReminders, syncReady) }
+    if (!hydrated || !authReady || !isAndroid() || sessionBusy) return
+    const refresh = () => { void syncCloudPush(uid, settings.reminders ?? defaultReminders, syncReady) }
     refresh()
     window.addEventListener('online', refresh)
     window.addEventListener(PUSH_TOKEN_UPDATED, refresh)
@@ -28,5 +29,5 @@ export function useCloudServices(): void {
       window.removeEventListener('online', refresh)
       window.removeEventListener(PUSH_TOKEN_UPDATED, refresh)
     }
-  }, [state.hydrated, authReady, uid, state.settings.reminders, syncReady, sessionBusy])
+  }, [hydrated, authReady, uid, settings.reminders, syncReady, sessionBusy])
 }

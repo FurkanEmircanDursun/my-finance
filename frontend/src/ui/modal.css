@@ -125,6 +125,26 @@
   box-shadow: none;
 }
 
+.mizan-sheet-drag-zone {
+  flex: none;
+  touch-action: pan-x;
+  cursor: grab;
+  background: var(--bg-raised);
+}
+
+.mizan-sheet-drag-zone:active {
+  cursor: grabbing;
+}
+
+.mizan-sheet-handle {
+  width: 36px;
+  height: 4px;
+  margin: 8px auto 2px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  opacity: 0.85;
+}
+
 .mizan-flow-screen {
   --flow-left: max(var(--space-4), calc(var(--safe-left) + var(--space-2)));
   --flow-right: max(var(--space-4), calc(var(--safe-right) + var(--space-2)));
@@ -139,12 +159,22 @@
   color: var(--text);
 }
 
+.mizan-flow-screen[data-mobile-sheet] {
+  height: 100%;
+  max-height: 100%;
+  padding-top: 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  border-top: 1px solid var(--line-strong);
+  overflow: hidden;
+  box-shadow: var(--shadow-overlay);
+}
+
 .mizan-flow-header {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--space-2);
-  min-height: 58px;
+  min-height: 54px;
   padding: var(--space-1) var(--flow-right) var(--space-1) var(--flow-left);
   border-bottom: var(--hairline);
   background: var(--bg-raised);
@@ -183,6 +213,46 @@
   padding: var(--space-3) var(--flow-right) max(var(--space-3), var(--safe-bottom)) var(--flow-left);
 }
 
+@media (max-width: 799px) {
+  .mizan-modal-native[data-modal-sheet] {
+    width: 100%;
+    margin: auto 0 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+
+  .mizan-modal-fallback[data-modal-sheet] {
+    align-items: flex-end;
+    padding: max(12px, var(--safe-top)) 0 0;
+  }
+
+  .mizan-modal-panel[data-mobile-sheet] {
+    max-height: calc(var(--modal-visible-height, var(--modal-viewport-fallback)) - max(12px, var(--safe-top)));
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    border-inline: 0;
+    border-bottom: 0;
+  }
+
+  .mizan-modal-panel[data-mobile-sheet] .mizan-modal-header {
+    padding: 8px max(20px, var(--safe-right)) 12px max(20px, var(--safe-left));
+  }
+
+  .mizan-modal-panel[data-mobile-sheet] .mizan-modal-body {
+    padding: 0 max(20px, var(--safe-right)) max(20px, var(--safe-bottom)) max(20px, var(--safe-left));
+  }
+
+  .mizan-modal-panel[data-mobile-sheet] .mizan-modal-footer {
+    padding: 12px max(20px, var(--safe-right)) max(14px, var(--safe-bottom)) max(20px, var(--safe-left));
+  }
+
+  :root[data-keyboard-open] .mizan-modal-panel[data-mobile-sheet] .mizan-modal-body {
+    padding-bottom: 16px;
+  }
+
+  :root[data-keyboard-open] .mizan-modal-panel[data-mobile-sheet] .mizan-modal-footer {
+    padding-bottom: 12px;
+  }
+}
+
 @media (min-width: 640px) {
   .mizan-modal-native,
   .mizan-modal-fallback {
@@ -203,18 +273,21 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .mizan-modal-native[open]:not([data-modal-fullscreen]),
-  .mizan-modal-fallback:not([data-modal-fullscreen]) > .mizan-modal-panel {
-    animation: mizan-modal-enter var(--duration) var(--ease-smooth);
+  .mizan-modal-native[open]:not([data-modal-fullscreen]):not([data-modal-sheet]),
+  .mizan-modal-fallback:not([data-modal-fullscreen]):not([data-modal-sheet]) > .mizan-modal-panel {
+    animation: mizan-modal-enter 220ms var(--ease-smooth);
   }
 
+  .mizan-modal-native[open][data-modal-sheet],
+  .mizan-modal-fallback[data-modal-sheet] > .mizan-modal-panel,
   .mizan-modal-native[open][data-modal-fullscreen],
   .mizan-modal-fallback[data-modal-fullscreen] > .mizan-flow-screen {
-    animation: mizan-standalone-flow-enter var(--duration) var(--ease-ios);
+    animation: mizan-sheet-slide-up var(--dur-sheet) var(--ease-ios);
   }
 
   .mizan-modal-native::backdrop {
-    transition: opacity 150ms ease-out;
+    animation: mizan-backdrop-fade 200ms ease-out;
+    transition: opacity 180ms ease-out;
   }
 
   .mizan-modal-native[data-dismissing]::backdrop {
@@ -222,12 +295,24 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .mizan-modal-native[open],
+  .mizan-modal-fallback {
+    animation: mizan-backdrop-fade 160ms ease;
+  }
+}
+
 @keyframes mizan-modal-enter {
-  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-@keyframes mizan-standalone-flow-enter {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
+@keyframes mizan-sheet-slide-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes mizan-backdrop-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }

@@ -1,17 +1,30 @@
-import { useCallback, useId, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowLeft, X } from 'lucide-react'
 import { clsx } from 'clsx'
 import { IconButton } from './primitives'
-import { hapticWarn } from '../platform/haptics'
-import { setOverlayBackHandler } from '../platform/native'
+import { hapticTap, hapticWarn } from '../platform/haptics'
 import { FeedbackHost } from './Feedback'
-import { useResponsiveFlow } from '../app/ResponsiveFlowHost'
+import { useMobileWorkspace, useResponsiveFlow } from '../app/ResponsiveFlowHost'
+import { pushOverlay, removeOverlay, topOverlayId } from '../app/navigation'
 import './modal.css'
 
 const FOCUSABLE = 'button, [href], input:not([type="hidden"]), select, textarea, [tabindex]'
 const openStack: { layer: HTMLElement; dismiss: () => void }[] = []
 const legacyInert = new Map<HTMLElement, { ariaHidden: string | null; inert: boolean }>()
+const SHEET_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+const SHEET_DISMISS_VELOCITY = 0.42
+const SHEET_DRAG_START_PX = 6
 
 function availableControls(panel: HTMLElement) {
   return [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(element =>
@@ -19,11 +32,152 @@ function availableControls(panel: HTMLElement) {
   )
 }
 
-function closeTopLayer() {
-  const top = openStack[openStack.length - 1]
-  if (!top) return false
-  top.dismiss()
-  return true
+function mergeRefs<T>(...refs: Array<Ref<T> | undefined>) {
+  return (value: T | null) => {
+    for (const ref of refs) {
+      if (!ref) continue
+      if (typeof ref === 'function') ref(value)
+      else (ref as { current: T | null }).current = value
+    }
+  }
+}
+
+/**
+ * Pure gesture math for mobile bottom-sheet drag-to-dismiss, exported for deterministic unit tests.
+ */
+export function applySheetDragResistance(deltaY: number): number {
+  if (deltaY >= 0) return deltaY
+  return -Math.sqrt(Math.abs(deltaY)) * 2.5
+}
+
+export function shouldDismissSheetDrag(deltaY: number, elapsedMs: number, sheetHeight: number): boolean {
+  if (deltaY <= 0) return false
+  const threshold = Math.min(120, Math.max(64, sheetHeight * 0.26))
+  const velocity = deltaY / Math.max(16, elapsedMs)
+  return deltaY >= threshold || (deltaY >= 24 && velocity >= SHEET_DISMISS_VELOCITY)
+}
+
+function useSheetDragDismiss({
+  enabled,
+  sheetRef,
+  backdropRef,
+  onDismiss,
+}: {
+  enabled: boolean
+  sheetRef: RefObject<HTMLElement | null>
+  backdropRef?: RefObject<HTMLElement | null>
+  onDismiss: () => void
+}) {
+  const drag = useRef<{
+    pointerId: number
+    startY: number
+    startTime: number
+    lastDelta: number
+    dragging: boolean
+    fromInteractive: boolean
+  } | null>(null)
+  const snapAnimation = useRef<Animation | null>(null)
+  const onDismissRef = useRef(onDismiss)
+  onDismissRef.current = onDismiss
+
+  const resetStyles = useCallback(() => {
+    const sheet = sheetRef.current
+    if (sheet) {
+      sheet.style.transform = ''
+      sheet.style.willChange = ''
+    }
+    const backdrop = backdropRef?.current
+    if (backdrop) {
+      backdrop.style.opacity = ''
+    }
+  }, [sheetRef, backdropRef])
+
+  useEffect(() => () => {
+    snapAnimation.current?.cancel()
+  }, [])
+
+  const onPointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
+    if (!enabled || !event.isPrimary || event.button !== 0 || drag.current) return
+    const target = event.target instanceof Element ? event.target : null
+    const fromInteractive = Boolean(target?.closest('button, a, input, textarea, select, [role="button"]'))
+    drag.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startTime: performance.now(),
+      lastDelta: 0,
+      dragging: false,
+      fromInteractive,
+    }
+  }, [enabled])
+
+  const onPointerMove = useCallback((event: ReactPointerEvent<HTMLElement>) => {
+    const state = drag.current
+    if (!state || state.pointerId !== event.pointerId) return
+    const rawDelta = event.clientY - state.startY
+    if (!state.dragging) {
+      if (state.fromInteractive && rawDelta < 14) return
+      if (Math.abs(rawDelta) < SHEET_DRAG_START_PX) return
+      if (rawDelta < 0 && state.fromInteractive) return
+      state.dragging = true
+      state.startTime = performance.now()
+      snapAnimation.current?.cancel()
+      try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* Ignore synthetic pointers. */ }
+    }
+    const sheet = sheetRef.current
+    if (!sheet) return
+    const damped = applySheetDragResistance(rawDelta)
+    state.lastDelta = rawDelta
+    sheet.style.willChange = 'transform'
+    sheet.style.transform = `translateY(${damped}px)`
+    const backdrop = backdropRef?.current
+    if (backdrop && rawDelta > 0) {
+      const ratio = Math.min(1, rawDelta / Math.max(240, sheet.getBoundingClientRect().height))
+      backdrop.style.opacity = String(Math.max(0.2, 1 - ratio * 0.72))
+    }
+  }, [sheetRef, backdropRef])
+
+  const finishDrag = useCallback((event: ReactPointerEvent<HTMLElement>, cancelled: boolean) => {
+    const state = drag.current
+    if (!state || state.pointerId !== event.pointerId) return
+    drag.current = null
+    if (!state.dragging) return
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId)
+      }
+    } catch { /* Ignore synthetic pointers. */ }
+
+    const sheet = sheetRef.current
+    const elapsed = performance.now() - state.startTime
+    const height = sheet?.getBoundingClientRect().height ?? 420
+    if (!cancelled && shouldDismissSheetDrag(state.lastDelta, elapsed, height)) {
+      hapticTap()
+      onDismissRef.current()
+      return
+    }
+
+    if (sheet?.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const fromTransform = sheet.style.transform || 'translateY(0px)'
+      const anim = sheet.animate(
+        [{ transform: fromTransform }, { transform: 'translateY(0px)' }],
+        { duration: 240, easing: SHEET_EASE },
+      )
+      snapAnimation.current = anim
+      void anim.finished.finally(() => {
+        if (snapAnimation.current === anim) snapAnimation.current = null
+        resetStyles()
+      })
+    } else {
+      resetStyles()
+    }
+  }, [sheetRef, resetStyles])
+
+  return {
+    onPointerDown,
+    onPointerMove,
+    onPointerUp: (event: ReactPointerEvent<HTMLElement>) => finishDrag(event, false),
+    onPointerCancel: (event: ReactPointerEvent<HTMLElement>) => finishDrag(event, true),
+  }
 }
 
 interface ModalProps {
@@ -51,7 +205,15 @@ export function FlowScreen({ open, onClose, pending, children, description, foot
   if (!target) return null
 
   return createPortal(
-    <FlowPanel {...props} {...content} onBack={requestBack} titleId={titleId} descriptionId={descriptionId} />,
+    <FlowPanel
+      {...props}
+      {...content}
+      onBack={requestBack}
+      titleId={titleId}
+      descriptionId={descriptionId}
+      mobileSheet
+      backdropElement={target}
+    />,
     target,
   )
 }
@@ -62,26 +224,69 @@ interface FlowPanelProps extends Pick<ModalProps, 'title' | 'description' | 'chi
   descriptionId: string
   panelRef?: Ref<HTMLElement>
   fallback?: boolean
+  mobileSheet?: boolean
+  backdropElement?: HTMLElement | null
 }
 
-function FlowPanel({ title, description, children, footer, onBack, titleId, descriptionId, panelRef, fallback }: FlowPanelProps) {
+function FlowPanel({
+  title,
+  description,
+  children,
+  footer,
+  onBack,
+  titleId,
+  descriptionId,
+  panelRef,
+  fallback,
+  mobileSheet = false,
+  backdropElement = null,
+}: FlowPanelProps) {
+  const innerRef = useRef<HTMLElement | null>(null)
+  const backdropRef = useRef<HTMLElement | null>(backdropElement)
+  backdropRef.current = backdropElement
+
+  useEffect(() => {
+    if (mobileSheet) hapticTap()
+  }, [mobileSheet])
+
+  const dragHandlers = useSheetDragDismiss({
+    enabled: mobileSheet,
+    sheetRef: innerRef,
+    backdropRef,
+    onDismiss: onBack,
+  })
+
   return (
     <section
-      ref={panelRef}
+      ref={mergeRefs(innerRef, panelRef)}
       className="mizan-flow-screen"
       data-flow-screen
+      data-mobile-sheet={mobileSheet || undefined}
       role={fallback ? 'dialog' : undefined}
       aria-modal={fallback || undefined}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       tabIndex={fallback ? -1 : undefined}
     >
-      <header className="mizan-flow-header">
-        <IconButton label="Geri dön" onClick={onBack} data-modal-close data-flow-back>
-          <ArrowLeft size={20} aria-hidden="true" />
-        </IconButton>
-        <h1 id={titleId} tabIndex={-1} data-flow-focus>{title}</h1>
-      </header>
+      {mobileSheet && (
+        <div className="mizan-sheet-drag-zone" {...dragHandlers}>
+          <div className="mizan-sheet-handle" aria-hidden="true" />
+          <header className="mizan-flow-header">
+            <IconButton label="Geri dön" onClick={onBack} data-modal-close data-flow-back>
+              <ArrowLeft size={20} aria-hidden="true" />
+            </IconButton>
+            <h1 id={titleId} tabIndex={-1} data-flow-focus>{title}</h1>
+          </header>
+        </div>
+      )}
+      {!mobileSheet && (
+        <header className="mizan-flow-header">
+          <IconButton label="Geri dön" onClick={onBack} data-modal-close data-flow-back>
+            <ArrowLeft size={20} aria-hidden="true" />
+          </IconButton>
+          <h1 id={titleId} tabIndex={-1} data-flow-focus>{title}</h1>
+        </header>
+      )}
       <div className="mizan-flow-body">
         {description && <p id={descriptionId} className="mizan-flow-description text-body text-muted">{description}</p>}
         {children}
@@ -93,6 +298,8 @@ function FlowPanel({ title, description, children, footer, onBack, titleId, desc
 }
 
 function OpenModal({ onClose, title, description, children, footer, size = 'md', fullscreen = false }: Omit<ModalProps, 'open'> & { fullscreen?: boolean }) {
+  const mobile = useMobileWorkspace()
+  const mobileSheet = mobile && !fullscreen
   const native = typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal === 'function'
   const nativeLightDismiss = native && 'closedBy' in HTMLDialogElement.prototype
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -101,30 +308,50 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
   const openerRef = useRef(document.activeElement as HTMLElement | null)
   const closeRef = useRef(onClose)
   closeRef.current = onClose
+  const overlayIdRef = useRef<string | null>(null)
 
   const closing = useRef(false)
   const exitAnimation = useRef<Animation | null>(null)
-  const dismiss = useCallback(() => {
+  const dismiss = useCallback((immediate = false) => {
     const layer = dialogRef.current ?? fallbackRef.current
-    if (closing.current || openStack[openStack.length - 1]?.layer !== layer) return
+    if (closing.current) return
+    if (!immediate && openStack[openStack.length - 1]?.layer !== layer) return
     closing.current = true
     const finish = () => {
       dialogRef.current?.close()
       closeRef.current()
     }
     const target = dialogRef.current ?? panelRef.current
-    if (!target?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (immediate || !target?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       finish()
       return
     }
     layer?.setAttribute('data-dismissing', '')
-    const animation = target.animate(
-      { opacity: 0, transform: fullscreen ? 'translateX(18px)' : 'translateY(5px) scale(.98)' },
-      { duration: 150, easing: 'ease-out', fill: 'forwards' },
-    )
+    const startTransform = panelRef.current?.style.transform || undefined
+    const exitKeyframes = mobileSheet
+      ? [{ transform: startTransform ?? 'translateY(0px)', opacity: 1 }, { transform: 'translateY(100%)', opacity: 0.92 }]
+      : fullscreen
+        ? [{ opacity: 1, transform: 'translateY(0px)' }, { opacity: 0, transform: 'translateY(100%)' }]
+        : [{ opacity: 1, transform: 'translateY(0px) scale(1)' }, { opacity: 0, transform: 'translateY(6px) scale(.97)' }]
+    const animation = target.animate(exitKeyframes, {
+      duration: mobileSheet || fullscreen ? 190 : 150,
+      easing: mobileSheet || fullscreen ? SHEET_EASE : 'ease-out',
+      fill: 'forwards',
+    })
     exitAnimation.current = animation
     void animation.finished.then(finish, () => {})
-  }, [fullscreen])
+  }, [fullscreen, mobileSheet])
+
+  const dragHandlers = useSheetDragDismiss({
+    enabled: mobileSheet,
+    sheetRef: panelRef,
+    onDismiss: () => dismiss(false),
+  })
+
+  useEffect(() => {
+    if (mobile) hapticTap()
+  }, [mobile])
+
   const titleId = useId()
   const descriptionId = useId()
 
@@ -132,20 +359,11 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
     const dialog = dialogRef.current
     const layer = dialog ?? fallbackRef.current!
     const panel = panelRef.current!
-    const item = { layer, dismiss }
+    const item = { layer, dismiss: () => dismiss(false) }
     closing.current = false
     openStack.push(item)
-    setOverlayBackHandler(closeTopLayer)
-
-    const openedAt = window.location.hash
-    const onHistoryTraversal = () => {
-      if (window.location.hash === openedAt || closing.current) return
-      // A real browser history traversal leaves the page that opened this layer.
-      closing.current = true
-      dialog?.close()
-      closeRef.current()
-    }
-    window.addEventListener('popstate', onHistoryTraversal)
+    const overlayId = pushOverlay('modal', (immediate) => dismiss(Boolean(immediate)))
+    overlayIdRef.current = overlayId
 
     const onCloseRequest = () => {
       if (!dialog?.open && !closing.current) {
@@ -165,24 +383,25 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
     if (dialog) {
       if (nativeLightDismiss && !fullscreen) dialog.setAttribute('closedby', 'any')
       dialog.addEventListener('close', onCloseRequest)
-      // React only focuses autoFocus props on mount. A closed native dialog
-      // needs the real attribute for the browser's initial-focus algorithm.
       const temporaryAutofocus = focusTarget && !focusTarget.hasAttribute('autofocus')
       if (temporaryAutofocus) focusTarget.setAttribute('autofocus', '')
       dialog.showModal()
       if (temporaryAutofocus) focusTarget.removeAttribute('autofocus')
     } else {
-      restoreFallback = activateFallback(layer, panel, focusTarget, dismiss)
+      restoreFallback = activateFallback(layer, panel, focusTarget, () => dismiss(false), overlayId)
     }
 
     const stopViewport = trackViewport(layer)
     return () => {
-      window.removeEventListener('popstate', onHistoryTraversal)
       stopViewport?.()
       exitAnimation.current?.cancel()
       const wasTop = openStack[openStack.length - 1] === item
-      openStack.splice(openStack.indexOf(item), 1)
-      if (!openStack.length) setOverlayBackHandler(null)
+      const idx = openStack.indexOf(item)
+      if (idx !== -1) openStack.splice(idx, 1)
+      if (overlayIdRef.current) {
+        removeOverlay(overlayIdRef.current)
+        overlayIdRef.current = null
+      }
       if (dialog) {
         dialog.removeEventListener('close', onCloseRequest)
         dialog.close()
@@ -209,7 +428,10 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
     onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
       const pressedOutside = backdropPress.current === event.pointerId
       backdropPress.current = null
-      if (pressedOutside && isBackdrop(event)) dismiss()
+      if (pressedOutside && isBackdrop(event)) {
+        if (mobile) hapticTap()
+        dismiss(false)
+      }
     },
     onPointerCancel: () => { backdropPress.current = null },
   }
@@ -219,31 +441,47 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
       title={title}
       description={description}
       footer={footer}
-      onBack={dismiss}
+      onBack={() => {
+        hapticTap()
+        dismiss(false)
+      }}
       titleId={titleId}
       descriptionId={descriptionId}
       panelRef={panelRef}
       fallback={!native}
+      mobileSheet
     >{children}</FlowPanel>
   ) : (
     <section
       className="mizan-modal-panel"
       ref={panelRef}
+      data-mobile-sheet={mobileSheet || undefined}
       role={native ? undefined : 'dialog'}
       aria-modal={native ? undefined : true}
       aria-labelledby={native ? undefined : titleId}
       aria-describedby={!native && description ? descriptionId : undefined}
       tabIndex={native ? undefined : -1}
     >
-      <header className="mizan-modal-header">
-        <div className="min-w-0">
-          <h2 id={titleId} className="text-title font-semibold text-ink">{title}</h2>
-          {description && <p id={descriptionId} className="mt-1 text-body text-muted">{description}</p>}
-        </div>
-        <IconButton label="Kapat" onClick={dismiss} data-modal-close className="mizan-modal-close shrink-0">
-          <X size={18} aria-hidden="true" />
-        </IconButton>
-      </header>
+      <div className={mobileSheet ? 'mizan-sheet-drag-zone' : undefined} {...(mobileSheet ? dragHandlers : undefined)}>
+        {mobileSheet && <div className="mizan-sheet-handle" aria-hidden="true" />}
+        <header className="mizan-modal-header">
+          <div className="min-w-0">
+            <h2 id={titleId} className="text-title font-semibold text-ink">{title}</h2>
+            {description && <p id={descriptionId} className="mt-1 text-body text-muted">{description}</p>}
+          </div>
+          <IconButton
+            label="Kapat"
+            onClick={() => {
+              if (mobile) hapticTap()
+              dismiss(false)
+            }}
+            data-modal-close
+            className="mizan-modal-close shrink-0"
+          >
+            <X size={18} aria-hidden="true" />
+          </IconButton>
+        </header>
+      </div>
       <div className="mizan-modal-body">{children}</div>
       <FeedbackHost />
       {footer && <footer className="mizan-modal-footer">{footer}</footer>}
@@ -256,24 +494,39 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
       className="mizan-modal-native"
       data-modal-size={size}
       data-modal-fullscreen={fullscreen || undefined}
+      data-modal-sheet={mobileSheet || undefined}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
         event.preventDefault()
-        dismiss()
+        if (mobile) hapticTap()
+        dismiss(false)
       }}
       {...backdropEvents}
     >{panel}</dialog>
   ) : (
-    <div ref={fallbackRef} className="mizan-modal-fallback" data-modal-size={size} data-modal-fullscreen={fullscreen || undefined} {...backdropEvents}>
+    <div
+      ref={fallbackRef}
+      className="mizan-modal-fallback"
+      data-modal-size={size}
+      data-modal-fullscreen={fullscreen || undefined}
+      data-modal-sheet={mobileSheet || undefined}
+      {...backdropEvents}
+    >
       {panel}
     </div>
   ), document.body)
 }
 
 /** Older iOS WKWebViews keep the dialog semantics, focus ring and stack behavior. */
-function activateFallback(layer: HTMLElement, panel: HTMLElement, initial: HTMLElement | undefined, dismiss: () => void) {
-  const isTop = () => openStack[openStack.length - 1]?.layer === layer
+function activateFallback(
+  layer: HTMLElement,
+  panel: HTMLElement,
+  initial: HTMLElement | undefined,
+  dismiss: () => void,
+  overlayId: string,
+) {
+  const isTop = () => openStack[openStack.length - 1]?.layer === layer && topOverlayId() === overlayId
   if (!panel.contains(document.activeElement)) (initial ?? panel).focus({ preventScroll: true })
   syncLegacyInert()
 
@@ -331,10 +584,12 @@ function trackViewport(layer: HTMLElement) {
   if (!viewport) return undefined
   let frame = 0
   const update = () => {
-    if (viewport.scale !== 1) return
-    const keyboard = Math.max(0, document.documentElement.clientHeight - viewport.height - viewport.offsetTop)
-    layer.style.setProperty('--modal-visible-height', `${viewport.height}px`)
-    layer.style.setProperty('--modal-viewport-bottom', `${keyboard}px`)
+    const zoomed = Math.abs(viewport.scale - 1) > 0.01
+    const visibleHeight = zoomed ? window.innerHeight : viewport.height
+    const visibleTop = zoomed ? 0 : viewport.offsetTop
+    const keyboard = zoomed ? 0 : Math.max(0, document.documentElement.clientHeight - visibleHeight - visibleTop)
+    layer.style.setProperty('--modal-visible-height', `${Math.round(visibleHeight)}px`)
+    layer.style.setProperty('--modal-viewport-bottom', `${Math.round(keyboard)}px`)
   }
   const schedule = () => {
     window.cancelAnimationFrame(frame)

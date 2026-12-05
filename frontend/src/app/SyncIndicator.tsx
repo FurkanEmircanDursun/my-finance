@@ -1,6 +1,6 @@
 import { Cloud, CloudOff, RefreshCw, TriangleAlert } from 'lucide-react'
 import { clsx } from 'clsx'
-import { useStore } from '../store/AppStore'
+import { useAuthSync } from '../store/AppStore'
 import { describeSync, type Tone } from '../sync/present'
 import { hapticTap } from '../platform/haptics'
 import { useNow } from './useNow'
@@ -23,7 +23,7 @@ const DOT: Record<Tone, string> = {
  * invitation, not an alarm — and absent altogether on a build with no cloud.
  */
 export function SyncIndicator() {
-  const { cloudAvailable, authReady, authUser, sync } = useStore()
+  const { cloudAvailable, authReady, authUser, sync } = useAuthSync()
   const { openAccount } = useSheets()
   const now = useNow()
 

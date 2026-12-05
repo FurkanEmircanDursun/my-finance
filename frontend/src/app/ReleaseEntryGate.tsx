@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { useStore } from '../store/AppStore'
+import { useAuthSync } from '../store/AppStore'
 import { firebaseErrorMessage } from '../firebase/errors'
 import { Button, Field, TextInput } from '../ui/primitives'
 import { setBackInterceptor } from '../platform/native'
@@ -23,7 +23,7 @@ function enteredRelease() {
 
 /** Shows the release tour before access to the workspace, even with restored Auth credentials. */
 export function ReleaseEntryGate({ children, deletionRequested }: { children: ReactNode; deletionRequested: boolean }) {
-  const { authReady, authUser, logoutForRelease, refreshAuthUser } = useStore()
+  const { authReady, authUser, logoutForRelease, refreshAuthUser } = useAuthSync()
   const [entered, setEntered] = useState(enteredRelease)
   const [linkUid, setLinkUid] = useState<string | null>(null)
   const [pending, setPending] = useState(false)

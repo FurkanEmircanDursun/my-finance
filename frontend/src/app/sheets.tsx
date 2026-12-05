@@ -13,7 +13,12 @@ import {
   type SyntheticEvent,
 } from 'react'
 import { ImportSheet } from './ImportSheet'
-import { useStore } from '../store/AppStore'
+import {
+  useAuthSync,
+  useDerivedAnalytics,
+  useFinancialData,
+  usePeriodStore,
+} from '../store/AppStore'
 import { categoryLabel, type CategoryId } from '../domain/categories'
 import { effectiveDate, type TxKind } from '../domain/types'
 import { EntrySheet, type EntryPrefill } from './EntrySheet'
@@ -92,9 +97,63 @@ export function useSheets(): SheetApi {
   return value
 }
 
+function SheetPendingFallback() {
+  const { sync, syncNow } = useAuthSync()
+  if (sync.status === 'offline' || sync.status === 'error') {
+    return (
+      <button type="button" className="text-button" onClick={syncNow}>
+        Bağlantıyı kontrol et ve yeniden dene
+      </button>
+    )
+  }
+  return (
+    <div className="grid gap-3" role="status" aria-label="Kayıtlar yükleniyor">
+      {[0, 1, 2].map((row) => <Skeleton key={row} className="h-14 w-full" />)}
+    </div>
+  )
+}
+
+function TransactionsQueryHost({
+  query,
+  onClose,
+  pending,
+}: {
+  query: TransactionQuery
+  onClose: () => void
+  pending?: ReactNode
+}) {
+  const { transactions } = useFinancialData()
+  const { visible } = useDerivedAnalytics()
+  const source = query.overall ? transactions : visible
+  const rows = useMemo(
+    () =>
+      source.filter(
+        (tx) =>
+          (!query.category || tx.category === query.category) &&
+          (!query.merchant || tx.merchant === query.merchant) &&
+          (!query.day || effectiveDate(tx) === query.day) &&
+          (!query.kinds || query.kinds.includes(tx.kind)),
+      ),
+    [source, query],
+  )
+  const title =
+    query.title ??
+    (query.category ? categoryLabel(query.category) : 'İşlemler')
+
+  return (
+    <TransactionsSheet
+      open
+      onClose={onClose}
+      title={title}
+      transactions={rows}
+      pending={pending}
+    />
+  )
+}
+
 export function SheetProvider({ children }: { children: ReactNode }) {
   const { stopExplore } = useExplore()
-  const { state, visible, historyReady, loadedPeriods, requestPeriod, sync, syncNow } = useStore()
+  const { filters, historyReady, loadedPeriods, requestPeriod } = usePeriodStore()
   const [importOpen, setImportOpen] = useState(false)
   const [importCardId, setImportCardId] = useState<string | undefined>()
   const [repairStatementId, setRepairStatementId] = useState<string>()
@@ -123,7 +182,7 @@ export function SheetProvider({ children }: { children: ReactNode }) {
   const sharedImport = useSharedPdfImport()
   const sharedReady = !importOpen && !entryOpen && !accountOpen && !incomeOpen && !budgetsOpen && !archiveOpen && !rewardsOpen && !txQuery
   const sheetPeriod = incomeOpen || archiveOpen || rewardsOpen || txQuery?.overall
-    ? 'all' : txQuery ? state.filters.month : null
+    ? 'all' : txQuery ? filters.month : null
   const sheetReady = !sheetPeriod || historyReady || loadedPeriods.has(sheetPeriod)
   useEffect(() => {
     if (sheetPeriod && !sheetReady) requestPeriod(sheetPeriod)
@@ -182,29 +241,7 @@ export function SheetProvider({ children }: { children: ReactNode }) {
     ],
   )
 
-  const source = txQuery?.overall ? state.transactions : visible
-  const rows = useMemo(() => {
-    if (!txQuery) return []
-    return source.filter(
-      (tx) =>
-        (!txQuery.category || tx.category === txQuery.category) &&
-        (!txQuery.merchant || tx.merchant === txQuery.merchant) &&
-        (!txQuery.day || effectiveDate(tx) === txQuery.day) &&
-        (!txQuery.kinds || txQuery.kinds.includes(tx.kind)),
-    )
-  }, [source, txQuery])
-
-  const pending = sheetReady ? undefined : sync.status === 'offline' || sync.status === 'error'
-    ? <button type="button" className="text-button" onClick={syncNow}>Bağlantıyı kontrol et ve yeniden dene</button>
-    : (
-      <div className="grid gap-3" role="status" aria-label="Kayıtlar yükleniyor">
-        {[0, 1, 2].map((row) => <Skeleton key={row} className="h-14 w-full" />)}
-      </div>
-    )
-
-  const title =
-    txQuery?.title ??
-    (txQuery?.category ? categoryLabel(txQuery.category) : 'İşlemler')
+  const pending = sheetReady ? undefined : <SheetPendingFallback />
 
   return (
     <SheetContext.Provider value={api}>
@@ -250,11 +287,9 @@ export function SheetProvider({ children }: { children: ReactNode }) {
           <RewardsSheet open onClose={() => setRewardsOpen(false)} pending={pending} />
         )}
         {txQuery !== null && (
-          <TransactionsSheet
-            open
+          <TransactionsQueryHost
+            query={txQuery}
             onClose={() => setTxQuery(null)}
-            title={title}
-            transactions={rows}
             pending={pending}
           />
         )}
