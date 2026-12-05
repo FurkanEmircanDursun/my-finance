@@ -1,10 +1,9 @@
 import { useEffect, useId, useMemo, useState } from 'react'
-import { BarChart3, CalendarRange, Coins, RotateCcw, Store } from 'lucide-react'
+import { BarChart3, CalendarRange, RotateCcw } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Area, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useFinancialData } from '../store/AppStore'
 import { useSheets } from '../app/sheets'
-import { RouteLink } from '../app/RouteLink'
 import { useNow } from '../app/useNow'
 import type { ViewId } from '../app/navigation'
 import { buildLongitudinalAnalysis } from '../analytics/longitudinal'
@@ -17,15 +16,22 @@ import { cachedAssetRates, isQuoteAvailable, refreshAssetRates, type RateSnapsho
 import { hapticTap } from '../platform/haptics'
 import { Badge, Button, Empty } from '../ui/primitives'
 import { CategoryIcon } from '../ui/CategoryIcon'
-import { HorizontalScrollStrip } from '../ui/HorizontalScrollStrip'
 import { InteractiveDonutChart } from '../ui/charts'
 import { MoneyValue } from '../ui/MoneyValue'
-import { Stagger } from '../ui/motion'
 import { FinanceNotice } from '../ui/FinanceNotice'
-import { MoneyTooltip, Panel, Summary, amount, axis, percentNumber, shortMonth } from './analysis/analysisHelpers'
+import {
+  AnalysisSegmentSwitch,
+  MoneyTooltip,
+  Panel,
+  Summary,
+  amount,
+  axis,
+  percentNumber,
+  shortMonth,
+} from './analysis/analysisHelpers'
 import { CategoryExplorerPanel, MonthlyCategoryTrendPanel } from './analysis/CategoryExplorerSection'
 import { DailySpending } from './analysis/DailySpendingPanel'
-import { AnalysisTablesTab, AssetHistoryEditor } from './analysis/AssetHistorySection'
+import { AnalysisTablesTab } from './analysis/AssetHistorySection'
 import { MonthOverMonthCategoryRadar } from './analysis/MonthOverMonthRadar'
 import './analysis.css'
 
@@ -42,7 +48,6 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
   const [category, setCategory] = useState<CategoryId | 'all'>('all')
   const [explorerCategory, setExplorerCategory] = useState<CategoryId | null>(null)
   const [rates, setRates] = useState<RateSnapshot | null>(() => cachedAssetRates())
-  const [historyEditor, setHistoryEditor] = useState(false)
   const gradSpendId = useId().replace(/:/g, '')
   const gradIncomeId = useId().replace(/:/g, '')
   const hasHoldings = Boolean(profile.assets?.length)
@@ -52,9 +57,7 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
     let active = true
     void refreshAssetRates().then((result) => {
       if (active) setRates(result)
-    }, () => {
-      // Keep the last cached snapshot. The portfolio screen offers manual refresh.
-    })
+    }, () => {})
     return () => {
       active = false
     }
@@ -184,112 +187,94 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
     setExplorerCategory(id)
   }
 
+  const hasIncome = Boolean(report?.monthly.some((row) => row.hasIncome))
+
   return (
     <div className="analysis-page">
-      <header className="dashboard-title">
-        <div>
-          <h1>Analiz</h1>
-          <p>Gelir, harcama ve varlıkların zaman içinde nasıl değiştiğini gör.</p>
-        </div>
+      <header className="analysis-page-head">
+        <h1>Analiz</h1>
+        <AnalysisSegmentSwitch active="trends" onNavigate={onNavigate} />
       </header>
-      <nav className="analysis-destinations" aria-label="Analiz ayrıntıları">
-        <RouteLink view="overview-detail" onNavigate={onNavigate} className="analysis-dest-card">
-          <CalendarRange size={17} aria-hidden="true" /> Ay analizi
-        </RouteLink>
-        <RouteLink view="spending" onNavigate={onNavigate} className="analysis-dest-card">
-          <Store size={17} aria-hidden="true" /> Harcama detayları
-        </RouteLink>
-        <RouteLink view="assets" onNavigate={onNavigate} className="analysis-dest-card">
-          <Coins size={17} aria-hidden="true" /> Varlıklar
-        </RouteLink>
-      </nav>
-      <FinanceNotice />
 
-      <section className="analysis-period-card" aria-label="Dinamik analiz dönemi seçimi">
-        <div className="analysis-period-top">
-          <div className="analysis-period-presets" role="group" aria-label="Hızlı dönem seçenekleri">
-            {(
-              [
-                ['all', 'Tüm geçmiş'],
-                ['3m', 'Son 3 ay'],
-                ['6m', 'Son 6 ay'],
-                ['12m', 'Son 12 ay'],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={windowRange === value}
-                className={clsx('analysis-period-pill', windowRange === value && 'is-active')}
-                onClick={() => {
-                  hapticTap()
-                  setWindowRange(value)
-                  setCategory('all')
-                }}
-              >
-                {label}
-              </button>
-            ))}
-            {years.map((year) => (
-              <button
-                key={year}
-                type="button"
-                aria-pressed={windowRange === year}
-                className={clsx('analysis-period-pill num', windowRange === year && 'is-active')}
-                onClick={() => {
-                  hapticTap()
-                  setWindowRange(year)
-                  setCategory('all')
-                }}
-              >
-                {year}
-              </button>
-            ))}
-            {windowRange !== 'all' && (
-              <button
-                type="button"
-                className="analysis-period-pill"
-                onClick={() => {
-                  hapticTap()
-                  setWindowRange('all')
-                  setCustomFrom('')
-                  setCustomTo('')
-                  setCategory('all')
-                }}
-                title="Tüm geçmişe dön"
-              >
-                <RotateCcw size={13} /> Sıfırla
-              </button>
-            )}
-          </div>
+      {/* Compact Single-Row Period Bar (zero overlapping scroll arrow, zero vertical bloat) */}
+      <section className="analysis-period-bar" aria-label="Analiz dönemi seçimi">
+        <div className="analysis-period-presets" role="group" aria-label="Hızlı dönem seçenekleri">
+          {(
+            [
+              ['all', 'Tümü'],
+              ['3m', '3 ay'],
+              ['6m', '6 ay'],
+              ['12m', '12 ay'],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={windowRange === value}
+              className={clsx('analysis-period-pill', windowRange === value && 'is-active')}
+              onClick={() => {
+                hapticTap()
+                setWindowRange(value)
+                setCategory('all')
+              }}
+            >
+              {label}
+            </button>
+          ))}
+          {years.map((year) => (
+            <button
+              key={year}
+              type="button"
+              aria-pressed={windowRange === year}
+              className={clsx('analysis-period-pill num', windowRange === year && 'is-active')}
+              onClick={() => {
+                hapticTap()
+                setWindowRange(year)
+                setCategory('all')
+              }}
+            >
+              {year}
+            </button>
+          ))}
+          {windowRange !== 'all' && (
+            <button
+              type="button"
+              className="analysis-period-pill"
+              onClick={() => {
+                hapticTap()
+                setWindowRange('all')
+                setCustomFrom('')
+                setCustomTo('')
+                setCategory('all')
+              }}
+              title="Tüm geçmişe dön"
+            >
+              <RotateCcw size={13} /> Sıfırla
+            </button>
+          )}
+        </div>
 
-          <div className="analysis-period-meta">
-            <span className="analysis-period-dot" aria-hidden="true" />
-            <span>
-              {report?.range.fromMonth && report.range.toMonth
-                ? report.range.fromMonth === report.range.toMonth
-                  ? monthLabel(report.range.fromMonth)
-                  : `${monthLabel(report.range.fromMonth)} – ${monthLabel(report.range.toMonth)}`
-                : 'Geçmişin ilk kaydınla başlar'}
-            </span>
-            {report && report.totals.spendingMonths > 0 && (
-              <Badge tone="accent">{count(report.totals.spendingMonths)} harcama ayı</Badge>
-            )}
-          </div>
+        <div className="analysis-period-meta">
+          <span className="analysis-period-dot" aria-hidden="true" />
+          <span>
+            {report?.range.fromMonth && report.range.toMonth
+              ? report.range.fromMonth === report.range.toMonth
+                ? monthLabel(report.range.fromMonth)
+                : `${shortMonth(report.range.fromMonth)} – ${shortMonth(report.range.toMonth)}`
+              : 'İlk kaydınla başlar'}
+          </span>
+          {report && report.totals.spendingMonths > 0 && (
+            <Badge tone="neutral">{count(report.totals.spendingMonths)} ay</Badge>
+          )}
         </div>
 
         {report && report.availableMonths.length > 1 && (
-          <HorizontalScrollStrip
-            className="analysis-month-strip-wrap"
-            scrollerClassName="analysis-month-strip"
-            role="group"
-            ariaLabel="Aylara dokunarak özel aralık seç"
-          >
-            <span className="mr-1 inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-faint">
-              <CalendarRange size={13} />
+          <div className="analysis-month-strip" role="group" aria-label="Özel ay aralığı">
+            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-faint">
+              <CalendarRange size={13} aria-hidden="true" />
               {windowRange === 'custom' && customFrom && customFrom === customTo
-                ? 'Bitiş ayı seç:'
-                : 'Özel aralık:'}
+                ? 'Bitiş:'
+                : 'Aralık:'}
             </span>
             {report.availableMonths.map((m) => {
               const activeFrom = report.range.fromMonth
@@ -325,30 +310,23 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
                 </button>
               )
             })}
-          </HorizontalScrollStrip>
+          </div>
         )}
       </section>
 
       {result.error && (
-        <div role="alert" className="analysis-notice">
+        <p className="analysis-notice" role="alert">
           {result.error}
-        </div>
+        </p>
       )}
 
       {report && (
         <>
-          {report.excludedInvalidTransactions > 0 && (
-            <p role="status" className="analysis-notice">
-              {report.excludedInvalidTransactions} geçersiz kayıt hesaplamaya alınmadı. Kaynak kayıtlarını kontrol et.
-            </p>
-          )}
-
           {!report.totals.observedMonths && (
             <Empty
-              compact
               icon={<BarChart3 size={24} />}
               title="Finansal geçmişine bir başlangıç."
-              description="Ekstreni yükle veya gelir/gider ekle. Zaman içindeki değişimler, kategoriler ve alışkanlıkların burada oluşsun."
+              description="Ekstreni yükle veya gelir/gider ekle. Zaman içindeki değişimler ve alışkanlıkların burada oluşsun."
               action={
                 <div className="analysis-actions">
                   <Button variant="primary" onClick={() => openImport()}>
@@ -360,194 +338,188 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
             />
           )}
 
-          <Stagger index={0}>
-            <dl className="analysis-summary">
-              <Summary
-                label="Net harcama"
-                value={report.totals.observedMonths ? <MoneyValue value={report.totals.netSpend} /> : '—'}
-                note="Harcamalar eksi iadeler"
-              />
-              <Summary
-                label="Aylık ortalama"
-                value={
-                  report.totals.averageObservedMonthSpend !== null ? (
-                    <MoneyValue value={report.totals.averageObservedMonthSpend} />
-                  ) : (
-                    '—'
-                  )
-                }
-                note={`${report.totals.spendingMonths} kayıtlı harcama ayı · kısmi aylar dahil`}
-              />
-              <Summary
-                label="Kaydedilen gelir"
-                value={
-                  report.monthly.some((row) => row.hasIncome) ? (
-                    <MoneyValue value={report.totals.income} />
-                  ) : (
-                    '—'
-                  )
-                }
-                note="Yalnızca eklediğin gelirler"
-              />
-              <Summary
-                label="Gelirden kalan"
-                value={
-                  report.monthly.some((row) => row.hasIncome) ? (
-                    <MoneyValue value={report.totals.recordedSurplus} />
-                  ) : (
-                    '—'
-                  )
-                }
-                note="Banka bakiyesi değildir"
-              />
-            </dl>
-          </Stagger>
-
-          <Stagger index={1}>
-            <div className="analysis-main-grid">
-              <Panel
-                title="Gelir ve harcama trendi"
-                description="Kayıt olmayan aylar boş bırakılır; sıfır harcama varsayılmaz."
-              >
-                {report.monthly.some((row) => row.hasRecords) ? (
-                  <>
-                    <div className="analysis-legend">
-                      <span>
-                        <i style={{ background: 'var(--accent)' }} />
-                        Net harcama
-                      </span>
-                      <span>
-                        <i style={{ background: 'var(--positive)' }} />
-                        Kaydedilen gelir
-                      </span>
-                    </div>
-                    <div
-                      className="analysis-chart"
-                      role="img"
-                      aria-label="Aylık gelir ve net harcama trend grafiği; kesin değerler aşağıdaki aylık tabloda."
-                    >
-                      <ResponsiveContainer width="100%" height={275}>
-                        <ComposedChart
-                          data={report.monthly.map((row) => ({
-                            ...row,
-                            spending: row.hasSpendingEvidence ? row.netSpend : null,
-                            recordedIncome: row.hasIncome ? row.income : null,
-                          }))}
-                          margin={{ top: 14, right: 12, bottom: 0, left: -6 }}
-                        >
-                          <defs>
-                            <linearGradient id={gradSpendId} x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.28} />
-                              <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
-                            </linearGradient>
-                            <linearGradient id={gradIncomeId} x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor="var(--positive)" stopOpacity={0.22} />
-                              <stop offset="100%" stopColor="var(--positive)" stopOpacity={0} />
-                            </linearGradient>
-                          </defs>
-                          <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="3 5" />
-                          <XAxis dataKey="month" {...axis} tickFormatter={shortMonth} minTickGap={28} />
-                          <YAxis {...axis} width={60} tickFormatter={(value) => moneyCompact(value)} />
-                          <Tooltip content={<MoneyTooltip />} />
-                          <Area
-                            type="monotone"
-                            dataKey="recordedIncome"
-                            name="Kaydedilen gelir"
-                            stroke="var(--positive)"
-                            strokeWidth={2}
-                            fill={`url(#${gradIncomeId})`}
-                            dot={{ r: 3, fill: 'var(--positive)', stroke: 'var(--bg-raised)', strokeWidth: 1.5 }}
-                            connectNulls={false}
-                            isAnimationActive={false}
-                          />
-                          <Area
-                            type="monotone"
-                            dataKey="spending"
-                            name="Net harcama"
-                            stroke="var(--accent)"
-                            strokeWidth={2.5}
-                            fill={`url(#${gradSpendId})`}
-                            dot={{ r: 3.5, fill: 'var(--accent)', stroke: 'var(--bg-raised)', strokeWidth: 1.5 }}
-                            activeDot={{ r: 5.5, fill: 'var(--accent)', stroke: 'var(--bg-raised)', strokeWidth: 2 }}
-                            connectNulls={false}
-                            isAnimationActive={false}
-                          />
-                        </ComposedChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </>
+          {/* Flat Hairline 4-Cell Summary Strip (replaces 4 bento boxes) */}
+          <dl className="analysis-summary">
+            <Summary
+              label="Net harcama"
+              value={report.totals.observedMonths ? <MoneyValue value={report.totals.netSpend} duration={0} /> : '—'}
+              note="Harcamalar eksi iadeler"
+              tone={report.totals.netSpend > 0 ? 'negative' : undefined}
+            />
+            <Summary
+              label="Aylık ortalama"
+              value={
+                report.totals.averageObservedMonthSpend !== null ? (
+                  <MoneyValue value={report.totals.averageObservedMonthSpend} duration={0} />
                 ) : (
-                  <p className="analysis-placeholder">İlk kayıtlarından sonra aylık trendin burada görünür.</p>
-                )}
-              </Panel>
+                  '—'
+                )
+              }
+              note={`${report.totals.spendingMonths} harcama ayı`}
+            />
+            <Summary
+              label="Kaydedilen gelir"
+              value={hasIncome ? <MoneyValue value={report.totals.income} duration={0} /> : '—'}
+              note="Eklenen gelirler"
+              tone={hasIncome ? 'positive' : undefined}
+            />
+            <Summary
+              label="Gelirden kalan"
+              value={hasIncome ? <MoneyValue value={report.totals.recordedSurplus} duration={0} /> : '—'}
+              note="Banka bakiyesi değil"
+              tone={
+                hasIncome
+                  ? report.totals.recordedSurplus >= 0
+                    ? 'positive'
+                    : 'negative'
+                  : undefined
+              }
+            />
+          </dl>
 
-              <Panel title="Harcama dağılımı" description="Dilime dokunup seçili kategoriyi öne çıkar.">
-                {report.categories.length ? (
-                  <div className="analysis-pie">
-                    {donutSlices.length > 0 && (
-                      <div className="analysis-chart" role="img" aria-label="Kategorilere göre harcama dağılımı.">
-                        <InteractiveDonutChart
-                          data={donutSlices}
-                          height={230}
-                          activeId={selectedExplorerCategory}
-                          onSelect={(id) => {
-                            if (id) openCategory(id as CategoryId)
-                            else setCategory('all')
-                          }}
-                          totalLabel="Net dağılım"
-                        />
-                      </div>
-                    )}
-                    <div className="analysis-top-chips" aria-label="Öne çıkan kategoriler">
-                      {report.categories.slice(0, 4).map((row) => (
-                        <button
-                          key={row.id}
-                          type="button"
-                          onClick={() => openCategory(row.id)}
-                          className={clsx(
-                            'analysis-top-chip',
-                            selectedExplorerCategory === row.id && 'is-active',
-                          )}
-                        >
-                          <span style={{ color: row.color }}>
-                            <CategoryIcon category={row.id} size={13} />
-                          </span>
-                          <span className="truncate max-w-[110px]">{row.label}</span>
-                          <span className="num text-muted">
-                            {row.pieValue > 0 ? `%${percentNumber.format(row.share * 100)}` : 'İade'}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                    {report.categoryRefundCredit > 0 && (
-                      <p className="analysis-caption">
-                        Negatif kategori bakiyeleri pastaya eklenmez.{' '}
-                        <span className="num font-semibold text-positive">
-                          {amount(report.categoryRefundCredit)}
-                        </span>{' '}
-                        iade kredisi toplamdan ayrıca düşülür.
-                      </p>
-                    )}
+          {/* Main 12-Col Chart Grid: High-Contrast Income (Emerald) vs Spend (Crimson-Coral) */}
+          <div className="analysis-main-grid">
+            <Panel
+              title="Gelir ve harcama trendi"
+              description="Kayıt olmayan aylar boş bırakılır; sıfır harcama varsayılmaz."
+            >
+              {report.monthly.some((row) => row.hasRecords) ? (
+                <>
+                  <div className="analysis-legend">
+                    <span>
+                      <i style={{ background: 'var(--series-spend)' }} />
+                      Net harcama
+                    </span>
+                    <span>
+                      <i style={{ background: 'var(--series-income)' }} />
+                      Kaydedilen gelir
+                    </span>
                   </div>
-                ) : (
-                  <p className="analysis-placeholder">Dağılım için henüz pozitif net harcama yok.</p>
-                )}
-              </Panel>
-            </div>
-          </Stagger>
+                  <div
+                    className="analysis-chart"
+                    role="img"
+                    aria-label="Aylık gelir ve net harcama trend grafiği; kesin değerler aşağıdaki aylık tabloda."
+                  >
+                    <ResponsiveContainer width="100%" height={260}>
+                      <ComposedChart
+                        data={report.monthly.map((row) => ({
+                          ...row,
+                          spending: row.hasSpendingEvidence ? row.netSpend : null,
+                          recordedIncome: row.hasIncome ? row.income : null,
+                        }))}
+                        margin={{ top: 14, right: 12, bottom: 0, left: -6 }}
+                      >
+                        <defs>
+                          <linearGradient id={gradSpendId} x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="var(--series-spend)" stopOpacity={0.22} />
+                            <stop offset="100%" stopColor="var(--series-spend)" stopOpacity={0} />
+                          </linearGradient>
+                          <linearGradient id={gradIncomeId} x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="var(--series-income)" stopOpacity={0.18} />
+                            <stop offset="100%" stopColor="var(--series-income)" stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="3 5" />
+                        <XAxis dataKey="month" {...axis} tickFormatter={shortMonth} minTickGap={28} />
+                        <YAxis {...axis} width={58} tickFormatter={(value) => moneyCompact(value)} />
+                        <Tooltip content={<MoneyTooltip />} />
+                        <Area
+                          type="monotone"
+                          dataKey="recordedIncome"
+                          name="Kaydedilen gelir"
+                          stroke="var(--series-income)"
+                          strokeWidth={2.2}
+                          strokeDasharray="6 4"
+                          fill={`url(#${gradIncomeId})`}
+                          dot={{ r: 3.5, fill: 'var(--series-income)', stroke: 'var(--bg-raised)', strokeWidth: 1.5 }}
+                          connectNulls={false}
+                          isAnimationActive={false}
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="spending"
+                          name="Net harcama"
+                          stroke="var(--series-spend)"
+                          strokeWidth={2.6}
+                          fill={`url(#${gradSpendId})`}
+                          dot={{ r: 3.5, fill: 'var(--series-spend)', stroke: 'var(--bg-raised)', strokeWidth: 1.5 }}
+                          activeDot={{ r: 5.5, fill: 'var(--series-spend)', stroke: 'var(--bg-raised)', strokeWidth: 2 }}
+                          connectNulls={false}
+                          isAnimationActive={false}
+                        />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  </div>
+                </>
+              ) : (
+                <p className="analysis-placeholder">İlk kayıtlarından sonra aylık trendin burada görünür.</p>
+              )}
+            </Panel>
+
+            <Panel title="Harcama dağılımı" description="Dilime dokunup kategoriyi öne çıkar.">
+              {report.categories.length ? (
+                <div className="analysis-pie">
+                  {donutSlices.length > 0 && (
+                    <div className="analysis-chart" role="img" aria-label="Kategorilere göre harcama dağılımı.">
+                      <InteractiveDonutChart
+                        data={donutSlices}
+                        height={220}
+                        activeId={selectedExplorerCategory}
+                        onSelect={(id) => {
+                          if (id) openCategory(id as CategoryId)
+                          else setCategory('all')
+                        }}
+                        totalLabel="Net dağılım"
+                      />
+                    </div>
+                  )}
+                  <div className="analysis-top-chips" aria-label="Öne çıkan kategoriler">
+                    {report.categories.slice(0, 4).map((row) => (
+                      <button
+                        key={row.id}
+                        type="button"
+                        onClick={() => openCategory(row.id)}
+                        className={clsx(
+                          'analysis-top-chip',
+                          selectedExplorerCategory === row.id && 'is-active',
+                        )}
+                      >
+                        <span style={{ color: row.color }}>
+                          <CategoryIcon category={row.id} size={13} />
+                        </span>
+                        <span className="truncate max-w-[110px]">{row.label}</span>
+                        <span className="num text-muted">
+                          {row.pieValue > 0 ? `%${percentNumber.format(row.share * 100)}` : 'İade'}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  {report.categoryRefundCredit > 0 && (
+                    <p className="analysis-caption">
+                      Negatif kategori bakiyeleri pastaya eklenmez.{' '}
+                      <span className="num font-semibold text-positive">
+                        {amount(report.categoryRefundCredit)}
+                      </span>{' '}
+                      iade kredisi toplamdan ayrıca düşülür.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="analysis-placeholder">Dağılım için henüz pozitif net harcama yok.</p>
+              )}
+            </Panel>
+          </div>
 
           {report.categories.length > 0 && (
-            <Stagger index={2}>
-              <CategoryExplorerPanel
-                report={report}
-                donutSlices={donutSlices}
-                selectedCategory={selectedExplorerCategory}
-                explorerTransactions={explorerTransactions}
-                overallScope={windowRange === 'all'}
-                onSelectCategory={openCategory}
-                onOpenTransactions={openTransactions}
-              />
-            </Stagger>
+            <CategoryExplorerPanel
+              report={report}
+              donutSlices={donutSlices}
+              selectedCategory={selectedExplorerCategory}
+              explorerTransactions={explorerTransactions}
+              overallScope={windowRange === 'all'}
+              onSelectCategory={openCategory}
+              onOpenTransactions={openTransactions}
+            />
           )}
 
           <div className="analysis-deep-tabs">
@@ -561,7 +533,7 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
                   setDeepTab('daily')
                 }}
               >
-                Günlük &amp; Kategori Trendi
+                Günlük &amp; Kategori
               </button>
               <button
                 type="button"
@@ -583,52 +555,41 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
                   setDeepTab('tables')
                 }}
               >
-                Alışkanlık &amp; Tablolar
+                Alışkanlık &amp; Tablo
               </button>
             </div>
           </div>
 
           {deepTab === 'mom' && (
-            <Stagger index={2}>
-              <MonthOverMonthCategoryRadar
-                monthly={report.monthly}
-                onSelectCategory={openCategory}
-              />
-            </Stagger>
+            <MonthOverMonthCategoryRadar
+              monthly={report.monthly}
+              onSelectCategory={openCategory}
+            />
           )}
 
           {deepTab === 'daily' && (
             <>
-              <Stagger index={2}>
-                <DailySpending
-                  report={report}
-                  transactions={transactions}
-                  asOf={asOf}
-                  category={activeCategory}
-                  onCategory={setCategory}
-                />
-              </Stagger>
+              <DailySpending
+                report={report}
+                transactions={transactions}
+                asOf={asOf}
+                category={activeCategory}
+                onCategory={setCategory}
+              />
 
-              <Stagger index={3}>
-                <MonthlyCategoryTrendPanel
-                  report={report}
-                  activeCategory={activeCategory}
-                  onCategoryChange={setCategory}
-                />
-              </Stagger>
+              <MonthlyCategoryTrendPanel
+                report={report}
+                activeCategory={activeCategory}
+                onCategoryChange={setCategory}
+              />
             </>
           )}
 
-          {deepTab === 'tables' && (
-            <AnalysisTablesTab
-              report={report}
-              onEditAssetHistory={() => setHistoryEditor(true)}
-            />
-          )}
+          {deepTab === 'tables' && <AnalysisTablesTab report={report} />}
         </>
       )}
 
-      {historyEditor && <AssetHistoryEditor onClose={() => setHistoryEditor(false)} />}
+      <FinanceNotice />
     </div>
   )
 }

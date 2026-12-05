@@ -82,7 +82,7 @@ export function OverviewCategories({
   return (
     <section
       ref={sectionRef}
-      className="bento-card overview-distribution"
+      className="neta-surface overview-distribution p-5"
       aria-labelledby={headingId}
     >
       <header className="overview-panel-heading">
@@ -149,7 +149,7 @@ export function OverviewReview({
 
   return (
     <section className="overview-review" aria-label="Harcama değerlendirmesi">
-      <div className="bento-card overview-habit">
+      <div className="neta-surface overview-habit p-5">
         <div className="overview-panel-heading">
           <div>
             <h2>Harcama alışkanlığı puanı</h2>
@@ -164,7 +164,7 @@ export function OverviewReview({
             <div className="overview-habit-inner">
               <RadialGauge value={habit.score} max={100} size={86} strokeWidth={7} tone={scoreTone}>
                 <RollingNumber value={habit.score} className="text-[1.45rem] font-bold text-ink" />
-                <span className="text-[10px] font-medium uppercase text-faint">/ 100</span>
+                <span className="text-[10px] font-medium text-faint">/ 100</span>
               </RadialGauge>
               <div className="min-w-0 flex-1">
                 <p className="text-body font-medium text-ink">
@@ -203,7 +203,7 @@ export function OverviewReview({
         )}
       </div>
 
-      <div className="bento-card overview-advice">
+      <div className="neta-surface overview-advice p-5">
         <div className="overview-panel-heading">
           <div>
             <h2>Bu dönem için öneriler</h2>

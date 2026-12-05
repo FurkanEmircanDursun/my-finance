@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeftRight, ChevronDown, ChevronRight, Coins, Edit3, Plus, RefreshCw, Trash2, WifiOff } from 'lucide-react'
+import { ArrowLeftRight, ChevronDown, ChevronRight, Coins, Plus, RefreshCw, Trash2, WifiOff } from 'lucide-react'
 import { useStore } from '../store/AppStore'
-import { navigateTo } from '../app/navigation'
+import { navigateTo, type ViewId } from '../app/navigation'
 import { RouteLink } from '../app/RouteLink'
 import { useNow } from '../app/useNow'
 import {
@@ -15,6 +15,8 @@ import {
   type AssetQuote,
   type AssetQuotes,
 } from '../domain/assets'
+import { buildLongitudinalAnalysis } from '../analytics/longitudinal'
+import { assetValuationDay } from '../domain/assetsHistory'
 import { cachedAssetRates, isQuoteAvailable, isQuoteStale, refreshAssetRates, type RateSnapshot } from '../platform/rates'
 import { uid } from '../core/hash'
 import { money2 } from '../core/money'
@@ -23,12 +25,13 @@ import { Select } from '../ui/Select'
 import { FlowScreen } from '../ui/Modal'
 import { MoneyValue } from '../ui/MoneyValue'
 import { FinanceNotice } from '../ui/FinanceNotice'
-import { FinanceMetric } from '../ui/FinanceMetric'
 import { InteractiveDonutChart, type DonutSlice } from '../ui/charts'
-import { Stagger } from '../ui/motion'
 import { useFeedback } from '../ui/Feedback'
 import { trackProductEvent } from '../platform/analytics'
 import { useAssetValuationCapture } from '../hooks/useAssetValuationCapture'
+import { hapticTap } from '../platform/haptics'
+import { AnalysisSegmentSwitch } from './analysis/analysisHelpers'
+import { AssetHistoryChart, AssetHistoryEditor } from './analysis/AssetHistorySection'
 import './assets.css'
 
 const stamp = (value: number) =>
@@ -51,10 +54,11 @@ const quoteStamp = (value: AssetQuote) =>
 const provider = (value: AssetQuote) =>
   value.source === 'truncgil' ? 'Truncgil' : value.source === 'frankfurter' ? 'Frankfurter' : 'ExchangeRate-API'
 
-export function AssetsView() {
+export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: ViewId) => void }) {
   const { state, dispatch, overall } = useStore()
   const feedback = useFeedback()
   const now = useNow(60_000)
+  const asOf = assetValuationDay(now)
   const holdings = state.profile.assets ?? []
   const latestHoldings = useRef(holdings)
   latestHoldings.current = holdings
@@ -62,6 +66,7 @@ export function AssetsView() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [editor, setEditor] = useState<{ holding: AssetHolding | null } | null>(null)
+  const [historyEditor, setHistoryEditor] = useState(false)
   const [activeInstrument, setActiveInstrument] = useState<string | null>(null)
   const mounted = useRef(false)
   const pending = useRef(false)
@@ -99,27 +104,50 @@ export function AssetsView() {
   )
   useAssetValuationCapture(quotes)
 
-  const portfolio = portfolioValue(holdings, quotes)
-  const relevantQuotes = holdings
-    .map((row) => quotes[row.instrument])
-    .filter((value): value is AssetQuote => Boolean(value))
-  const stale = relevantQuotes.some((value) => isQuoteStale(value, now))
-  const cached = relevantQuotes.some((value) => value.cached)
-  const reference = relevantQuotes.some((value) => value.kind === 'reference')
-  const displayedQuotes = holdings.length ? relevantQuotes : Object.values(quotes)
-  const oldest = displayedQuotes.reduce<AssetQuote | undefined>(
-    (acc, value) => (!acc || value.asOf < acc.asOf ? value : acc),
+  const portfolio = useMemo(() => portfolioValue(holdings, quotes), [holdings, quotes])
+
+  const historyReport = useMemo(
+    () =>
+      buildLongitudinalAnalysis({
+        transactions: state.transactions,
+        statements: state.statements,
+        asOf,
+        holdings,
+        quotes,
+        assetValuations: state.profile.assetValuations,
+      }),
+    [state.transactions, state.statements, asOf, holdings, quotes, state.profile.assetValuations],
+  )
+
+  const usedQuotes = useMemo(
+    () =>
+      holdings
+        .map((holding) => quotes[holding.instrument])
+        .filter((quote): quote is AssetQuote => Boolean(quote)),
+    [holdings, quotes],
+  )
+  const oldest = usedQuotes.reduce<AssetQuote | undefined>(
+    (min, quote) => (!min || quote.asOf < min.asOf ? quote : min),
     undefined,
   )
+  const stale = usedQuotes.some((quote) => isQuoteStale(quote, now))
+  const cached = usedQuotes.some((quote) => quote.cached)
+  const reference = usedQuotes.some((quote) => quote.kind === 'reference')
 
   const distribution = useMemo(
     () =>
-      ASSET_INSTRUMENTS.map((item) => ({
-        ...item,
-        value: portfolio.rows
-          .filter((row) => row.holding.instrument === item.id)
-          .reduce((sum, row) => sum + (row.value ?? 0), 0),
-      })).filter((row) => row.value > 0),
+      portfolio.rows
+        .filter((row) => row.value !== null && row.value > 0)
+        .map((row) => {
+          const instrument = ASSET_INSTRUMENTS.find((item) => item.id === row.holding.instrument)!
+          return {
+            id: instrument.id,
+            label: instrument.label,
+            color: instrument.color,
+            value: row.value!,
+          }
+        })
+        .sort((a, b) => b.value - a.value),
     [portfolio.rows],
   )
 
@@ -128,49 +156,36 @@ export function AssetsView() {
     [distribution],
   )
 
+  const save = (instrument: AssetInstrument, quantityMicros: number, previous: AssetHolding | undefined) => {
+    const current = latestHoldings.current
+    const existing = previous ?? current.find((item) => item.instrument === instrument)
+    const nowTime = Date.now()
+    const nextHolding: AssetHolding = existing
+      ? { ...existing, quantityMicros, updatedAt: nowTime }
+      : { id: uid('asset'), instrument, quantityMicros, updatedAt: nowTime }
+    const next = existing
+      ? current.map((item) => (item.id === existing.id ? nextHolding : item))
+      : [...current, nextHolding]
+    dispatch({ type: 'setProfile', profile: { assets: next } })
+    void trackProductEvent('asset_saved')
+    setEditor(null)
+    feedback({
+      message: existing ? 'Varlık güncellendi.' : 'Varlık eklendi.',
+      undo: () => dispatch({ type: 'setProfile', profile: { assets: current } }),
+    })
+  }
+
   const remove = (holding: AssetHolding) => {
-    dispatch({ type: 'setProfile', profile: { assets: holdings.filter((row) => row.id !== holding.id) } })
+    const current = latestHoldings.current
+    const instrument = ASSET_INSTRUMENTS.find((item) => item.id === holding.instrument)
+    dispatch({ type: 'setProfile', profile: { assets: current.filter((item) => item.id !== holding.id) } })
     void trackProductEvent('asset_deleted')
     feedback({
-      message: 'Varlık silindi.',
-      undo: () => {
-        if (!latestHoldings.current.some((row) => row.id === holding.id)) {
-          dispatch({ type: 'setProfile', profile: { assets: [...latestHoldings.current, holding] } })
-        }
-      },
+      message: `${instrument?.label ?? 'Varlık'} kaldırıldı.`,
+      undo: () => dispatch({ type: 'setProfile', profile: { assets: current } }),
     })
   }
 
-  const save = (instrument: AssetInstrument, quantityMicros: number, previous: AssetHolding | undefined) => {
-    const saved: AssetHolding = {
-      id: previous?.id ?? uid('asset-'),
-      instrument,
-      quantityMicros,
-      updatedAt: Date.now(),
-    }
-    const assets = previous
-      ? holdings.map((row) => (row.id === previous.id ? saved : row))
-      : [...holdings, saved]
-    dispatch({ type: 'setProfile', profile: { assets } })
-    setEditor(null)
-    void trackProductEvent('asset_saved')
-    feedback({
-      message: previous ? 'Varlığın güncellendi.' : 'Varlık eklendi.',
-      undo: () => {
-        const current = latestHoldings.current
-        dispatch({
-          type: 'setProfile',
-          profile: {
-            assets: previous
-              ? current.map((row) => (row.id === saved.id ? previous : row))
-              : current.filter((row) => row.id !== saved.id),
-          },
-        })
-      },
-    })
-  }
-
-  // Total statement debt & open installment load for Net Worth comparison
   const liabilities = useMemo(() => {
     const statementDebt = state.statements.reduce((sum, st) => {
       const debt = st.summary?.totalDebt ?? st.reconciliation?.printedDebt ?? 0
@@ -187,207 +202,234 @@ export function AssetsView() {
   const ratesLoading = !snapshot && !error
   const rateWarning = error || snapshot?.warning ||
     (stale ? 'Bazı fiyatlar güncelliğini yitirdi. Toplam, ekranda belirtilen tarihteki veriye dayanır.' : '')
+
   const refreshButton = (
-    <button type="button" className="quiet-button" onClick={() => void refresh(true)} disabled={busy}>
+    <button
+      type="button"
+      className="quiet-button"
+      onClick={() => {
+        hapticTap()
+        void refresh(true)
+      }}
+      disabled={busy}
+    >
       <RefreshCw size={15} className={busy ? 'assets-refreshing' : ''} aria-hidden="true" />
-      {busy ? 'Kurlar alınıyor…' : rateWarning ? 'Yeniden dene' : 'Kurları yenile'}
+      {busy ? 'Alınıyor…' : 'Yenile'}
     </button>
   )
 
   return (
-    <div className="assets-page space-y-5">
-      <header className="dashboard-title">
-        <div>
-          <h1 className="max-[799px]:sr-only">Varlıklar</h1>
-          <p>Altın, gümüş ve döviz birikimlerinin TL karşılığını izle.</p>
+    <div className="assets-page">
+      <header className="assets-page-head">
+        <div className="assets-page-head__top">
+          <h1 className="max-md:sr-only">Varlıklar</h1>
+          <AnalysisSegmentSwitch active="assets" onNavigate={onNavigate} />
         </div>
         {holdings.length > 0 && (
-          <Button variant="primary" onClick={() => setEditor({ holding: null })}>
-            <Plus size={17} aria-hidden="true" /> Varlık ekle
-          </Button>
+          <div className="assets-page-head__actions">
+            {refreshButton}
+            <Button variant="primary" size="sm" onClick={() => setEditor({ holding: null })}>
+              <Plus size={16} aria-hidden="true" /> Varlık ekle
+            </Button>
+          </div>
         )}
       </header>
 
-      {holdings.length > 0 && <Stagger index={0}>
-        <section className="bento-hero bento-hero--gold assets-summary" aria-labelledby="assets-total-title">
-          <div className="assets-summary-value min-w-0 flex-1">
-            <h2 id="assets-total-title">
-              {portfolio.missing && portfolio.knownValue !== null ? 'Fiyatı bilinen varlıkların değeri' : 'Varlıklarının TL karşılığı'}
-            </h2>
-            <div className="assets-total">
+      {/* Flat Hairline Portfolio Summary Strip (replaces bento-hero + nested FinanceMetric boxes) */}
+      {holdings.length > 0 && (
+        <section className="assets-strip" aria-labelledby="assets-total-title">
+          <div className="assets-strip__lead">
+            <div className="assets-strip__lead-head">
+              <h2 id="assets-total-title">
+                {portfolio.missing && portfolio.knownValue !== null
+                  ? 'Bilinen varlık değeri'
+                  : 'Varlık portföyü'}
+              </h2>
+              {oldest && (
+                <span className={`assets-rate-pill ${stale || cached ? 'is-cached' : ''}`}>
+                  {stale
+                    ? 'Eski kur'
+                    : cached
+                      ? 'Önbellek'
+                      : reference
+                        ? 'Referans'
+                        : 'Güncel'}
+                  {' · '}
+                  {quoteStamp(oldest)}
+                </span>
+              )}
+            </div>
+
+            <div className="assets-total num">
               {ratesLoading && portfolio.total === null ? (
                 <Skeleton className="h-9 w-36" />
               ) : portfolio.total !== null || portfolio.knownValue !== null ? (
-                <MoneyValue value={(portfolio.total ?? portfolio.knownValue)!} />
+                <MoneyValue value={(portfolio.total ?? portfolio.knownValue)!} duration={0} />
               ) : (
-                <span className="num">—</span>
+                <span>—</span>
               )}
             </div>
-            <p>
-              {ratesLoading ? 'Piyasa fiyatları alınıyor…'
-                : portfolio.missing ? `${portfolio.missing} varlık için fiyat bulunamadı.`
-                  : `${holdings.length} varlık kaleminin kaynak fiyatlarına göre tahmini değeri.`}
-            </p>
 
-            <div className="mt-4 grid grid-cols-1 gap-2.5 min-[480px]:grid-cols-2">
-              <FinanceMetric
-                label="Kayıtlı ekstre borcu"
-                value={<MoneyValue value={liabilities.statementDebt} />}
-                detail={<>Açık taksit <MoneyValue value={liabilities.installmentRemaining} /></>}
-              />
-              <FinanceMetric
-                label={portfolio.missing ? 'Fiyatı bilinen net varlık' : 'Net varlık'}
-                value={portfolio.total === null && portfolio.knownValue === null ? '—' : <MoneyValue value={netWorthMinor} />}
-                detail="Portföy değeri eksi ekstre borcu"
-              />
+            <p className="assets-strip__note">
+              {ratesLoading
+                ? 'Piyasa fiyatları alınıyor…'
+                : portfolio.missing
+                  ? `${portfolio.missing} varlık için fiyat bulunamadı.`
+                  : `${holdings.length} birikim kaleminin tahmini TL karşılığı`}
+            </p>
+          </div>
+
+          <dl className="assets-strip__cells">
+            <div className="assets-strip__cell">
+              <dt>Ekstre borcu</dt>
+              <dd className="num">
+                <MoneyValue value={liabilities.statementDebt} duration={0} />
+              </dd>
+              <span>Açık taksit <MoneyValue value={liabilities.installmentRemaining} duration={0} /></span>
             </div>
-          </div>
 
-          <div className="assets-summary-state">
-            {refreshButton}
-            <p role="status">
-              {busy
-                ? 'Kaynaklar kontrol ediliyor.'
-                : oldest
-                  ? `${quoteStamp(oldest)} itibarıyla`
-                  : snapshot?.fetchedAt
-                    ? 'Fiyatlar henüz bulunamadı.'
-                    : 'Fiyatlar hazırlanıyor.'}
-            </p>
-            {oldest && (
-              <span className={`assets-rate-badge ${stale || cached ? 'is-cached' : ''}`}>
-                {stale
-                  ? 'Eski fiyat · tarihi kontrol et'
-                  : cached
-                    ? 'Önbellekteki son fiyatlar'
-                    : reference
-                      ? 'Günlük referans fiyatları'
-                      : 'Güncel piyasa referansı'}
-              </span>
-            )}
-          </div>
+            <div className="assets-strip__cell">
+              <dt>Net varlık</dt>
+              <dd className={`num ${netWorthMinor >= 0 ? 'is-positive' : 'is-negative'}`}>
+                {portfolio.total === null && portfolio.knownValue === null ? (
+                  '—'
+                ) : (
+                  <MoneyValue value={netWorthMinor} duration={0} />
+                )}
+              </dd>
+              <span>Portföy eksi borç</span>
+            </div>
+          </dl>
         </section>
-      </Stagger>}
+      )}
 
       {holdings.length > 0 && rateWarning && (
         <div className="assets-notice" role="status">
-          <WifiOff size={18} aria-hidden="true" />
+          <WifiOff size={17} aria-hidden="true" />
           <p>{rateWarning}</p>
         </div>
       )}
 
       {holdings.length > 0 ? (
         <div className="assets-workspace">
-          <Stagger index={1}>
-            <section className="bento-card" aria-labelledby="holdings-title">
-              <div className="assets-section-heading">
-                <h2 id="holdings-title">Birikimlerin</h2>
-                <span>{holdings.length} kayıt</span>
-              </div>
-              <ul className="mizan-scroll-box mizan-scroll-box--lg">
-                {portfolio.rows.map(({ holding, value }) => {
-                  const instrument = ASSET_INSTRUMENTS.find((item) => item.id === holding.instrument)!
-                  const currentQuote = quotes[holding.instrument]
-                  return (
-                    <li key={holding.id} className="assets-holding">
+          {/* Clean Grouped Holdings List (fixed mobile single-row layout) */}
+          <section className="neta-surface assets-card" aria-labelledby="holdings-title">
+            <div className="assets-section-heading">
+              <h2 id="holdings-title">Birikimlerin</h2>
+              <span className="num">{holdings.length} kayıt</span>
+            </div>
+            <ul className="assets-holding-list">
+              {portfolio.rows.map(({ holding, value }) => {
+                const instrument = ASSET_INSTRUMENTS.find((item) => item.id === holding.instrument)!
+                const currentQuote = quotes[holding.instrument]
+                return (
+                  <li key={holding.id} className="assets-holding">
+                    <button
+                      type="button"
+                      className="assets-holding-main"
+                      onClick={() => {
+                        hapticTap()
+                        setEditor({ holding })
+                      }}
+                    >
+                      <span
+                        className="assets-instrument-mark"
+                        style={{ color: instrument.color }}
+                        aria-hidden="true"
+                      >
+                        <Coins size={18} />
+                      </span>
+                      <span className="assets-holding-copy">
+                        <strong>{instrument.label}</strong>
+                        <small className="num">
+                          {formatAssetQuantity(holding.quantityMicros)} {instrument.unit}
+                          {currentQuote ? ` · ${provider(currentQuote)}` : ''}
+                        </small>
+                      </span>
+                      <span className="assets-holding-value num">
+                        <strong>{value === null ? '—' : money2(value)}</strong>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="assets-delete"
+                      aria-label={`${instrument.label} varlığını sil`}
+                      onClick={() => remove(holding)}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+
+          {/* Portfolio Allocation Donut */}
+          <section className="neta-surface assets-card assets-allocation" aria-labelledby="allocation-title">
+            <h2 id="allocation-title">
+              {portfolio.missing ? 'Fiyatlanabilen dağılım' : 'Portföy dağılımı'}
+            </h2>
+            {donutSlices.length && portfolio.knownValue ? (
+              <>
+                <div className="mt-2">
+                  <InteractiveDonutChart
+                    data={donutSlices}
+                    height={196}
+                    activeId={activeInstrument}
+                    onSelect={setActiveInstrument}
+                    totalLabel="Portföy"
+                  />
+                </div>
+                <ul className="assets-alloc-list">
+                  {distribution.map((item) => (
+                    <li key={item.id}>
                       <button
                         type="button"
-                        className="assets-holding-main"
-                        onClick={() => setEditor({ holding })}
+                        aria-pressed={activeInstrument === item.id}
+                        onClick={() => setActiveInstrument(activeInstrument === item.id ? null : item.id)}
                       >
-                        <span className="assets-instrument-mark" style={{ color: instrument.color }} aria-hidden="true">
-                          <Coins size={20} />
+                        <i aria-hidden="true" style={{ background: item.color }} />
+                        <strong>{item.label}</strong>
+                        <span className="num">
+                          %{Math.round((item.value / portfolio.knownValue!) * 100)}
                         </span>
-                        <span className="assets-holding-copy">
-                          <strong>{instrument.label}</strong>
-                          <small className="num">
-                            {formatAssetQuantity(holding.quantityMicros)} {instrument.unit}
-                          </small>
-                          <small>
-                            {currentQuote
-                              ? `${provider(currentQuote)} · ${quoteStamp(currentQuote)}${currentQuote.cached ? ' · önbellek' : ''}`
-                              : 'Fiyat bekleniyor'}
-                          </small>
-                        </span>
-                        <span className="assets-holding-value">
-                          <strong className="num">{value === null ? '—' : money2(value)}</strong>
-                          <Edit3 size={14} aria-hidden="true" />
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className="assets-delete"
-                        aria-label={`${instrument.label} varlığını sil`}
-                        onClick={() => remove(holding)}
-                      >
-                        <Trash2 size={16} aria-hidden="true" />
                       </button>
                     </li>
-                  )
-                })}
-              </ul>
-            </section>
-          </Stagger>
-
-          <Stagger index={2}>
-            <section className="bento-card assets-allocation" aria-labelledby="allocation-title">
-              <h2 id="allocation-title">
-                {portfolio.missing ? 'Fiyatlanabilen dağılım' : 'Portföy dağılımı'}
-              </h2>
-              {donutSlices.length && portfolio.knownValue ? (
-                <>
-                  <div className="mt-3">
-                    <InteractiveDonutChart
-                      data={donutSlices}
-                      height={210}
-                      activeId={activeInstrument}
-                      onSelect={setActiveInstrument}
-                      totalLabel="Portföy"
-                    />
-                  </div>
-                  <ul className="mizan-scroll-box mizan-scroll-box--lg">
-                    {distribution.map((item) => (
-                      <li key={item.id}>
-                        <button
-                          type="button"
-                          aria-pressed={activeInstrument === item.id}
-                          onClick={() => setActiveInstrument(activeInstrument === item.id ? null : item.id)}
-                        >
-                          <i aria-hidden="true" style={{ background: item.color }} />
-                          <strong>{item.label}</strong>
-                          <span className="num">
-                            %{Math.round((item.value / portfolio.knownValue!) * 100)}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <p>Fiyatlar geldiğinde dağılımın burada görünür.</p>
-              )}
-              <p>Varlık eklemek harcama veya gelir oluşturmaz. Kayıtlarını dilediğinde düzenleyebilirsin.</p>
-            </section>
-          </Stagger>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="assets-muted-note">Fiyatlar geldiğinde dağılımın burada görünür.</p>
+            )}
+          </section>
         </div>
       ) : (
-        <div className="mt-6">
-          <Empty
-            icon={<Coins size={26} />}
-            title="İlk varlığını ekle"
-            description="Elindeki altın, gümüş veya döviz miktarını kaydet. Güncel TL karşılığını burada görebilirsin."
-            action={
-              <Button variant="primary" onClick={() => setEditor({ holding: null })}>
-                <Plus size={16} aria-hidden="true" /> Varlık ekle
-              </Button>
-            }
-          />
-        </div>
+        <Empty
+          icon={<Coins size={26} />}
+          title="İlk varlığını ekle"
+          description="Elindeki altın, gümüş veya döviz miktarını kaydet. Güncel TL karşılığını burada görebilirsin."
+          action={
+            <Button variant="primary" onClick={() => setEditor({ holding: null })}>
+              <Plus size={16} aria-hidden="true" /> Varlık ekle
+            </Button>
+          }
+        />
       )}
 
-      <details className="bento-card assets-converter">
+      {/* Portfolio History (naturally lives inside Assets, no longer hidden in Analysis tables) */}
+      <section className="neta-surface assets-card" aria-label="Varlık geçmişi">
+        <div className="assets-section-heading">
+          <h2>Varlık geçmişi</h2>
+          <Button size="sm" variant="secondary" onClick={() => setHistoryEditor(true)}>
+            <Plus size={14} aria-hidden="true" /> Geçmiş ay ekle
+          </Button>
+        </div>
+        <AssetHistoryChart report={historyReport} />
+      </section>
+
+      <details className="neta-surface assets-converter">
         <summary>
-          <ArrowLeftRight size={18} aria-hidden="true" />
+          <ArrowLeftRight size={17} aria-hidden="true" />
           <span>Altın ve döviz çevirici</span>
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
@@ -404,9 +446,11 @@ export function AssetsView() {
         </div>
       </details>
 
-      <RouteLink view="future" routeId="scenario" onNavigate={navigateTo} className="quiet-button">
-        Tasarruf senaryosu <ChevronRight size={16} aria-hidden="true" />
-      </RouteLink>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <RouteLink view="future" routeId="scenario" onNavigate={onNavigate} className="quiet-button">
+          Tasarruf senaryosu <ChevronRight size={16} aria-hidden="true" />
+        </RouteLink>
+      </div>
 
       <details className="assets-methodology">
         <summary>Fiyatlar nasıl hesaplanıyor?</summary>
@@ -444,6 +488,7 @@ export function AssetsView() {
           onClose={() => setEditor(null)}
         />
       )}
+      {historyEditor && <AssetHistoryEditor onClose={() => setHistoryEditor(false)} />}
     </div>
   )
 }
@@ -470,7 +515,7 @@ function LiveRateConverter({ quotes }: { quotes: AssetQuotes }) {
 
   return (
     <div>
-      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-5" aria-label="Birim fiyatlar">
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Birim fiyatlar">
         {ASSET_INSTRUMENTS.map((inst) => {
           const q = quotes[inst.id]
           return (
@@ -526,7 +571,7 @@ function LiveRateConverter({ quotes }: { quotes: AssetQuotes }) {
         <p className="mt-2 text-label text-muted" role="status">Seçtiğin birimin fiyatı bulunamadı.</p>
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6" aria-label="Çeviri sonuçları">
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Çeviri sonuçları">
         <div className="min-w-0 rounded-[var(--radius)] border border-accent-border bg-accent-soft p-3">
           <span className="block truncate text-xs font-medium text-accent-text">Türk Lirası</span>
           <strong className="num mt-1 block break-words text-body font-semibold text-ink">

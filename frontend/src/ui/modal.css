@@ -189,10 +189,13 @@
 .mizan-flow-header h1 {
   min-width: 0;
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 650;
-  line-height: 1.15;
-  overflow-wrap: break-word;
+  font-size: 1.125rem;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mizan-flow-body {
@@ -213,7 +216,7 @@
   padding: var(--space-3) var(--flow-right) max(var(--space-3), var(--safe-bottom)) var(--flow-left);
 }
 
-@media (max-width: 799px) {
+@media (max-width: 767px) {
   .mizan-modal-native[data-modal-sheet] {
     width: 100%;
     margin: auto 0 0;
@@ -253,7 +256,7 @@
   }
 }
 
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   .mizan-modal-native,
   .mizan-modal-fallback {
     --modal-height: calc(var(--modal-visible-height, var(--modal-viewport-fallback)) - 48px);

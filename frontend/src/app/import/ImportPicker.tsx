@@ -494,7 +494,7 @@ export function ImportPicker({
                   <span className="flex min-w-0 items-center gap-2.5">
                     <span
                       className={clsx(
-                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-[10px] font-bold uppercase',
+                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-[10px] font-bold',
                         pdf
                           ? 'border-accent-border bg-accent-soft text-accent-text'
                           : 'border-line bg-raised text-muted',

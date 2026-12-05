@@ -4,7 +4,7 @@
 
 ## Platform
 
-web
+adaptive (Web Desktop Command Center + iOS / Android Capacitor WebView)
 
 ## Stack
 
@@ -93,3 +93,14 @@ Logout offers an explicit option to remove only this device's copy. Cloud and ac
 Analysis is a primary destination at `#/analysis`; detailed spending remains at `#/spending`. It combines monthly income/spending trends, category distribution and changes, merchant and weekday habits, exact tables, current holdings, and genuinely observed monthly portfolio values. Its historical range is independent of the overview filter. Missing months and incomplete statement coverage remain visible. Debt repayments are excluded from spending, refunds remain signed, and no salary or historical asset price is assumed.
 
 Portfolio history stores a bounded monthly observation with quantities, prices, source dates, and provenance. A user can enter a known prior month-end total as a manual observation. Value changes include quantity movements and are not presented as investment returns. Historical observations participate in backup, migration, and optional profile synchronization; they are never backfilled from today's exchange rates. Verification and remaining acceptance boundaries are documented in `docs/MIZAN_SESSION_ANALYSIS.md`.
+
+## Post-Login IA & Adaptive Redesign — Neta 4.0, 6 December 2026
+
+All post-login surfaces follow an adaptive dual-surface model (`< 768px` native mobile cockpit, `768px–1099px` tablet layout with top horizontal route bar, `≥ 1100px` desktop command center with fixed `228px` rail) while keeping pre-login (`ReleaseTour`, `AccessScreen`, `PreLoginShowcase`) and the pure TypeScript financial core untouched.
+
+- **Kokpit (`#/overview`):** Immediate above-the-fold balance summary (honest spend-to-limit ratio when a limit is set, spend-to-income otherwise), direct quick actions, compact pulse strip with upcoming due date and 1-tap `Varlıklar` access, interactive `CashflowSankey` with deduplicated overflow bucket (`Kalan (N)`), and recent activity.
+- **İşlemler (`#/transactions`):** Sticky search and compact filter bar, `44px` `Liste | Takvim` switcher, day-grouped mobile/desktop ledger with daily net totals, and a flat hairline financial calendar.
+- **Kartlar (`#/cards`, `#/cards/:id`, `#/statements/:id`):** Flat wallet summary strip, mobile horizontal scroll-snap physical card carousel visible above the fold with quick-scan directory below, inline missing-statement actions directly on the affected card, and preserved kuruş-level statement reconciliation.
+- **Plan (`#/future/budget`, `#/future/payments`, `#/future/scenario`):** Unified 3-segment header (`Bütçe | Ödemeler | Senaryo`), explicit overrun clarity (`Limit aşımı`), flat hairline category limits, normalized merchant titles for recurring/upcoming payments, and calm scenario simulation.
+- **Analiz & Varlıklar (`#/analysis`, `#/spending`, `#/overview-detail`, `#/assets`):** Unified 3-way hub switcher (`Trendler | Ay & Harcama | Varlıklar`), distinct chart series tokens (`--series-spend` crimson-coral vs `--series-income` emerald), single-row mobile asset holdings, and consolidated `Varlık geçmişi` inside `Varlıklar`.
+- **Ayarlar & Katmanlar (`#/settings`, `FlowScreen` / `Modal`):** Balanced 2-column desktop settings layout with zero dead space, native inset grouped hairline disclosures, and consistent `≥ 44px` mobile touch targets.

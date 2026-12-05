@@ -275,7 +275,19 @@ export function buildMonthlySankeySeries({
   categories: ReadonlyArray<{ id: CategoryId; label: string; total: number; color: string }>
   maxCategories?: number
 }): { inflows: SankeyFlowItem[]; outflows: SankeyFlowItem[] } {
-  const positiveCats = categories.filter((cat) => cat.total > 0)
+  // Merge display-label collisions (e.g. legacy unmapped buckets resolving to "Diğer")
+  const merged = new Map<string, { id: CategoryId; label: string; total: number; color: string }>()
+  for (const cat of categories) {
+    if (cat.total <= 0) continue
+    const key = cat.label.trim().toLocaleLowerCase('tr')
+    const prev = merged.get(key)
+    if (prev) {
+      prev.total += cat.total
+    } else {
+      merged.set(key, { ...cat })
+    }
+  }
+  const positiveCats = [...merged.values()].sort((a, b) => b.total - a.total)
   const top = positiveCats.slice(0, maxCategories)
   const rest = positiveCats.slice(maxCategories)
   const restTotal = rest.reduce((s, cat) => s + cat.total, 0)
@@ -292,7 +304,7 @@ export function buildMonthlySankeySeries({
   if (restTotal > 0) {
     outflows.push({
       id: 'other-grouped',
-      label: `Diğer (${rest.length})`,
+      label: `Kalan (${rest.length})`,
       amount: restTotal,
       color: '#7E8796',
       kind: 'expense',
@@ -578,26 +590,7 @@ export function CashflowSankey({
         </svg>
       </div>
 
-      {/* Interactive hairline legend chips for effortless thumb tapping on mobile */}
-      {compact && (
-        <ul className="mizan-sankey__pills" aria-label="Akış kırılımı">
-          {layout.outflowNodes.map((node) => (
-            <li key={node.id}>
-              <button
-                type="button"
-                className={clsx('mizan-sankey__pill', activeId === node.id && 'is-active')}
-                onClick={() => handleOutflowClick(node)}
-              >
-                <i style={{ background: node.color }} aria-hidden="true" />
-                <span>{node.label}</span>
-                <strong className="num mizan-sankey__value">
-                  {privateMode ? '••••' : money(node.amount)}
-                </strong>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Keep compact SVG clean — mobile category breakdown list below handles 44px thumb tapping */}
     </div>
   )
 }

@@ -123,26 +123,26 @@ export function WhatIfScenarioBridge({
 
   return (
     <section
-      className="bento-card space-y-5"
+      className="neta-surface space-y-5 p-5"
       aria-labelledby={headingId}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 id={headingId} className="text-title font-semibold text-ink">Tasarruf senaryosu</h2>
-          <p className="mt-1 text-label text-muted">
-            Varlıkların, ek tasarrufun ve kart borcunun hedef tarihini nasıl değiştirdiğini gör.
+          <p className="mt-0.5 text-label text-muted">
+            Ek tasarruf ve portföy etkisini hedef tarihine göre simüle et.
           </p>
         </div>
         <RouteLink className="quiet-button" view="assets" onNavigate={navigateTo}>
-          <Coins size={14} aria-hidden="true" /> Varlıkları aç
+          <Coins size={14} aria-hidden="true" /> Varlıklar
         </RouteLink>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-12">
-        <div className="min-w-0 space-y-4 lg:col-span-7">
-          <div className="space-y-2.5 rounded-[var(--radius)] border border-line bg-sunken p-4">
+      <div className="grid gap-6 border-t border-line pt-5 lg:grid-cols-12">
+        <div className="min-w-0 divide-y divide-line lg:col-span-7">
+          <div className="space-y-2.5 pb-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-label font-medium text-ink">Hedef Birikim Tutarı</span>
+              <span className="text-label font-medium text-ink">Hedef tutar</span>
               <strong className="num text-body font-semibold text-accent-text">
                 {money(targetAmount)}
               </strong>
@@ -157,8 +157,8 @@ export function WhatIfScenarioBridge({
                   className={clsx(
                     'min-h-[44px] rounded-[var(--radius)] border px-3 text-label font-medium num transition-colors',
                     targetAmount === preset.value
-                      ? 'border-accent-border bg-accent-soft text-accent-text'
-                      : 'border-line bg-raised text-muted hover:text-ink',
+                      ? 'border-transparent bg-cta text-cta-text'
+                      : 'border-line bg-bg text-muted hover:text-ink',
                   )}
                 >
                   {preset.label}
@@ -167,10 +167,10 @@ export function WhatIfScenarioBridge({
             </div>
           </div>
 
-          <div className="space-y-3 rounded-[var(--radius)] border border-line bg-sunken p-4">
+          <div className="space-y-3 py-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <label htmlFor="whatif-extra-slider" className="text-label font-medium text-ink">
-                Aylık Tasarrufu Artır
+                Aylık ek tasarruf
               </label>
               <span className="num text-body font-semibold text-positive">
                 +{money(extraMonthlySavings)} / ay
@@ -188,7 +188,7 @@ export function WhatIfScenarioBridge({
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-muted num">
-                Baz tempo: {money(currentMonthlySavings)}/ay → Yeni:{' '}
+                Mevcut: {money(currentMonthlySavings)}/ay →{' '}
                 <strong className="font-medium text-ink">{money(projection.simulatedMonthlyPace)}/ay</strong>
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -199,10 +199,10 @@ export function WhatIfScenarioBridge({
                     onClick={() => setExtraMonthlySavings(p.value)}
                     aria-pressed={extraMonthlySavings === p.value}
                     className={clsx(
-                      'min-h-[44px] rounded-lg border px-2.5 text-xs font-medium num transition-colors',
+                      'min-h-[44px] rounded-[var(--radius-sm)] border px-2.5 text-xs font-medium num transition-colors',
                       extraMonthlySavings === p.value
-                        ? 'border-accent-border bg-accent-soft text-accent-text'
-                        : 'border-line bg-raised text-muted hover:text-ink',
+                        ? 'border-transparent bg-cta text-cta-text'
+                        : 'border-line bg-bg text-muted hover:text-ink',
                     )}
                   >
                     {p.label}
@@ -212,27 +212,27 @@ export function WhatIfScenarioBridge({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-2.5 pt-4 sm:grid-cols-2">
             <button
               type="button"
               role="switch"
               aria-checked={includePortfolio}
               onClick={() => setIncludePortfolio((v) => !v)}
               className={clsx(
-                'flex min-h-[60px] items-center justify-between gap-3 rounded-[var(--radius)] border p-3.5 text-left transition-all',
+                'flex min-h-[56px] items-center justify-between gap-3 rounded-[var(--radius)] border px-3.5 py-2.5 text-left transition-[background-color,border-color]',
                 includePortfolio
                   ? 'border-accent-border bg-accent-soft'
-                  : 'border-line bg-sunken hover:border-line-strong',
+                  : 'border-line bg-bg hover:border-line-strong',
               )}
             >
               <div className="min-w-0">
                 <span className="block text-label font-medium text-ink">
-                  Varlık Portföyünü Dahil Et
+                  Varlık portföyünü dahil et
                 </span>
                 <span className="num mt-0.5 block text-xs text-muted">
                   {portfolioTotalMinor > 0
                     ? `+${money(portfolioTotalMinor)} (${count(holdings.length)} kalem)`
-                    : 'Portföyde kayıtlı varlık yok'}
+                    : 'Kayıtlı varlık yok'}
                 </span>
               </div>
               <Badge tone={includePortfolio ? 'accent' : 'neutral'}>
@@ -246,20 +246,20 @@ export function WhatIfScenarioBridge({
               aria-checked={deductCardDebt}
               onClick={() => setDeductCardDebt((v) => !v)}
               className={clsx(
-                'flex min-h-[60px] items-center justify-between gap-3 rounded-[var(--radius)] border p-3.5 text-left transition-all',
+                'flex min-h-[56px] items-center justify-between gap-3 rounded-[var(--radius)] border px-3.5 py-2.5 text-left transition-[background-color,border-color]',
                 deductCardDebt
                   ? 'border-warning/40 bg-warning-soft'
-                  : 'border-line bg-sunken hover:border-line-strong',
+                  : 'border-line bg-bg hover:border-line-strong',
               )}
             >
               <div className="min-w-0">
                 <span className="block text-label font-medium text-ink">
-                  Kart Borcunu Bu Ay Kapat
+                  Kart borcunu düş
                 </span>
                 <span className="num mt-0.5 block text-xs text-muted">
                   {statementDebtMinor > 0
-                    ? `−${money(statementDebtMinor)} ekstre borcu`
-                    : 'Kayıtlı ekstre borcu yok'}
+                    ? `−${money(statementDebtMinor)}`
+                    : 'Ekstre borcu yok'}
                 </span>
               </div>
               <Badge tone={deductCardDebt ? 'warning' : 'neutral'}>
@@ -269,23 +269,23 @@ export function WhatIfScenarioBridge({
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col justify-between rounded-[var(--radius-lg)] border border-accent-border bg-sunken p-4 sm:p-5 lg:col-span-5">
+        <div className="flex min-w-0 flex-col justify-between border-t border-line pt-5 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
           <div className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <span className="text-micro font-medium uppercase text-faint">
-                  Simülasyon Sonucu
+                <span className="text-label font-medium text-muted">
+                  Tahmini sonuç
                 </span>
                 <div className="mt-1 text-display font-bold text-ink num">
                   {projection.simulatedMonthsToTarget === 0
-                    ? 'Hedefe Ulaşıldı!'
+                    ? 'Hedefe ulaşıldı'
                     : projection.simulatedMonthsToTarget !== null
                       ? `${count(projection.simulatedMonthsToTarget)} ay`
                       : 'Tasarruf gerekli'}
                 </div>
                 {projection.simulatedTargetMonth && (
                   <span className="mt-0.5 block text-label text-muted">
-                    Tahmini tamamlanma:{' '}
+                    Tamamlanma:{' '}
                     <strong className="font-medium text-ink">
                       {monthLabel(projection.simulatedTargetMonth)}
                     </strong>
@@ -295,14 +295,14 @@ export function WhatIfScenarioBridge({
 
               {projection.monthsSaved !== null && projection.monthsSaved > 0 && (
                 <Badge tone="positive">
-                  {count(projection.monthsSaved)} ay daha erken
+                  {count(projection.monthsSaved)} ay erken
                 </Badge>
               )}
             </div>
 
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-label">
-                <span className="text-muted">Simüle başlangıç sermayesi</span>
+                <span className="text-muted">Başlangıç sermayesi</span>
                 <strong className="num font-semibold text-ink">
                   {money(projection.simulatedStartingCapital)} (%{projection.coverageRatioPct})
                 </strong>
@@ -311,36 +311,36 @@ export function WhatIfScenarioBridge({
                 value={projection.coverageRatioPct}
                 max={100}
                 tone="accent"
-                height={7}
+                height={6}
               />
             </div>
 
-            <dl className="grid grid-cols-1 gap-3 border-t border-line pt-3.5 min-[380px]:grid-cols-2">
+            <dl className="grid grid-cols-2 gap-3 border-t border-line pt-3.5">
               <div className="min-w-0">
-                <dt className="text-xs text-faint">Mevcut Tempoyla Süre</dt>
-                <dd className="num mt-0.5 text-body font-medium text-muted">
+                <dt className="text-xs text-muted">Mevcut tempo</dt>
+                <dd className="num mt-0.5 text-body font-medium text-ink">
                   {projection.baselineMonthsToTarget !== null
                     ? `${count(projection.baselineMonthsToTarget)} ay`
                     : '—'}
                 </dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-xs text-faint">12 Ay Sonu Tahmini Servet</dt>
+                <dt className="text-xs text-muted">12 ay sonu servet</dt>
                 <dd className="num mt-0.5 break-words text-body font-semibold text-positive">
-                  <MoneyValue value={projection.twelveMonthProjectedWealth} decimals={false} />
+                  <MoneyValue value={projection.twelveMonthProjectedWealth} decimals={false} duration={0} />
                 </dd>
               </div>
             </dl>
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
+          <div className="mt-5 border-t border-line pt-4">
             <Button
               size="sm"
               variant="primary"
               className="w-full whitespace-normal text-center"
               onClick={applyScenarioToGoal}
             >
-              <Check size={15} className="shrink-0" /> Bu senaryoyu tasarruf hedefi olarak kaydet
+              <Check size={15} className="shrink-0" /> Tasarruf hedefi olarak kaydet
             </Button>
           </div>
         </div>

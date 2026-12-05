@@ -1,36 +1,48 @@
-/* Mizan 4.0 — Executive Command Center (Desktop) & Zero-Clutter iOS Cockpit (Mobile) */
+/* Neta — Executive Command Center (Desktop >=1100) · Balanced Tablet (768–1099) · Native Mobile (<768) */
 
 .cockpit {
   display: grid;
-  gap: 18px;
+  gap: 16px;
 }
 
 .cockpit-heading {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
+.cockpit-heading__copy {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
 .cockpit-heading h1 {
-  font-size: clamp(1.55rem, 2.4vw, 1.95rem);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  font-size: 1.5rem;
+  font-weight: 680;
+  line-height: 1.15;
+  letter-spacing: -0.028em;
   color: var(--text);
 }
 
 .cockpit-heading__period {
-  margin-top: 3px;
-  font-size: 0.84rem;
+  font-size: 0.875rem;
   color: var(--text-muted);
 }
 
+/* Desktop already has primary actions pinned in WorkspaceRail — only show here on Tablet */
 .cockpit-heading__actions {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 8px;
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  .cockpit-heading__actions {
+    display: flex;
+  }
 }
 
 .cockpit-demo {
@@ -50,7 +62,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 10px;
   border-radius: var(--radius-xs);
   color: var(--text);
@@ -58,7 +70,7 @@
   font-weight: 560;
 }
 
-/* ── Signature 4-Metric Hairline Strip (getquin discipline) ────────────────── */
+/* ── Signature Net Balance + 3-Metric Hairline Strip ───────────────────────── */
 .cockpit-strip {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.65fr);
@@ -72,37 +84,20 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 22px 24px;
+  padding: 20px 22px;
   border-inline-end: 1px solid var(--line);
   min-width: 0;
 }
 
-.cockpit-strip__lead-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-
 .cockpit-strip__label {
-  font-size: 0.84rem;
+  font-size: 0.8125rem;
   font-weight: 520;
   color: var(--text-muted);
-}
-
-.cockpit-strip__period-pill {
-  display: none;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--bg-sunken);
-  font-size: 0.72rem;
-  color: var(--text-muted);
+  margin-bottom: 4px;
 }
 
 .cockpit-strip__sub {
-  margin-top: 8px;
+  margin-top: 6px;
   font-size: 0.8rem;
   color: var(--text-muted);
 }
@@ -117,8 +112,8 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 8px;
-  padding: 20px 20px;
+  gap: 6px;
+  padding: 18px 20px;
   min-width: 0;
 }
 
@@ -140,8 +135,8 @@
 .cockpit-amount {
   display: block;
   min-inline-size: 0;
-  font-size: 1.2rem;
-  font-weight: 650;
+  font-size: 1.18rem;
+  font-weight: 660;
   font-variant-numeric: tabular-nums lining-nums;
   letter-spacing: -0.024em;
   line-height: 1.14;
@@ -150,18 +145,26 @@
 }
 
 .cockpit-amount--lead {
-  font-size: clamp(1.85rem, 3.2vw, 2.55rem);
+  font-size: clamp(1.85rem, 3vw, 2.45rem);
   font-weight: 700;
-  letter-spacing: -0.032em;
+  letter-spacing: -0.03em;
   line-height: 1.06;
+}
+
+.cockpit-amount--positive {
+  color: var(--positive);
+}
+
+.cockpit-amount--negative {
+  color: var(--negative);
 }
 
 .cockpit-inline-action {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 36px;
-  padding: 0 10px;
+  min-height: 44px;
+  padding: 0 12px;
   border-radius: var(--radius-xs);
   border: 1px solid var(--line);
   background: var(--bg-sunken);
@@ -183,8 +186,16 @@
   align-items: center;
   gap: 10px;
   font-size: 0.94rem;
-  font-weight: 620;
+  font-weight: 640;
   color: var(--text);
+}
+
+.cockpit-strip__pct.is-negative {
+  color: var(--negative);
+}
+
+.cockpit-strip__pct.is-warning {
+  color: var(--warning);
 }
 
 .cockpit-strip__bar {
@@ -202,20 +213,112 @@
   transition: width var(--dur-gauge) var(--ease-out);
 }
 
-/* Mobile quick action pair (hidden on desktop where rail has actions) */
+/* Mobile quick action pair */
 .cockpit-mobile-actions {
   display: none;
 }
 
-/* ── Main & Lower Multi-Column Command Grids ───────────────────────────────── */
+/* ── Compact Critical Pulse Strip (Next Card Date + 1-Tap Assets) ──────────── */
+.cockpit-pulse-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  overflow: hidden;
+}
+
+.cockpit-pulse-row > :only-child {
+  grid-column: 1 / -1;
+}
+
+.cockpit-pulse-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 10px 16px;
+  text-decoration: none;
+  color: var(--text);
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.cockpit-pulse-link + .cockpit-pulse-link {
+  border-inline-start: 1px solid var(--line);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cockpit-pulse-link:hover {
+    background: var(--bg-hover);
+  }
+}
+
+.cockpit-pulse-link__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--bg-sunken);
+  color: var(--text-muted);
+}
+
+.cockpit-pulse-link__icon--gold {
+  color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.cockpit-pulse-link__copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.cockpit-pulse-link__copy strong {
+  font-size: 0.875rem;
+  font-weight: 580;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cockpit-pulse-link__copy small {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cockpit-pulse-link__value {
+  font-size: 0.875rem;
+  font-weight: 640;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.cockpit-pulse-link__chevron {
+  flex-shrink: 0;
+  color: var(--text-faint);
+}
+
+/* ── 12-Column Desktop Command Grids ───────────────────────────────────────── */
 .cockpit-main {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 16px;
   align-items: start;
 }
 
+.cockpit-flow {
+  grid-column: span 7;
+}
+
 .cockpit-side-stack {
+  grid-column: span 5;
   display: grid;
   gap: 16px;
   min-width: 0;
@@ -223,14 +326,22 @@
 
 .cockpit-lower {
   display: grid;
-  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 16px;
   align-items: start;
 }
 
+.cockpit-activity {
+  grid-column: span 7;
+}
+
+.cockpit-recurring {
+  grid-column: span 5;
+}
+
 .cockpit-panel {
   min-width: 0;
-  padding: 20px 22px;
+  padding: 18px 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--bg-raised);
@@ -241,13 +352,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .cockpit-panel__head h2 {
-  font-size: 0.96rem;
+  font-size: 0.9375rem;
   font-weight: 640;
-  letter-spacing: -0.018em;
+  letter-spacing: -0.016em;
   color: var(--text);
 }
 
@@ -263,11 +374,11 @@
   color: var(--text-muted);
 }
 
-/* First-run / Empty Statement Guidance Card */
+/* Empty Statement Guidance */
 .cockpit-onboard-empty {
   display: grid;
-  gap: 18px;
-  padding: 18px;
+  gap: 16px;
+  padding: 16px;
   border-radius: var(--radius);
   border: 1px dashed var(--line-strong);
   background: var(--bg-sunken);
@@ -275,7 +386,7 @@
 
 .cockpit-onboard-empty__steps {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .cockpit-onboard-empty__steps > div {
@@ -305,7 +416,6 @@
   gap: 8px;
 }
 
-/* Budget Body */
 .cockpit-budget__body {
   display: grid;
   gap: 8px;
@@ -316,7 +426,7 @@
   color: var(--text-muted);
 }
 
-/* Top Categories List */
+/* Hairline Lists */
 .cockpit-cat-list,
 .cockpit-sub-list,
 .cockpit-activity__list {
@@ -336,7 +446,6 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 10px;
-  width: 100%;
   min-height: 44px;
   padding: 8px 6px;
   margin-inline: -6px;
@@ -387,14 +496,13 @@
   white-space: nowrap;
 }
 
-/* Recurring Subscriptions / Card Dates (getquin subscriptions discipline) */
 .cockpit-sub-row {
   display: flex;
   align-items: center;
   gap: 12px;
   width: calc(100% + 12px);
-  min-height: 54px;
-  padding: 9px 6px;
+  min-height: 52px;
+  padding: 8px 6px;
   margin-inline: -6px;
   border-radius: var(--radius-xs);
   text-align: left;
@@ -471,8 +579,8 @@
   color: var(--text-faint);
 }
 
-/* ── Tablet & Mobile Adaptive Transformation ───────────────────────────────── */
-@media (max-width: 1080px) {
+/* ── Tablet (768px–1099px) ─────────────────────────────────────────────────── */
+@media (max-width: 1099px) {
   .cockpit-strip {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -482,18 +590,20 @@
     border-bottom: 1px solid var(--line);
   }
 
-  .cockpit-main,
-  .cockpit-lower {
-    grid-template-columns: minmax(0, 1fr);
+  .cockpit-flow,
+  .cockpit-side-stack,
+  .cockpit-activity,
+  .cockpit-recurring {
+    grid-column: span 12;
   }
 }
 
-@media (max-width: 799px) {
+/* ── Mobile (< 768px): Native iOS/Android Cockpit ──────────────────────────── */
+@media (max-width: 767px) {
   .cockpit {
-    gap: 14px;
+    gap: 12px;
   }
 
-  /* On mobile, hide redundant desktop title+buttons — pure zero-clutter iOS cockpit */
   .cockpit-heading {
     display: none;
   }
@@ -507,16 +617,12 @@
   }
 
   .cockpit-strip__lead {
-    padding: 4px 2px 2px;
+    padding: 2px 2px 0;
     border-bottom: 0;
   }
 
-  .cockpit-strip__period-pill {
-    display: inline-flex;
-  }
-
   .cockpit-amount--lead {
-    font-size: clamp(2.1rem, 8.6vw, 2.75rem);
+    font-size: clamp(2rem, 8.6vw, 2.55rem);
   }
 
   .cockpit-strip__metrics {
@@ -527,8 +633,8 @@
   }
 
   .cockpit-strip__cell {
-    padding: 13px 14px;
-    gap: 5px;
+    padding: 12px 14px;
+    gap: 4px;
   }
 
   .cockpit-strip__cell:nth-child(2) {
@@ -549,9 +655,18 @@
 
   .cockpit-mobile-actions .primary-button,
   .cockpit-mobile-actions .quiet-button {
-    min-height: 46px;
+    min-height: 44px;
     border-radius: 12px;
     font-size: 0.875rem;
+  }
+
+  .cockpit-pulse-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cockpit-pulse-link + .cockpit-pulse-link {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
   }
 
   .cockpit-panel {

@@ -209,10 +209,11 @@ button.transaction-item__main:hover {
   width: 100%;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 767px) {
   .transaction-item__main {
     gap: 10px;
-    padding: 12px 4px;
+    min-height: 60px;
+    padding: 10px 4px;
     margin-inline: -4px;
   }
   .transaction-item__icon {
@@ -222,15 +223,9 @@ button.transaction-item__main:hover {
   }
   .transaction-item__copy > strong,
   .transaction-item__amount {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
   }
-  .transaction-item__copy > small {
-    font-size: 0.73rem;
-  }
-}
-
-@media (max-width: 360px) {
-  .entry-date-row {
-    grid-template-columns: minmax(0, 1fr);
+  .transaction-item__meta > small {
+    font-size: 0.74rem;
   }
 }

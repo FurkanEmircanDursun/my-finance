@@ -1,6 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { CalendarDays, List, Plus } from 'lucide-react'
-import { Button } from '../ui/primitives'
 import { FlowScreen } from '../ui/Modal'
 import type { Transaction } from '../domain/types'
 import { useFinancialData, usePeriodStore } from '../store/AppStore'
@@ -56,36 +55,43 @@ export function TransactionsView({ privateMode = false }: { privateMode?: boolea
   )
 
   return (
-    <div className="transactions-page space-y-5">
-      <header className="dashboard-title">
-        <div>
-          <h1>İşlemler</h1>
-          <p>Kayıtlarını ara veya ödeme günlerini takvimde incele.</p>
-        </div>
-        <Button size="sm" variant="primary" onClick={openEntry}>
-          <Plus size={16} aria-hidden="true" /> İşlem ekle
-        </Button>
-      </header>
+    <div className="transactions-page">
+      <header className="tx-page-head">
+        <h1 className="tx-page-head__title">İşlemler</h1>
 
-      <div className="tx-mode-switch" role="group" aria-label="İşlem görünümü">
-        {transactionModes.map(({ id, label, icon: Icon }) => (
+        <div className="tx-page-head__controls">
+          <div className="tx-mode-switch" role="group" aria-label="İşlem görünümü">
+            {transactionModes.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={mode === id}
+                aria-controls={`${panelId}-${id}`}
+                className={mode === id ? 'is-active' : ''}
+                onClick={() => {
+                  if (mode === id) return
+                  hapticTap()
+                  setMode(id)
+                  if (id === 'calendar') setCalendarVisited(true)
+                }}
+              >
+                <Icon size={15} aria-hidden="true" /> {label}
+              </button>
+            ))}
+          </div>
+
           <button
-            key={id}
             type="button"
-            aria-pressed={mode === id}
-            aria-controls={`${panelId}-${id}`}
-            className={mode === id ? 'is-active' : ''}
+            className="primary-button tx-page-head__add"
             onClick={() => {
-              if (mode === id) return
               hapticTap()
-              setMode(id)
-              if (id === 'calendar') setCalendarVisited(true)
+              openEntry()
             }}
           >
-            <Icon size={16} aria-hidden="true" /> {label}
+            <Plus size={16} aria-hidden="true" /> Ekle
           </button>
-        ))}
-      </div>
+        </div>
+      </header>
 
       <div id={`${panelId}-list`} hidden={mode !== 'list'}>
         <TransactionList

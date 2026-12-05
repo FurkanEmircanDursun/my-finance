@@ -281,7 +281,7 @@
 }
 
 /* Mobile: collapses cleanly into a single 44px icon button in the header */
-@media (max-width: 799px) {
+@media (max-width: 767px) {
   .cmd-trigger {
     flex: 0 0 44px;
     width: 44px;

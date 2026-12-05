@@ -4,7 +4,7 @@ import { Button, Meter, Section, Segmented } from '../ui/primitives'
 import { CommitmentChart } from '../ui/charts'
 import { MoneyValue } from '../ui/MoneyValue'
 import { FinanceNotice } from '../ui/FinanceNotice'
-import { AnimatedProgress, Stagger } from '../ui/motion'
+import { AnimatedProgress } from '../ui/motion'
 import { buildUpcomingPayments } from '../analytics/upcoming'
 import { count, money, percent } from '../core/money'
 import { monthLabel, todayKey } from '../core/date'
@@ -93,19 +93,20 @@ export function FutureView() {
   const periodText = filters.month === 'all' ? 'Tüm dönemler' : monthLabel(filters.month)
 
   return (
-    <div className="space-y-5">
-      <header className="dashboard-title">
-        <div>
-          <h1>Plan ve bütçe</h1>
-          <p>Harcamana sınır koy, yaklaşan ödemeleri ve tasarruf hedefini takip et.</p>
+    <div className="future-page">
+      <header className="future-page-head">
+        <h1>Plan</h1>
+        <div role="group" aria-label="Plan bölümleri" className="future-page-head__switch">
+          <Segmented
+            options={planSections}
+            value={section}
+            onChange={changeSection}
+            className="future-section-switch"
+          />
         </div>
       </header>
 
-      <div role="group" aria-label="Plan ve bütçe bölümleri">
-        <Segmented options={planSections} value={section} onChange={changeSection} className="future-section-switch" />
-      </div>
-
-      <div className="space-y-5" hidden={section !== 'budget'}>
+      <div className="future-stack" hidden={section !== 'budget'}>
         <BudgetBalanceSection
           periodText={periodText}
           allPeriods={filters.month === 'all'}
@@ -121,23 +122,21 @@ export function FutureView() {
       </div>
 
       {visited.has('payments') && (
-        <div className="space-y-5" hidden={section !== 'payments'}>
-          <Stagger index={4}>
-            {upcoming.length > 0 ? (
-              <UpcomingSection payments={upcoming} />
-            ) : (
-              <div className="bento-card">
-                <Section title="Yaklaşan ödemeler" description="Önümüzdeki 45 gün">
-                  <p className="max-w-xl text-body text-muted">
-                    Kayıtlı ödeme görünmüyor. Ekstreni yükleyerek son ödeme tarihlerini takibe al.
-                  </p>
-                  <Button size="sm" className="mt-3" onClick={() => openImport()}>
-                    <Upload size={15} aria-hidden="true" /> Ekstre yükle
-                  </Button>
-                </Section>
-              </div>
-            )}
-          </Stagger>
+        <div className="future-stack" hidden={section !== 'payments'}>
+          {upcoming.length > 0 ? (
+            <UpcomingSection payments={upcoming} />
+          ) : (
+            <section className="neta-surface p-5">
+              <Section title="Yaklaşan ödemeler" description="Önümüzdeki 45 gün">
+                <p className="max-w-xl text-body text-muted">
+                  Kayıtlı ödeme görünmüyor. Ekstreni yükleyerek son ödeme tarihlerini takibe al.
+                </p>
+                <Button size="sm" className="mt-3" onClick={() => openImport()}>
+                  <Upload size={15} aria-hidden="true" /> Ekstre yükle
+                </Button>
+              </Section>
+            </section>
+          )}
 
           <RecurringPayments
             active={activeRecurring}
@@ -145,91 +144,88 @@ export function FutureView() {
             onOpen={(payment) => openTransactions({ merchant: payment.merchant, title: payment.label, overall: true })}
           />
 
-          <Stagger index={5}>
-            <section className="bento-card">
-              <div className="flex flex-wrap items-baseline justify-between gap-4">
-                <h2 className="text-title font-semibold text-ink">12 aylık ödeme yükü</h2>
-                {twelveMonthTotal > 0 && (
-                  <div className="text-figure font-semibold text-ink">
-                    <MoneyValue value={twelveMonthTotal} decimals={false} />
-                    <span className="ml-1.5 text-label font-normal text-muted">/ 12 ay</span>
-                  </div>
-                )}
-              </div>
-
-              <p className="mt-3 max-w-2xl text-body text-muted">
-                {next && next.total > 0 ? (
-                  <>
-                    <span className="font-medium text-ink">{monthLabel(next.month)}</span> için{' '}
-                    <span className="num font-semibold text-ink">{money(next.total)}</span> bağlı.{' '}
-                  </>
-                ) : (
-                  'Kayıtlı taksit veya aktif düzenli ödeme görünmüyor. '
-                )}
-                {heaviest && heaviest.total > 0 && (
-                  <>
-                    En yoğun ay <span className="font-medium text-ink">{monthLabel(heaviest.month)}</span>:{' '}
-                    <span className="num font-semibold text-ink">{money(heaviest.total)}</span>.{' '}
-                  </>
-                )}
-                {[
-                  open.length > 0 ? `${count(open.length)} açık taksit planı` : null,
-                  activeRecurring.length > 0 ? `${count(activeRecurring.length)} aktif abonelik` : null,
-                ]
-                  .filter(Boolean)
-                  .join(', ')}
-                {(open.length > 0 || activeRecurring.length > 0) && '.'}
-              </p>
-
-              {income > 0 && next && next.total > 0 && (
-                <div className="mt-5 space-y-2 rounded-[var(--radius)] border border-line bg-sunken p-4">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <span className="text-label font-normal text-muted">
-                      {monthLabel(next.month)} yükü, aylık gelirinin{' '}
-                      <span className="num font-medium text-ink">
-                        {percent((next.total / income) * 100)}
-                      </span>
-                      &apos;i
-                    </span>
-                    <span className="num text-label text-faint">
-                      {money(next.total)} / {money(income)}
-                    </span>
-                  </div>
-                  <Meter
-                    value={next.total}
-                    max={income}
-                    tone={next.total > income * 0.4 ? 'negative' : next.total > income * 0.25 ? 'warning' : 'positive'}
-                  />
-                </div>
-              )}
-
+          <section className="neta-surface p-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-4">
+              <h2 className="text-title font-semibold text-ink">12 aylık ödeme yükü</h2>
               {twelveMonthTotal > 0 && (
-                <div className="mt-5 border-t border-line pt-5">
-                  <CommitmentChart data={commitments} height={225} />
+                <div className="text-figure font-semibold text-ink">
+                  <MoneyValue value={twelveMonthTotal} decimals={false} duration={0} />
+                  <span className="ml-1.5 text-label font-normal text-muted">/ 12 ay</span>
                 </div>
               )}
-            </section>
-          </Stagger>
+            </div>
+
+            <p className="mt-2 max-w-2xl text-body text-muted">
+              {next && next.total > 0 ? (
+                <>
+                  <span className="font-medium text-ink">{monthLabel(next.month)}</span> için{' '}
+                  <span className="num font-semibold text-ink">{money(next.total)}</span> bağlı.{' '}
+                </>
+              ) : (
+                'Kayıtlı taksit veya aktif düzenli ödeme görünmüyor. '
+              )}
+              {heaviest && heaviest.total > 0 && (
+                <>
+                  En yoğun ay <span className="font-medium text-ink">{monthLabel(heaviest.month)}</span>:{' '}
+                  <span className="num font-semibold text-ink">{money(heaviest.total)}</span>.{' '}
+                </>
+              )}
+              {[
+                open.length > 0 ? `${count(open.length)} açık taksit` : null,
+                activeRecurring.length > 0 ? `${count(activeRecurring.length)} aktif abonelik` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+
+            {income > 0 && next && next.total > 0 && (
+              <div className="mt-4 space-y-2 border-t border-line pt-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <span className="text-label text-muted">
+                    {monthLabel(next.month)} yükü gelirin{' '}
+                    <strong className="num font-semibold text-ink">
+                      {percent((next.total / income) * 100)}
+                    </strong>
+                    &apos;i
+                  </span>
+                  <span className="num text-label text-faint">
+                    {money(next.total)} / {money(income)}
+                  </span>
+                </div>
+                <Meter
+                  value={next.total}
+                  max={income}
+                  tone={next.total > income * 0.4 ? 'negative' : next.total > income * 0.25 ? 'warning' : 'positive'}
+                />
+              </div>
+            )}
+
+            {twelveMonthTotal > 0 && (
+              <div className="mt-5 border-t border-line pt-5">
+                <CommitmentChart data={commitments} height={225} />
+              </div>
+            )}
+          </section>
 
           {open.length > 0 && (
             <FutureDisclosure
               title="Açık taksit planları"
-              description={`${count(open.length)} plan · kalan toplam ${money(open.reduce((s, p) => s + p.remainingAmount, 0))}`}
+              description={`${count(open.length)} plan · kalan ${money(open.reduce((s, p) => s + p.remainingAmount, 0))}`}
             >
-              <ul className="-mx-2 divide-y divide-line mizan-scroll-box mizan-scroll-box--md">
+              <ul className="-mx-2 divide-y divide-line">
                 {open.map((plan) => (
                   <li key={plan.id} className="px-2 py-3.5">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="min-w-0 truncate text-body font-medium text-ink">
                         {plan.label}{' '}
-                        <small className="ml-1.5 text-label font-normal text-faint">({plan.bank})</small>
+                        <small className="ml-1 text-label font-normal text-faint">({plan.bank})</small>
                       </span>
                       <span className="num shrink-0 text-body font-semibold text-ink">
                         {money(plan.monthlyAmount, { decimals: true })}
                         <span className="ml-1 text-label font-normal text-faint">/ay</span>
                       </span>
                     </div>
-                    <div className="mt-2.5 flex flex-wrap items-center gap-3">
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
                       <AnimatedProgress value={plan.paidCount} max={plan.totalCount} tone="accent" height={6} className="flex-1" />
                       <span className="num shrink-0 text-right text-label text-faint">
                         {plan.paidCount}/{plan.totalCount} taksit · bitiş {monthLabel(plan.endMonth, true)}
@@ -244,11 +240,11 @@ export function FutureView() {
       )}
 
       {visited.has('scenario') && (
-        <div className="space-y-5" hidden={section !== 'scenario'}>
+        <div className="future-stack" hidden={section !== 'scenario'}>
           {goal ? (
             <GoalSection goal={goal} onOpenSettings={openSettings} />
           ) : (
-            <section className="bento-card">
+            <section className="neta-surface p-5">
               <Section
                 title="Tasarruf hedefi"
                 description="Bir tutar ve tarih belirleyerek ilerlemeni takip et."
@@ -257,13 +253,12 @@ export function FutureView() {
               />
             </section>
           )}
-          <Stagger index={3}>
-            <WhatIfScenarioBridge
-              goal={goal}
-              monthlyIncome={income}
-              monthlySpend={spend}
-            />
-          </Stagger>
+
+          <WhatIfScenarioBridge
+            goal={goal}
+            monthlyIncome={income}
+            monthlySpend={spend}
+          />
 
           {hasForecast && (forecast.totalIn > 0 || forecast.hasOpeningBalance) ? (
             <FutureDisclosure
@@ -273,14 +268,14 @@ export function FutureView() {
               <ForecastSection forecast={forecast} onOpenSettings={openSettings} />
             </FutureDisclosure>
           ) : (
-            <div className="bento-card">
+            <section className="neta-surface p-5">
               <Section
                 title="30, 60 ve 90 günlük nakit akışı"
                 description="Tahmini bakiyeni görmek için aylık gelirini veya başlangıç nakdini gir."
               >
                 <Button size="sm" onClick={openSettings}>Nakit ayarlarını aç</Button>
               </Section>
-            </div>
+            </section>
           )}
         </div>
       )}

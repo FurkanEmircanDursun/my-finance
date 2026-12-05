@@ -82,14 +82,11 @@ export function MonthOverMonthCategoryRadar({
     <section className="analysis-panel" aria-labelledby="mom-radar-heading">
       <div className="mom-header">
         <div>
-          <span className="text-micro font-semibold uppercase text-accent-text">
-            Aydan Aya Kategori Değişimi (%)
-          </span>
-          <h2 id="mom-radar-heading" className="mt-0.5">
-            Harcama Artış &amp; Azalış Radarı
+          <h2 id="mom-radar-heading">
+            Aydan aya kategori değişimi
           </h2>
           <p className="mt-1 text-label text-muted">
-            Her kategorinin bir önceki aya göre yüzdesel ve TL bazlı değişimini incele; satıra dokunarak günlük detaya in.
+            Bir önceki aya göre kategorilerdeki yüzdesel ve TL değişimi; satıra dokunup detaya in.
           </p>
         </div>
 

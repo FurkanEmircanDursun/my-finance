@@ -1,7 +1,7 @@
 ---
 title: "Design System: Neta 4.0 — Obsidian & Warm Porcelain Equilibrium"
 version: "4.0"
-updated: "2026-12-05"
+updated: "2026-12-06"
 colors:
   light:
     bg: "#F7F6F2"
@@ -24,6 +24,9 @@ colors:
     negative: "#BE123C"
     warning: "#B45309"
     gold: "#9A6B1A"
+    series-income: "#057A55"
+    series-spend: "#C81E45"
+    series-neutral: "#64748B"
   dark:
     bg: "#060709"
     bg-raised: "#0E1014"
@@ -45,6 +48,9 @@ colors:
     negative: "#FB7185"
     warning: "#F59E0B"
     gold: "#D4AF6A"
+    series-income: "#34D399"
+    series-spend: "#F4728A"
+    series-neutral: "#94A3B8"
 typography:
   sans: "'Geist Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
   mono: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
@@ -81,9 +87,10 @@ components:
 Tasarım sistemi **"Ortak Token, Ayrı Yerleşim"** ilkesiyle çalışır:
 - **Görsel Dünya:** Saf OLED siyah / mat obisidyen koyu tema (`#060709` / `#0E1014`) ve sıcak porselen açık tema (`#F7F6F2` / `#FFFFFF`). Kutu-içinde-kutu kalabalığı, istirahat halindeki kart gölgeleri ve süs amaçlı gradyan parlamaları kesinlikle yasaktır; hiyerarşi yalnızca **1px saç kılı çizgiler (hairlines)**, kontrollü boşluk ve keskin tipografiyle kurulur.
 - **Monokrom Komuta Eylemleri:** Birincil aksiyon butonları koyu temada yüksek kontrastlı beyaz (`#F5F7FA`), açık temada kömür siyahıdır (`#0C0E12`). Renk yalnızca canlı finansal veriye ve Mizan semantik sinyallerine (gelir/pozitif, gider/negatif, uyarı, değerli madenler) ayrılır.
-- **Platform Ayrımı:**
-  - **Web Masaüstü (`≥ 800px`) — Komuta Merkezi:** `228px` sabit sol gezinme rayı, anlık (`0ms`) `⌘K` Komut Paleti, çok sütunlu nakit akışı **CashflowSankey** Kokpiti ve 50/50 bölünmüş Pre-Login vitrini.
-  - **iOS / Android Mobil (`< 800px`) — Tek El Kokpiti:** Saf `#000000` OLED 5 adımlı sinematik giriş akışı (yükselen denge eğrisi → hedef kartları → canlı Sankey → canlı `Ekstre.pdf` taraması → `0%→100%` plan halkası), güven rozetli tam ekran iOS girişi, tek satırlı üst başlık ve yarı saydam yerel alt sekme çubuğu.
+- **Platform Ayrımı (3 Kademeli Adaptive Sistem):**
+  - **Web Masaüstü (`≥ 1100px`) — Komuta Merkezi:** `228px` sabit sol gezinme rayı, anlık (`0ms`) `⌘K` Komut Paleti, 12 sütunlu çok panelli Kokpit / Analiz ızgaraları ve dengeli 2 sütunlu Ayarlar düzeni.
+  - **Tablet (`768px–1099px`) — Yatay Gezinme:** Üst yatay rota şeridi (`.workspace-tablet-nav`), tek/çift sütunlu nefes alan paneller.
+  - **iOS / Android Mobil (`< 768px`) — Tek El Kokpiti:** Saf `#000000` OLED 5 adımlı giriş akışı, tek satırlı üst başlık, yarı saydam yerel alt sekme çubuğu, yatay kaydırmalı cüzdan kartları, gün gruplu işlem defteri ve en az `44 × 44 px` dokunma hedefleri.
 
 ### Ekran Sahipliği ve Rotalar (5 Ana Hedef)
 
@@ -93,7 +100,7 @@ Tasarım sistemi **"Ortak Token, Ayrı Yerleşim"** ilkesiyle çalışır:
 | İşlemler | `#/transactions` | Liste ve takvim görünümleri, tür/kategori filtreleri, kayıt düzenleme ve silme |
 | Kartlar | `#/cards` | Fiziksel kart cüzdanı, dönem ekstreleri, cihaz-içi PDF yükleme ve kuruş mutabakatı (`#/cards/:id`, `#/statements/:id`) |
 | Plan | `#/future` | Aylık/kategori limitleri (`#/future/budget`), düzenli/yaklaşan ödemeler (`#/future/payments`) ve senaryo (`#/future/scenario`) |
-| Analiz | `#/analysis` | Çok aylık karşılaştırma, kategori keşfi, Ay Analizi (`#/overview-detail`), Harcama Detayları (`#/spending`) ve Varlıklar (`#/assets`) |
+| Analiz | `#/analysis` | Ortak 3'lü segment (`Trendler \| Ay & Harcama \| Varlıklar`) ile çok aylık trendler, kategori keşfi, Ay Analizi (`#/overview-detail`), Harcama Detayları (`#/spending`) ve Varlıklar (`#/assets` + `Varlık geçmişi`) |
 | Ayarlar | `#/settings` | Tema, PIN/gizlilik kilidi, hesap yönetimi, yedekleme ve bildirim tercihleri |
 
 ---
@@ -118,6 +125,9 @@ Tüm semantik değişkenler `frontend/src/styles/tokens.css` içinde tek merkezd
 | Gider / Kayıp | `--negative` | `#BE123C` | `#FB7185` | Limit aşımı, açık, silme |
 | Uyarı | `--warning` | `#B45309` | `#F59E0B` | Yaklaşan limit, ekstre farkı |
 | Değerli maden | `--gold` | `#9A6B1A` | `#D4AF6A` | Yalnızca Altın/Gümüş/Döviz vurgusu |
+| Grafik — Gelir | `--series-income` | `#057A55` | `#34D399` | Gelir trend çizgisi ve akışı |
+| Grafik — Harcama | `--series-spend` | `#C81E45` | `#F4728A` | Net harcama trend çizgisi ve alanı |
+| Grafik — Nötr | `--series-neutral` | `#64748B` | `#94A3B8` | Karşılaştırma ve yardımcı seriler |
 
 > **Kontrast Kuralı:** Gövde metinleri en az 4.5:1, büyük tutarlar ve durum göstergeleri en az 3:1 WCAG AA kontrastını korur. Saf siyah (`#000000`) OLED tanıtım akışındaki yasal bağlantılar temadan bağımsız olarak `rgba(255,255,255,0.62)` ile yüksek okunabilirlik sağlar.
 
@@ -145,12 +155,13 @@ Tüm semantik değişkenler `frontend/src/styles/tokens.css` içinde tek merkezd
 
 ## 4. Layout
 
-- **4px / 8px Boşluk Izgarası:** `--space-1` (`4px`) ile `--space-12` (`48px`) arası ölçek; masaüstü içerik genişliği `max-width: 1260px`, mobil yatay kenar boşluğu `16px`.
-- **Kırılım Noktaları:**
-  - `< 640px`: Dar telefon içeriği ve tek sütunlu metrik satırları.
-  - `< 800px`: Mobil Kokpit kabuğu (tek satırlı üst çubuk + sabit yarı saydam alt sekme çubuğu + tam ekran iOS girişi).
-  - `≥ 800px`: Masaüstü Komuta Merkezi (`228px` sol gezinme rayı + üst araç çubuğu + `⌘K` Komut Paleti + 50/50 bölünmüş giriş).
-  - `≥ 1024px`: 12 sütunlu çok panelli Kokpit ve Analiz ızgaraları.
+- **4px / 8px Boşluk Izgarası:** `--space-1` (`4px`) ile `--space-12` (`48px`) arası ölçek; masaüstü içerik genişliği `max-width: 1200px`, mobil yatay kenar boşluğu `16px`.
+- **Tek 3 Kademeli Kırılım Sistemi:**
+  - `< 768px` (Mobil): Tek sütun, başparmak ergonomisi, tek satırlı üst başlık, yarı saydam alt sekme çubuğu, `overflow-x: clip`, minimum `44 × 44 px` dokunma hedefleri.
+  - `768px–1099px` (Tablet): Üst yatay rota çubuğu (`.workspace-tablet-nav`), dengeli 1–2 sütunlu akış.
+  - `≥ 1100px` (Masaüstü): `228px` sabit sol komuta rayı + üst araç çubuğu + `⌘K` Komut Paleti + 12 sütunlu ızgara.
+- **Yüzey ve Liste Grameri (Sıfır Bento Slop):** Eski `.bento-hero`, `.bento-card` ve iç içe `FinanceMetric` kutuları kaldırılmıştır. Tüm ekranlar dört yalın yapı taşını kullanır: `.neta-surface` (düz 1px saç kılı panel), `.neta-strip` (yatay/2×2 saç kılı metrik şeridi), `.neta-list` (iç içe kutusuz satır listesi) ve `.neta-section-head` (kompakt bölüm başlığı).
+- **Hareket Disiplini:** Sayfa açılışında dalga dalga zıplayan `Stagger` kademe animasyonları tamamen kaldırılmıştır. Hareket yalnızca basış geri bildirimi (`scale(0.97)` + `hapticTap`), alt sayfa/modal geçişi ve anlamlı veri durumu değişiminde kullanılır.
 - **Mobil Güvenli Alanlar ve Native WebView Sertleştirmesi:** Tüm üst/alt çubuklar ve katmanlar `--safe-top`, `--safe-bottom`, `--safe-left`, `--safe-right` değişkenlerini ve `--hit-target: 44px` minimum dokunma alanını kullanır. Etkileşim yüzeylerinde kazara metin seçimi kapalıdır (`user-select: none`); girdi alanları ve kayıt metinleri (`[data-selectable='true']`) seçilebilir kalır.
 
 ---
@@ -170,7 +181,7 @@ Tüm semantik değişkenler `frontend/src/styles/tokens.css` içinde tek merkezd
 | `--radius-xs` | `6px` | Kısayol rozetleri, küçük banka etiketleri |
 | `--radius-sm` | `8px` | Kompakt kontrol butonları, sekme içi göstergeler |
 | `--radius` | `10px` | Input, buton, liste satırı hover |
-| `--radius-lg` | `14px` | Bento paneller, analiz blokları, Sankey kartı |
+| `--radius-lg` | `14px` | `.neta-surface` paneller, analiz blokları, Sankey kartı, gruplu ayarlar |
 | `--radius-xl` | `18px` | Modal, alt sayfa (bottom sheet), fiziksel kart konteyneri |
 | `--radius-pill` | `9999px` | OLED tur CTA hapı, durum rozetleri, segment seçiciler |
 
@@ -197,7 +208,7 @@ Tüm semantik değişkenler `frontend/src/styles/tokens.css` içinde tek merkezd
 - Örnek/demo verileri her zaman `"Örnek veri"` etiketiyle açıkça işaretle.
 
 ### Yapma (Don't)
-- **Asla** kart içinde kutulu alt kart (card-in-card), istirahat halindeki kartlarda `box-shadow` veya dekoratif radial glow kullanma.
+- **Asla** kart içinde kutulu alt kart (card-in-card), `.bento-hero` / `.bento-card` şablonu, sayfa açılışında `Stagger` dalga animasyonu, istirahat halindeki kartlarda `box-shadow` veya dekoratif radial glow kullanma.
 - **Asla** `transition: all`, elastik/yaylı overshoot eğrisi (`cubic-bezier` `y > 1`) veya `scale(0)` giriş animasyonu kullanma.
 - **Asla** `⌘K` komut paletine veya anlık klavye kısayollarına giriş animasyonu gecikmesi koyma.
 - **Asla** 11px `uppercase` mikro başlıklar kullanma.

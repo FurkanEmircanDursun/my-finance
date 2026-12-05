@@ -127,43 +127,52 @@
 }
 
 @layer components {
-  /* Single-layer flat hairline surfaces — zero ghost shadows or radial blobs */
-  .surface {
-    background-color: var(--bg-raised);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-  }
-
-  .bento-card {
+  /* Single-layer flat hairline surfaces — zero bento slop or nested boxes */
+  .surface,
+  .neta-surface {
     position: relative;
     min-width: 0;
     background-color: var(--bg-raised);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
-    padding: 20px 22px;
-    transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .bento-card--interactive:hover {
-      border-color: var(--line-strong);
-      background-color: var(--bg-hover);
-    }
-  }
-
-  .bento-hero {
-    position: relative;
+  .neta-list {
+    min-width: 0;
+    background-color: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
     overflow: hidden;
-    min-width: 0;
-    background: var(--hero-surface);
-    color: var(--hero-surface-text);
-    border: 1px solid var(--hero-surface-line);
-    border-radius: var(--radius-lg);
-    padding: 24px 26px;
   }
 
-  .bento-hero--gold {
-    border-color: var(--gold-border);
+  .neta-strip {
+    display: grid;
+    min-width: 0;
+    background-color: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .neta-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .neta-section-head h2 {
+    font-size: 0.9375rem;
+    font-weight: 620;
+    letter-spacing: -0.016em;
+    color: var(--text);
+  }
+
+  .neta-section-head__meta {
+    font-size: 0.8125rem;
+    color: var(--text-muted);
   }
 
   .divider {
@@ -240,11 +249,6 @@
 
   .rise-in {
     animation: mizan-rise-in var(--dur-reveal) var(--ease-out) both;
-  }
-
-  .stagger-item {
-    animation: mizan-rise-in var(--dur-reveal) var(--ease-out) both;
-    animation-delay: min(calc(var(--stagger-i, 0) * 35ms), 210ms);
   }
 
   .sheet-in {
@@ -412,28 +416,28 @@
   }
 }
 
-@media (max-width: 799px) {
+@media (max-width: 767px) {
   body :where(button, [role='button'], nav a, summary) {
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }
 }
 
-@media (max-width: 799px), (pointer: coarse) {
+@media (max-width: 767px), (pointer: coarse) {
   body :where(button, [role='button'], nav a, input:not([type='checkbox'], [type='radio']), textarea) {
     min-block-size: var(--hit-target);
     min-inline-size: var(--hit-target);
   }
 }
 
-@media (max-width: 799px) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
   :where(.finance-app, [data-flow-screen]) :where(button, nav a):not(:disabled):active {
     scale: 0.97;
   }
 }
 
 /* Prevent iOS WebKit viewport auto-zoom on focused form controls < 16px */
-@media (max-width: 799px), (hover: none) and (pointer: coarse) {
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
   body :is(
     input:not(:where(
       [type='button'], [type='checkbox'], [type='color'], [type='file'], [type='hidden'],

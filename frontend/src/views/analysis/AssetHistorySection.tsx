@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { ChevronDown, Plus } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { Area, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { LongitudinalAnalysis } from '../../analytics/longitudinal'
 import { addMonths, daysInMonth, eachMonth, fullDayLabel } from '../../core/date'
@@ -14,26 +14,12 @@ import { MoneyTooltip, Panel, Summary, amount, axis, coverageLabels, pct, shortM
 
 export function AnalysisTablesTab({
   report,
-  onEditAssetHistory,
 }: {
   report: LongitudinalAnalysis
-  onEditAssetHistory: () => void
+  onEditAssetHistory?: () => void
 }) {
   return (
     <>
-      <Panel
-        title="Varlık geçmişi"
-        description="Aylık olarak kaydedilen portföy değerleri."
-      >
-        <AssetHistoryChart report={report} />
-        <Button size="sm" className="mt-3" onClick={onEditAssetHistory}>
-          <Plus size={15} aria-hidden="true" /> Geçmiş ay değerini düzenle
-        </Button>
-        <p className="analysis-caption">
-          Toplam değişime varlık miktarı ve fiyat hareketleri birlikte yansır.
-        </p>
-      </Panel>
-
       <Panel title="Harcama alışkanlıkların" description="Seçili dönemdeki alışveriş kayıtlarından.">
         <dl className="analysis-habits">
           <Summary
@@ -168,7 +154,7 @@ export function AnalysisTablesTab({
   )
 }
 
-function AssetHistoryChart({ report }: { report: LongitudinalAnalysis }) {
+export function AssetHistoryChart({ report }: { report: LongitudinalAnalysis }) {
   const gradId = useId().replace(/:/g, '')
   const history = report.assetHistory
   const latest = history[history.length - 1]

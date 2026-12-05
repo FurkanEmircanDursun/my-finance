@@ -92,6 +92,13 @@
   --warning: #B45309;
   --warning-soft: rgba(180, 83, 9, 0.10);
 
+  /* ── High-Contrast Chart Series (Income vs Spending) ───────────────────── */
+  --series-income: #057A55;
+  --series-income-soft: rgba(5, 122, 85, 0.14);
+  --series-spend: #C81E45;
+  --series-spend-soft: rgba(200, 30, 69, 0.12);
+  --series-neutral: #475569;
+
   /* ── Chart Grid & Clean Canvas ──────────────────────────────────────────── */
   --grid: rgba(12, 14, 18, 0.07);
   --mesh-bg: none;
@@ -199,6 +206,13 @@
     --warning: #FBBF24;
     --warning-soft: rgba(251, 191, 36, 0.12);
 
+    /* High-Contrast Chart Series */
+    --series-income: #34D399;
+    --series-income-soft: rgba(52, 211, 153, 0.16);
+    --series-spend: #F4728A;
+    --series-spend-soft: rgba(244, 114, 138, 0.18);
+    --series-neutral: #94A3B8;
+
     /* Chart Grid & Clean Canvas */
     --grid: rgba(255, 255, 255, 0.065);
     --mesh-bg: none;
@@ -265,6 +279,12 @@
   --negative-soft: rgba(251, 113, 133, 0.11);
   --warning: #FBBF24;
   --warning-soft: rgba(251, 191, 36, 0.12);
+
+  --series-income: #34D399;
+  --series-income-soft: rgba(52, 211, 153, 0.16);
+  --series-spend: #F4728A;
+  --series-spend-soft: rgba(244, 114, 138, 0.18);
+  --series-neutral: #94A3B8;
 
   --grid: rgba(255, 255, 255, 0.065);
   --mesh-bg: none;

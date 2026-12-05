@@ -820,12 +820,7 @@ const WorkspaceRouteFrame = memo(function WorkspaceRouteFrame({
                   {active && ready && <ScreenPaintMeasurement startedAt={enteredAt} />}
                   {view === 'overview' && <Cockpit onNavigate={onNavigate} privateMode={privateMode} />}
                   {view === 'overview-detail' && (
-                    <>
-                      <button type="button" className="card-back-button workspace-report-back" onClick={close}>
-                        <ArrowLeft size={17} aria-hidden="true" /> Geri dön
-                      </button>
-                      <MonthAnalysisView onNavigate={onNavigate} privateMode={privateMode} />
-                    </>
+                    <MonthAnalysisView onNavigate={onNavigate} privateMode={privateMode} />
                   )}
                   {view === 'transactions' && <TransactionsView privateMode={privateMode} />}
                   {view === 'spending' && <SpendingView onNavigate={onNavigate} onBack={close} privateMode={privateMode} />}
@@ -836,7 +831,7 @@ const WorkspaceRouteFrame = memo(function WorkspaceRouteFrame({
                   {view === 'statement' && route.statementId && (
                     <StatementView statementId={route.statementId} onBack={close} />
                   )}
-                  {view === 'assets' && <AssetsView />}
+                  {view === 'assets' && <AssetsView onNavigate={onNavigate} />}
                   {view === 'settings' && <SettingsPage onClose={close} onShowOnboarding={onShowTour} />}
                 </Suspense>
               </StoreActivityBoundary>

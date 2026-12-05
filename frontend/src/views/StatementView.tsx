@@ -78,15 +78,15 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
   return (
     <div className="statement-page">
       {back}
-      <header className="dashboard-title statement-heading">
-        <div>
-          <h1 className="max-[799px]:sr-only">Ekstre detayı</h1>
-          <p>
+      <header className="statement-heading">
+        <div className="min-w-0">
+          <h1 className="max-md:sr-only">Ekstre detayı</h1>
+          <p className="statement-heading__meta">
             {ledger.card}
             {range && <> · {range}</>}
           </p>
           {statement.cardholderName && (
-            <div className="mt-2 flex flex-wrap items-center gap-2">
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
               <Badge tone="neutral">
                 <UserCheck size={12} aria-hidden="true" /> {statement.cardholderName}
               </Badge>
@@ -95,9 +95,9 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
         </div>
         <details className="statement-details statement-actions">
           <summary>
-            Ekstreyi yönet <ChevronDown size={16} aria-hidden="true" />
+            Yönet <ChevronDown size={15} aria-hidden="true" />
           </summary>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 pt-2">
             {ledger.status === 'match' && retry}
             <Button type="button" variant="danger" onClick={() => setDeleting(true)}>
               <Trash2 size={15} aria-hidden="true" /> Ekstreyi sil
@@ -167,7 +167,7 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
             <Section key={section.id} section={section} />
           ))}
 
-          <div className="bento-card flex flex-wrap items-baseline justify-between gap-2 sm:gap-3">
+          <div className="neta-surface flex flex-wrap items-baseline justify-between gap-2 p-4 sm:gap-3">
             <span className="min-w-0 text-body font-medium text-ink">
               Dönem harcamaları
               <span className="ml-2 text-label font-normal text-faint">

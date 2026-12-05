@@ -10,6 +10,19 @@ import { fullDayLabel } from '../../core/date'
 import { categoryLabel } from '../../domain/categories'
 import { MerchantBadge } from '../../ui/MerchantBadge'
 
+function formatMerchantDisplay(raw: string): string {
+  const trimmed = raw.trim()
+  if (!trimmed) return raw
+  // Only normalize all-lowercase merchant slugs like "ev kirasi aidat" or "apple"
+  if (trimmed === trimmed.toLocaleLowerCase('tr')) {
+    return trimmed
+      .split(/\s+/)
+      .map((word) => word.charAt(0).toLocaleUpperCase('tr') + word.slice(1))
+      .join(' ')
+  }
+  return trimmed
+}
+
 export function FutureDisclosure({ title, description, children }: {
   title: string
   description?: string
@@ -18,7 +31,7 @@ export function FutureDisclosure({ title, description, children }: {
   const [opened, setOpened] = useState(false)
   return (
     <details
-      className="bento-card group"
+      className="neta-surface group p-5"
       onToggle={(event) => {
         if (event.currentTarget.open) setOpened(true)
       }}
@@ -27,7 +40,7 @@ export function FutureDisclosure({ title, description, children }: {
         <h2 className="text-title font-semibold text-ink">
           {title}
           {description && (
-            <span className="mt-1 block text-label font-normal text-muted">{description}</span>
+            <span className="mt-0.5 block text-label font-normal text-muted">{description}</span>
           )}
         </h2>
         <ChevronDown
@@ -36,7 +49,7 @@ export function FutureDisclosure({ title, description, children }: {
           aria-hidden="true"
         />
       </summary>
-      {opened && <div className="mt-5 border-t border-line pt-5">{children}</div>}
+      {opened && <div className="mt-4 border-t border-line pt-4">{children}</div>}
     </details>
   )
 }
@@ -53,10 +66,14 @@ export function RecurringPayments({ active, stopped, onOpen }: {
   const visible = showStopped ? [...active, ...stopped] : active
 
   return (
-    <div className="bento-card">
+    <section className="neta-surface p-5">
       <Section
         title="Düzenli ödemeler"
-        description="Tüm kayıtlarındaki tekrarlar üzerinden tahmin edilir."
+        description={
+          active.length > 0
+            ? `${count(active.length)} aktif · ayda ${money(monthly)} · yılda ${money(annual)}`
+            : 'Tekrarlayan abonelik ve sabit ödemeler'
+        }
         actions={stopped.length > 0 && (
           <Button
             size="sm"
@@ -65,52 +82,45 @@ export function RecurringPayments({ active, stopped, onOpen }: {
             aria-pressed={showStopped}
             onClick={() => setShowStopped((value) => !value)}
           >
-            Durmuş ödemeler ({count(stopped.length)})
+            Durmuş ({count(stopped.length)})
           </Button>
         )}
       >
-        {active.length > 0 && (
-          <p className="mb-3 text-label text-muted">
-            {count(active.length)} aktif · ayda <span className="num">{money(monthly)}</span> · yılda <span className="num">{money(annual)}</span>
-          </p>
-        )}
         <div id={listId}>
           {visible.length > 0 ? (
-            <ul className="divide-y divide-line border-t border-line">
+            <ul className="-mx-2 divide-y divide-line border-t border-line">
               {visible.map((payment) => {
                 const increase = payment.priceChangePct
                 const activePayment = payment.status === 'active'
+                const label = formatMerchantDisplay(payment.label)
                 return (
                   <li key={payment.merchant}>
                     <button
                       type="button"
                       onClick={() => onOpen(payment)}
-                      className="flex min-h-[64px] w-full flex-wrap items-center gap-x-3.5 gap-y-2 rounded-[var(--radius)] px-2 py-3 text-left transition-colors hover:bg-hover"
+                      className="flex min-h-[60px] w-full items-center gap-3 rounded-[var(--radius)] px-2 py-3 text-left transition-colors hover:bg-hover"
                     >
                       <MerchantBadge
-                        name={payment.label}
+                        name={label}
                         category={payment.category}
                         round
                       />
-                      <span className="min-w-[min(100%,11rem)] flex-1">
+                      <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-1.5">
-                          <span className="min-w-0 break-words text-body font-medium text-ink">{payment.label}</span>
+                          <span className="min-w-0 truncate text-body font-medium text-ink">{label}</span>
                           {!activePayment && <Badge tone="neutral">Durmuş</Badge>}
                           {increase !== null && increase > 2 && (
-                            <Badge className="num" tone={increase >= 10 ? 'negative' : 'warning'}>{signedPercent(increase)} zam</Badge>
+                            <Badge className="num" tone={increase >= 10 ? 'negative' : 'warning'}>{signedPercent(increase)}</Badge>
                           )}
                         </span>
-                        <span className="mt-0.5 block text-label text-muted">
-                          {categoryLabel(payment.category)} · {payment.cadenceLabel} ({count(payment.occurrences)} kez)
-                        </span>
-                        <span className="mt-0.5 block text-label text-muted">
-                          Yılda <span className="num">{money(payment.annualCost)}</span>
-                          {activePayment && ` · Sıradaki ${fullDayLabel(payment.nextExpected)}`}
+                        <span className="mt-0.5 block truncate text-label text-muted">
+                          {categoryLabel(payment.category)} · {payment.cadenceLabel}
+                          {activePayment && ` · ${fullDayLabel(payment.nextExpected)}`}
                         </span>
                       </span>
-                      <span className="ml-auto flex min-w-0 items-center gap-2 break-all font-medium text-ink">
+                      <span className="flex shrink-0 items-center gap-1.5 font-semibold text-ink">
                         <MoneyValue value={payment.lastAmount} duration={0} />
-                        <ChevronRight size={16} className="shrink-0 text-muted" aria-hidden="true" />
+                        <ChevronRight size={15} className="text-faint" aria-hidden="true" />
                       </span>
                     </button>
                   </li>
@@ -124,7 +134,7 @@ export function RecurringPayments({ active, stopped, onOpen }: {
           )}
         </div>
       </Section>
-    </div>
+    </section>
   )
 }
 
@@ -132,43 +142,46 @@ export function UpcomingSection({ payments }: { payments: UpcomingPayment[] }) {
   const [showAll, setShowAll] = useState(false)
   const shown = showAll ? payments : payments.slice(0, 4)
   return (
-    <div className="bento-card">
+    <section className="neta-surface p-5">
       <Section title="Yaklaşan ödemeler" description="Önümüzdeki 45 gün">
-        <ul className="-mx-2 divide-y divide-line">
-          {shown.map((payment, index) => (
-            <li
-              key={`${payment.kind}-${payment.date}-${index}`}
-              className="flex min-h-[60px] items-center gap-3.5 px-2 py-3"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-sunken text-accent-text">
-                {payment.kind === 'recurring' ? <CalendarClock size={17} /> : <Receipt size={17} />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="truncate text-body font-medium text-ink">{payment.label}</span>
-                  <Badge tone={payment.daysUntil <= 3 ? 'warning' : 'neutral'}>
-                    {payment.daysUntil === 1 ? 'yarın' : `${count(payment.daysUntil)} gün`}
-                  </Badge>
+        <ul className="-mx-2 divide-y divide-line border-t border-line">
+          {shown.map((payment, index) => {
+            const label = formatMerchantDisplay(payment.label)
+            return (
+              <li
+                key={`${payment.kind}-${payment.date}-${index}`}
+                className="flex min-h-[60px] items-center gap-3 px-2 py-3"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-sunken text-accent-text">
+                  {payment.kind === 'recurring' ? <CalendarClock size={16} /> : <Receipt size={16} />}
                 </span>
-                <span className="mt-0.5 block text-label text-faint">
-                  {fullDayLabel(payment.date)}
-                  {payment.minimum !== null && ` · asgari ${money(payment.minimum)}`}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-body font-medium text-ink">{label}</span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label text-muted">
+                    <span>{fullDayLabel(payment.date)}</span>
+                    <Badge tone={payment.daysUntil <= 3 ? 'warning' : 'neutral'}>
+                      {payment.daysUntil === 1 ? 'yarın' : `${count(payment.daysUntil)} gün`}
+                    </Badge>
+                    {payment.minimum !== null && (
+                      <span className="num text-faint">asgari {money(payment.minimum)}</span>
+                    )}
+                  </span>
                 </span>
-              </span>
-              {payment.amount !== null ? (
-                <span className="num shrink-0 text-body font-semibold text-ink">
-                  {money(payment.amount, { decimals: payment.kind === 'statement' })}
-                </span>
-              ) : (
-                <span className="shrink-0 text-label text-faint">Tutar bilinmiyor</span>
-              )}
-            </li>
-          ))}
+                {payment.amount !== null ? (
+                  <span className="num shrink-0 text-body font-semibold text-ink">
+                    {money(payment.amount, { decimals: payment.kind === 'statement' })}
+                  </span>
+                ) : (
+                  <span className="shrink-0 text-label text-faint">—</span>
+                )}
+              </li>
+            )
+          })}
         </ul>
         {payments.length > 4 && (
           <Button
             variant="ghost"
-            className="mt-3 w-full"
+            className="mt-2 w-full"
             onClick={() => setShowAll((value) => !value)}
             aria-expanded={showAll}
           >
@@ -177,6 +190,6 @@ export function UpcomingSection({ payments }: { payments: UpcomingPayment[] }) {
           </Button>
         )}
       </Section>
-    </div>
+    </section>
   )
 }

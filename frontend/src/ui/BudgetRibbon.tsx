@@ -21,7 +21,7 @@ export function BudgetRibbon({
 
   return (
     <section
-      className={`bento-card mizan-budget-card ${over ? 'mizan-budget-card--over' : ''}`}
+      className={`neta-surface p-5 mizan-budget-card ${over ? 'mizan-budget-card--over' : ''}`}
       aria-labelledby="budget-title"
     >
       <div className="flex items-center justify-between gap-3">

@@ -14,6 +14,8 @@ export interface TransactionItemProps {
   onDelete?: () => void
   expanded?: boolean
   hideAmount?: boolean
+  /** Omit date in meta line when rendered inside a day-grouped ledger. */
+  hideDate?: boolean
   /** Compact variant used inside inline day previews (e.g. Daily Spending chart). */
   compact?: boolean
 }
@@ -25,6 +27,7 @@ export function TransactionItem({
   onDelete,
   expanded,
   hideAmount = false,
+  hideDate = false,
   compact = false,
 }: TransactionItemProps) {
   const incoming = tx.kind === 'income' || tx.kind === 'refund'
@@ -85,7 +88,7 @@ export function TransactionItem({
             source={tx.source}
           />
           <small>
-            {!compact && `${fullDayLabel(effectiveDate(tx))} · `}
+            {!compact && !hideDate && `${fullDayLabel(effectiveDate(tx))} · `}
             {label}
             {tx.kind === 'refund' ? ' · İade' : ''}
             {tx.installment ? ` · taksit ${tx.installment.current}/${tx.installment.total}` : ''}

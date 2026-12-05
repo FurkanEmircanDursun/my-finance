@@ -1,12 +1,37 @@
-.settings-account {
-  grid-column: 1 / -1;
+/* Neta — Native Inset Grouped Settings & Balanced Desktop Command Layout */
+
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.settings-layout > * {
+  min-width: 0;
+}
+
+.settings-block {
+  padding: 20px;
+  background-color: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+}
+
+.settings-group {
+  background-color: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  min-width: 0;
 }
 
 .settings-section-icon {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   flex: 0 0 auto;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
@@ -16,7 +41,7 @@
 
 .settings-theme-option {
   display: flex;
-  min-height: 48px;
+  min-height: 46px;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
@@ -25,21 +50,27 @@
   border-width: 1px;
   border-radius: var(--radius);
   text-align: center;
-  transition: background-color var(--dur-micro), border-color var(--dur-micro), color var(--dur-micro);
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
 
-.settings-page .settings-disclosure {
-  padding-block: 8px;
+.settings-disclosure + .settings-disclosure {
+  border-top: 1px solid var(--line);
 }
 
 .settings-disclosure > summary {
   display: grid;
   align-content: center;
-  min-height: 48px;
-  padding-block: 8px;
-  border-radius: var(--radius-sm);
+  min-height: 54px;
+  padding: 10px 18px;
   cursor: pointer;
   list-style: none;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .settings-disclosure > summary:hover {
+    background: var(--bg-hover);
+  }
 }
 
 .settings-disclosure-heading {
@@ -52,13 +83,10 @@
   display: none;
 }
 
-.settings-disclosure > summary:hover .settings-section-icon {
-  background: var(--bg-hover);
-}
-
 .settings-disclosure-chevron {
   flex-shrink: 0;
-  color: var(--text-muted);
+  color: var(--text-faint);
+  transition: transform var(--dur-micro) var(--ease-out);
 }
 
 .settings-disclosure[open] .settings-disclosure-chevron {
@@ -67,5 +95,68 @@
 
 .settings-disclosure-body {
   border-top: 1px solid var(--line);
-  padding-block: 16px 10px;
+  background: var(--bg-sunken);
+  padding: 16px 18px;
+}
+
+.settings-version {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1100px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    grid-template-areas:
+      'account appearance'
+      'money   prefs'
+      'version version';
+    gap: 16px;
+    align-items: start;
+  }
+
+  .settings-area-account {
+    grid-area: account;
+    align-self: stretch;
+  }
+
+  .settings-area-account > .account-panel {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .settings-area-appearance {
+    grid-area: appearance;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .settings-area-money {
+    grid-area: money;
+  }
+
+  .settings-area-prefs {
+    grid-area: prefs;
+  }
+
+  .settings-version {
+    grid-area: version;
+  }
+}
+
+@media (max-width: 767px) {
+  .settings-block {
+    padding: 16px;
+  }
+
+  .settings-disclosure > summary {
+    padding: 10px 14px;
+  }
+
+  .settings-disclosure-body {
+    padding: 14px;
+  }
 }

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   CalendarDays,
   ChevronDown,
+  ChevronRight,
   CreditCard as CreditCardIcon,
   FileWarning,
   Gift,
@@ -19,15 +20,15 @@ import { buildCardPeriods, type CardPeriod } from '../domain/cardLifecycle'
 import { cardDisplayName } from '../domain/cards'
 import { buildRewards } from '../analytics/rewards'
 import { fullDayLabel, monthLabel } from '../core/date'
-import { count } from '../core/money'
+import { count, money2 } from '../core/money'
 import type { CreditCard } from '../domain/types'
 import { Button, Empty } from '../ui/primitives'
 import { FlowScreen } from '../ui/Modal'
 import { useFeedback } from '../ui/Feedback'
 import { PhysicalCard } from '../ui/PhysicalCard'
 import { MoneyValue } from '../ui/MoneyValue'
-import { FinanceMetric } from '../ui/FinanceMetric'
-import { AnimatedProgress, Stagger } from '../ui/motion'
+import { AnimatedProgress } from '../ui/motion'
+import { hapticTap } from '../platform/haptics'
 import '../styles/cards.css'
 
 export function useCardPeriods(): CardPeriod[] {
@@ -81,9 +82,7 @@ export function CardsView({ onOpenCard }: { onOpenCard: (cardId: string) => void
   const restoringCard = Boolean(editing && editing !== 'new' && archivedCards.some((card) => card.id === editing.id))
   const selected = state.filters.month
   const periodLabel = selected === 'all' ? 'Tüm dönemler' : monthLabel(selected)
-  const missing = periods.filter((period) => period.status === 'missing').length
 
-  // Aggregate wallet debt, limit utilization, due dates & rewards
   const walletStats = useMemo(() => {
     let totalDebt = 0
     let totalSpend = 0
@@ -127,118 +126,144 @@ export function CardsView({ onOpenCard }: { onOpenCard: (cardId: string) => void
     })
   }
 
+  const limitPct =
+    walletStats.totalCreditLimit > 0
+      ? Math.round((walletStats.totalDebt / walletStats.totalCreditLimit) * 100)
+      : null
+
   return (
-    <div className="cards-page space-y-5">
-      <header className="dashboard-title">
-        <div>
+    <div className="cards-page">
+      <header className="cards-page-head">
+        <div className="cards-page-head__copy">
           <h1>Kartlar</h1>
+          {periods.length > 0 && (
+            <span className="cards-page-head__meta num">{count(periods.length)} kart</span>
+          )}
         </div>
         {periods.length > 0 && (
-          <div className="workspace-heading-actions">
-            <Button variant="primary" onClick={() => setEditing('new')}>
+          <div className="cards-page-head__actions">
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => {
+                hapticTap()
+                setEditing('new')
+              }}
+            >
               <Plus size={16} aria-hidden="true" /> Kart ekle
-            </Button>
-            <Button onClick={() => openImport()}>
-              <Upload size={16} aria-hidden="true" /> Ekstre yükle
-            </Button>
+            </button>
+            <button
+              type="button"
+              className="quiet-button cards-page-head__upload"
+              onClick={() => {
+                hapticTap()
+                openImport()
+              }}
+            >
+              <Upload size={15} aria-hidden="true" /> Ekstre
+            </button>
           </div>
         )}
       </header>
 
+      {/* Compact Flat Wallet Summary Strip (zero bento-hero, zero nested metric boxes) */}
       {periods.length > 0 && (
-        <Stagger index={0}>
-          <section className="bento-hero cards-wallet-hero" aria-label="Cüzdan özeti">
-            <div className="grid gap-4 lg:grid-cols-12">
-              <div className="lg:col-span-5">
-                <h2 className="cards-wallet-label">Toplam kart borcu</h2>
-                <div className="cards-wallet-total">
-                  <MoneyValue value={walletStats.totalDebt} />
-                </div>
-                <p className="cards-wallet-note">
-                  {walletStats.totalMinPayment > 0
-                    ? <>Toplam asgari ödeme <MoneyValue value={walletStats.totalMinPayment} /></>
-                    : `${periods.length} kart ve ekstre grubu`}
-                </p>
-
-                {walletStats.totalCreditLimit > 0 && (
-                  <div className="mt-4 space-y-1.5">
-                    <AnimatedProgress
-                      value={walletStats.totalDebt}
-                      max={walletStats.totalCreditLimit}
-                      height={7}
-                    />
-                    <div className="num flex flex-wrap justify-between gap-x-2 text-xs text-[var(--hero-surface-muted)]">
-                      <span>
-                        Limit kullanımı %
-                        {Math.round((walletStats.totalDebt / walletStats.totalCreditLimit) * 100)}
-                      </span>
-                      <span>Toplam limit <MoneyValue value={walletStats.totalCreditLimit} decimals={false} /></span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:col-span-7">
-                <FinanceMetric
-                  label="Dönem net harcaması"
-                  value={<MoneyValue value={walletStats.totalSpend} />}
-                  detail={periodLabel}
-                />
-                <FinanceMetric
-                  label="En yakın son ödeme"
-                  value={walletStats.nextDue ? fullDayLabel(walletStats.nextDue.date) : '—'}
-                  detail={walletStats.nextDue?.card ?? 'Ekstre bekleniyor'}
-                />
-                <FinanceMetric
-                  className="cards-reward-metric col-span-2 sm:col-span-1"
-                  label={<>Puan ve ödüller <Gift size={14} className="shrink-0 text-gold" aria-hidden="true" /></>}
-                  value={<MoneyValue value={walletStats.rewardTotal} />}
-                  detail={walletStats.rewardProgrammes > 0
-                      ? `${walletStats.rewardProgrammes} sadakat programı`
-                      : 'Puan detaylarını gör'}
-                  onClick={openRewards}
-                />
-              </div>
+        <section className="cards-wallet-strip" aria-label="Cüzdan özeti">
+          <div className="cards-wallet-strip__lead">
+            <div className="cards-wallet-strip__head">
+              <span className="cards-wallet-label">Toplam kart borcu</span>
+              {limitPct !== null && (
+                <span className="cards-wallet-limit-tag num">Limit %{limitPct}</span>
+              )}
             </div>
-          </section>
-        </Stagger>
-      )}
+            <div className="cards-wallet-total num">
+              <MoneyValue value={walletStats.totalDebt} duration={0} />
+            </div>
+            <p className="cards-wallet-note">
+              {walletStats.totalMinPayment > 0
+                ? <>Asgari ödeme <MoneyValue value={walletStats.totalMinPayment} duration={0} /></>
+                : periodLabel}
+              {walletStats.totalCreditLimit > 0 && (
+                <> · Limit <MoneyValue value={walletStats.totalCreditLimit} decimals={false} duration={0} /></>
+              )}
+            </p>
+            {walletStats.totalCreditLimit > 0 && (
+              <div className="mt-2.5">
+                <AnimatedProgress
+                  value={walletStats.totalDebt}
+                  max={walletStats.totalCreditLimit}
+                  height={5}
+                />
+              </div>
+            )}
+          </div>
 
-      {missing > 0 && (
-        <div className="cards-missing-notice" role="status">
-          <FileWarning size={20} aria-hidden="true" />
-          <p>
-            <strong>{missing} kartın ekstresi bekleniyor.</strong>
-            <span>Kesim günü geçmiş kartlarını aşağıdan tek dokunuşla tamamlayabilirsin.</span>
-          </p>
-        </div>
+          <dl className="cards-wallet-strip__cells">
+            <div className="cards-wallet-cell">
+              <dt>Dönem harcaması</dt>
+              <dd className="num">
+                <MoneyValue value={walletStats.totalSpend} duration={0} />
+              </dd>
+              <span className="cards-wallet-cell__sub">{periodLabel}</span>
+            </div>
+
+            <div className="cards-wallet-cell">
+              <dt>En yakın ödeme</dt>
+              <dd>{walletStats.nextDue ? fullDayLabel(walletStats.nextDue.date) : '—'}</dd>
+              <span className="cards-wallet-cell__sub">
+                {walletStats.nextDue?.card ?? 'Ekstre bekleniyor'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              className="cards-wallet-cell cards-wallet-cell--action"
+              onClick={() => {
+                hapticTap()
+                openRewards()
+              }}
+            >
+              <dt>
+                Puan & ödüller <Gift size={13} className="text-gold" aria-hidden="true" />
+              </dt>
+              <dd className="num">
+                <MoneyValue value={walletStats.rewardTotal} duration={0} />
+              </dd>
+              <span className="cards-wallet-cell__sub">
+                {walletStats.rewardProgrammes > 0
+                  ? `${walletStats.rewardProgrammes} program`
+                  : 'Detay'}
+                <ChevronRight size={13} aria-hidden="true" />
+              </span>
+            </button>
+          </dl>
+        </section>
       )}
 
       {selected === 'all' && periods.length > 0 && (
         <p className="cards-period-note">
-          Eksik ekstre durumunu görmek için üstteki dönem seçicisinden bir ay seç.
+          Eksik ekstre durumunu görmek için üstten tek bir ay seç.
         </p>
       )}
 
       {periods.length ? (
-        <section aria-labelledby="card-list-title">
-          <div className="workspace-section-heading">
-            <h2 id="card-list-title">Kartların</h2>
-            <span>{count(periods.length)} kart ve ekstre grubu</span>
+        <section aria-labelledby="card-list-title" className="cards-wallet-section">
+          <div className="neta-section-head">
+            <h2 id="card-list-title">Cüzdan</h2>
+            <span className="neta-section-head__meta">
+              {periods.filter((p) => p.status === 'missing').length > 0
+                ? `${periods.filter((p) => p.status === 'missing').length} eksik ekstre`
+                : 'Tüm ekstreler güncel'}
+            </span>
           </div>
-          <ul className="cards-period-list">
-            {periods.map((period, index) => {
+
+          {/* Horizontal Snap Wallet on Mobile (< 768px) · Clean Multi-Col Grid on Tablet/Desktop */}
+          <ul className="cards-wallet-deck">
+            {periods.map((period) => {
               const latest = latestStatement(period.statements)
               const debt = latest?.summary?.totalDebt ?? latest?.reconciliation?.printedDebt ?? null
               return (
-                <Stagger
-                  as="li"
-                  key={period.id}
-                  index={index}
-                  className={`card-period-item ${
-                    period.status === 'missing' ? 'card-period-item--missing' : ''
-                  }`}
-                >
+                <li key={period.id} className="cards-wallet-slot">
                   <RouteLink
                     view="card-detail"
                     routeId={period.id}
@@ -257,59 +282,117 @@ export function CardsView({ onOpenCard }: { onOpenCard: (cardId: string) => void
                           ? 'Net harcama'
                           : selected === 'all'
                             ? 'Son ekstre borcu'
-                            : 'Bankanın dönem borcu'
+                            : 'Dönem borcu'
                       }
                       badge={<CardStatementStatus period={period} />}
+                      animatedAmount={false}
                       interactive
                     />
                   </RouteLink>
 
-                  <div className="card-period-footer">
-                    <span>
+                  <div className="cards-slot-bar">
+                    <span className="cards-slot-bar__meta">
                       {period.card
-                        ? `Kesim: her ayın ${period.card.statementDay}. günü`
-                        : `${period.transactions.filter((tx) => tx.kind === 'expense').length} harcama kaydı`}
+                        ? `Kesim: ayın ${period.card.statementDay}. günü`
+                        : `${period.transactions.filter((tx) => tx.kind === 'expense').length} harcama`}
                     </span>
-                    {period.status === 'missing' && (
-                      <button
-                        type="button"
-                        className="card-inline-action card-inline-action--primary"
-                        onClick={() => openImport(period.card?.id)}
-                      >
-                        <Upload size={14} aria-hidden="true" /> Ekstre yükle
-                      </button>
-                    )}
-                  </div>
 
-                  {period.card && !period.archived && (
-                    <details className="card-management">
-                      <summary>
-                        Kart ayarları <ChevronDown size={14} aria-hidden="true" />
-                      </summary>
-                      <div>
+                    <div className="cards-slot-bar__actions">
+                      {period.status === 'missing' && (
                         <button
                           type="button"
-                          className="card-inline-action"
-                          onClick={() => setEditing(period.card!)}
-                          aria-label={`${period.name} kartını düzenle`}
+                          className="card-inline-action card-inline-action--warning"
+                          onClick={() => {
+                            hapticTap()
+                            openImport(period.card?.id)
+                          }}
                         >
-                          <Pencil size={14} aria-hidden="true" /> Düzenle
+                          <Upload size={14} aria-hidden="true" /> Ekstre yükle
                         </button>
-                        <button
-                          type="button"
-                          className="card-inline-action card-inline-action--danger"
-                          onClick={() => remove(period.card!)}
-                          aria-label={`${period.name} kartını kaldır`}
-                        >
-                          <Trash2 size={14} aria-hidden="true" /> Kartı kaldır
-                        </button>
-                      </div>
-                    </details>
-                  )}
-                </Stagger>
+                      )}
+                      {period.card && !period.archived && (
+                        <details className="card-management">
+                          <summary aria-label={`${period.name} ayarları`}>
+                            Yönet <ChevronDown size={14} aria-hidden="true" />
+                          </summary>
+                          <div className="card-management__menu">
+                            <button
+                              type="button"
+                              className="card-inline-action"
+                              onClick={() => setEditing(period.card!)}
+                              aria-label={`${period.name} kartını düzenle`}
+                            >
+                              <Pencil size={14} aria-hidden="true" /> Düzenle
+                            </button>
+                            <button
+                              type="button"
+                              className="card-inline-action card-inline-action--danger"
+                              onClick={() => remove(period.card!)}
+                              aria-label={`${period.name} kartını kaldır`}
+                            >
+                              <Trash2 size={14} aria-hidden="true" /> Kaldır
+                            </button>
+                          </div>
+                        </details>
+                      )}
+                    </div>
+                  </div>
+                </li>
               )
             })}
           </ul>
+
+          {/* Mobile Quick Scan List below Wallet Carousel */}
+          <div className="cards-mobile-directory">
+            <div className="neta-section-head">
+              <h2>Tüm kartlar</h2>
+              <span className="neta-section-head__meta num">{count(periods.length)} kart</span>
+            </div>
+            <ul className="neta-list cards-directory-list">
+              {periods.map((period) => {
+                const latest = latestStatement(period.statements)
+                const debt = latest?.summary?.totalDebt ?? latest?.reconciliation?.printedDebt ?? null
+                return (
+                  <li key={`dir-${period.id}`} className="cards-directory-row">
+                    <RouteLink
+                      view="card-detail"
+                      routeId={period.id}
+                      onNavigate={() => onOpenCard(period.id)}
+                      className="cards-directory-row__link"
+                    >
+                      <span className="cards-directory-row__copy">
+                        <strong>{period.name}</strong>
+                        <small>
+                          {period.bank}
+                          {period.status === 'missing'
+                            ? ' · Ekstre bekleniyor'
+                            : period.card
+                              ? ` · Kesim ayın ${period.card.statementDay}. günü`
+                              : ''}
+                        </small>
+                      </span>
+                      <strong className="cards-directory-row__amount num">
+                        {money2(debt ?? period.netSpend)}
+                      </strong>
+                      <ChevronRight size={16} className="text-faint shrink-0" aria-hidden="true" />
+                    </RouteLink>
+                    {period.status === 'missing' && (
+                      <button
+                        type="button"
+                        className="cards-directory-row__cta"
+                        onClick={() => {
+                          hapticTap()
+                          openImport(period.card?.id)
+                        }}
+                      >
+                        <Upload size={14} aria-hidden="true" /> Yükle
+                      </button>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
         </section>
       ) : (
         <Empty

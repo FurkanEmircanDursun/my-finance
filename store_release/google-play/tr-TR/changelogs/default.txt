@@ -1,1 +1,1 @@
-Neta 4.0 ile tasarım baştan sona yenilendi: yeni Neta marka kimliği ve katlanmış zümrüt N logosu, 5 adımlı OLED giriş deneyimi, etkileşimli Nakit Akışı Sankey diyagramı, cihaz içi işyeri marka rozetleri (MerchantBadge) ve keskin Geist tipografisi eklendi.
+Neta 4.0 ile giriş sonrası tüm ekranlar mobil-öncelikli native fintech ve masaüstü komuta merkezi standardında yenilendi: sade Kokpit ve Nakit Akışı Sankey, gün gruplu İşlemler ve Takvim, yatay kaydırmalı Kart cüzdanı, tek çatı Plan, birleşik Analiz & Varlıklar ve gruplu Ayarlar deneyimi.

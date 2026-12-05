@@ -72,7 +72,7 @@ export function GoalSection({ goal, onOpenSettings }: { goal: GoalProgress; onOp
   const g = goal.goal
 
   return (
-    <div className="bento-card">
+    <section className="neta-surface p-5">
       <Section
         title="Tasarruf hedefi"
         description={`${money(g.targetAmount)} · ${monthLabel(g.targetMonth)}`}
@@ -119,6 +119,6 @@ export function GoalSection({ goal, onOpenSettings }: { goal: GoalProgress; onOp
           )}
         </details>
       </Section>
-    </div>
+    </section>
   )
 }

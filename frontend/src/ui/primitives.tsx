@@ -201,13 +201,13 @@ export function Stat({
     </>
   )
 
-  if (!onClick) return <div className="bento-card">{body}</div>
+  if (!onClick) return <div className="neta-surface p-4">{body}</div>
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className="bento-card bento-card--interactive text-left"
+      className="neta-surface p-4 text-left transition-[background-color,border-color,transform] duration-150 hover:border-line-strong hover:bg-hover active:scale-[0.98]"
     >
       {body}
     </button>
@@ -262,7 +262,7 @@ export function Segmented<T extends string>({
   className?: string
 }) {
   return (
-    <div className={clsx('inline-flex max-w-full min-h-[44px] items-center overflow-x-auto scrollbar-none rounded-[var(--radius)] border border-line bg-sunken p-1', className)}>
+    <div className={clsx('inline-flex max-w-full min-h-[44px] items-center overflow-x-auto scrollbar-none rounded-[var(--radius)] border border-line bg-sunken p-0.5', className)}>
       {options.map((option) => (
         <button
           key={option.value}
@@ -270,7 +270,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(option.value)}
           aria-pressed={value === option.value}
           className={clsx(
-            'inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-[7px] px-3.5 py-1.5 text-label font-medium whitespace-nowrap transition-[background-color,color,border-color] duration-150',
+            'inline-flex min-h-[44px] md:min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-[7px] px-3.5 text-label font-medium whitespace-nowrap transition-[background-color,color,border-color] duration-150',
             value === option.value
               ? 'border border-line-strong bg-raised text-ink'
               : 'border border-transparent text-muted hover:text-ink',
@@ -298,7 +298,7 @@ export function Chip({
       onClick={onClick}
       aria-pressed={selected}
       className={clsx(
-        'inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-label font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-95',
+        'inline-flex min-h-[44px] md:min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-label font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-95',
         selected
           ? 'border-transparent bg-cta text-cta-text'
           : 'border-line bg-raised text-ink hover:bg-hover hover:border-line-strong',

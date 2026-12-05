@@ -4,7 +4,7 @@ import { clsx } from 'clsx'
 import { Badge, Button, Empty } from '../../ui/primitives'
 import { InteractiveDonutChart, type DonutSlice } from '../../ui/charts'
 import { MoneyValue } from '../../ui/MoneyValue'
-import { AnimatedProgress, Stagger } from '../../ui/motion'
+import { AnimatedProgress } from '../../ui/motion'
 import { computeFiftyThirtyTwenty } from '../../analytics/fiftyThirtyTwenty'
 import type { Analysis } from '../../analytics/types'
 import { money, money2 } from '../../core/money'
@@ -75,251 +75,259 @@ export function BudgetBalanceSection({
     return out
   }, [needTotal, wantTotal, otherTotal, savingsTotal])
 
+  const hasLimit = limit > 0
+  const overLimit = hasLimit && spend > limit
+  const delta = hasLimit ? Math.abs(limit - spend) : spend
+
   return (
     <>
-      <section className="bento-card">
-        <header className="future-section-heading">
-          <div>
+      <section className="future-budget-strip" aria-label="Aylık bütçe özeti">
+        <header className="future-budget-strip__top">
+          <div className="future-budget-strip__title">
             <h2>Aylık bütçe</h2>
-            <p>{periodText}</p>
+            <span>{periodText}</span>
           </div>
           <div className="future-section-actions">
             <Button size="sm" variant="primary" onClick={onOpenBudgets}>
-              <SlidersHorizontal size={15} aria-hidden="true" /> Limitleri düzenle
+              <SlidersHorizontal size={15} aria-hidden="true" /> Limitler
             </Button>
-            <Button size="sm" variant="ghost" onClick={onOpenIncome}>
-              <ArrowDownLeft size={15} aria-hidden="true" /> Sabit gelir ve gider
+            <Button size="sm" variant="secondary" onClick={onOpenIncome}>
+              <ArrowDownLeft size={15} aria-hidden="true" /> Sabit gelir
             </Button>
           </div>
         </header>
+
         <dl className="future-metrics">
           <div>
             <dt>Harcama limiti</dt>
-            <dd>{limit > 0 ? <MoneyValue value={limit} /> : 'Belirlenmedi'}</dd>
+            <dd>{hasLimit ? <MoneyValue value={limit} duration={0} /> : 'Belirlenmedi'}</dd>
           </div>
           <div>
-            <dt>{limit > 0 ? 'Limitten kalan' : 'Net harcama'}</dt>
-            <dd><MoneyValue value={limit > 0 ? Math.max(0, limit - spend) : spend} /></dd>
+            <dt>{overLimit ? 'Limit aşımı' : hasLimit ? 'Limitten kalan' : 'Net harcama'}</dt>
+            <dd className={clsx(overLimit ? 'is-negative' : hasLimit ? 'is-positive' : '')}>
+              {overLimit ? '+' : ''}
+              <MoneyValue value={delta} duration={0} />
+            </dd>
           </div>
           <div>
             <dt>Gelir</dt>
-            <dd>{income > 0 ? <MoneyValue value={income} /> : '—'}</dd>
+            <dd className={income > 0 ? 'is-positive' : ''}>
+              {income > 0 ? <MoneyValue value={income} duration={0} /> : '—'}
+            </dd>
           </div>
         </dl>
+
+        {hasLimit && (
+          <div className="future-budget-bar">
+            <AnimatedProgress value={spend} max={limit} height={6} />
+          </div>
+        )}
       </section>
 
-      <Stagger index={1}>
-        <div className="grid gap-4 lg:grid-cols-12">
-          <section className="bento-card lg:col-span-5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="text-title font-semibold text-ink">50/30/20 dengesi</h2>
-                <p className="mt-1 text-label text-muted">Zorunlu gider, esnek harcama ve tasarruf</p>
-              </div>
-              <Scale size={18} className="shrink-0 text-accent-text" aria-hidden="true" />
+      <div className="future-budget-grid">
+        <section className="neta-surface future-budget-rule">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-title font-semibold text-ink">50/30/20 dengesi</h2>
+              <p className="mt-0.5 text-label text-muted">İhtiyaç, istek ve tasarruf oranı</p>
             </div>
+            <Scale size={17} className="shrink-0 text-accent-text" aria-hidden="true" />
+          </div>
 
-            {ruleSlices.length > 0 ? (
-              <>
-                <div className="mt-3">
-                  <InteractiveDonutChart
-                    data={ruleSlices}
-                    height={196}
-                    activeId={activeRuleSlice}
-                    onSelect={setActiveRuleSlice}
-                    totalLabel={
-                      income > 0
-                        ? allPeriods
-                          ? 'Toplam Gelir'
-                          : 'Aylık Gelir'
-                        : 'Toplam Harcama'
-                    }
-                    totalValue={rule.base > 0 ? rule.base : undefined}
+          {ruleSlices.length > 0 ? (
+            <>
+              <div className="mt-3">
+                <InteractiveDonutChart
+                  data={ruleSlices}
+                  height={190}
+                  activeId={activeRuleSlice}
+                  onSelect={setActiveRuleSlice}
+                  totalLabel={
+                    income > 0
+                      ? allPeriods
+                        ? 'Toplam Gelir'
+                        : 'Aylık Gelir'
+                      : 'Toplam Harcama'
+                  }
+                  totalValue={rule.base > 0 ? rule.base : undefined}
+                />
+              </div>
+
+              <div className="mt-3 space-y-3">
+                <div>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
+                    <span className="font-medium text-ink">
+                      Zorunlu İhtiyaçlar <small className="font-normal text-faint">≤%50</small>
+                    </span>
+                    <span className="num font-semibold text-ink">
+                      %{needPct} · {money2(needTotal)}
+                    </span>
+                  </div>
+                  <AnimatedProgress
+                    value={Math.min(100, needPct)}
+                    max={100}
+                    color="#34D399"
+                    height={5}
+                    className="mt-1.5"
                   />
                 </div>
 
-                <div className="mt-3 space-y-3">
-                  <div>
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
-                      <span className="font-medium text-ink">
-                        Zorunlu İhtiyaçlar <small className="font-normal text-faint">(Hedef ≤%50)</small>
-                      </span>
-                      <span className="num font-semibold text-ink">
-                        %{needPct} · {money2(needTotal)}
-                      </span>
-                    </div>
-                    <AnimatedProgress
-                      value={Math.min(100, needPct)}
-                      max={100}
-                      color="#34D399"
-                      height={6}
-                      className="mt-1.5"
-                    />
+                <div>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
+                    <span className="font-medium text-ink">
+                      Esnek Harcamalar <small className="font-normal text-faint">≤%30</small>
+                    </span>
+                    <span className="num font-semibold text-ink">
+                      %{wantPct} · {money2(wantTotal)}
+                    </span>
                   </div>
-
-                  <div>
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
-                      <span className="font-medium text-ink">
-                        Esnek / Keyfi İstekler <small className="font-normal text-faint">(Hedef ≤%30)</small>
-                      </span>
-                      <span className="num font-semibold text-ink">
-                        %{wantPct} · {money2(wantTotal)}
-                      </span>
-                    </div>
-                    <AnimatedProgress
-                      value={Math.min(100, wantPct)}
-                      max={100}
-                      color={wantPct > 35 ? 'var(--warning)' : '#D4AF6A'}
-                      height={6}
-                      className="mt-1.5"
-                    />
-                  </div>
-
-                  {otherTotal > 0 && (
-                    <div>
-                      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
-                        <span className="font-medium text-ink">
-                          Diğer / Sınıflanmayan <small className="font-normal text-faint">(Diğer, cüzdan, nakit)</small>
-                        </span>
-                        <span className="num font-semibold text-ink">
-                          %{otherPct} · {money2(otherTotal)}
-                        </span>
-                      </div>
-                      <AnimatedProgress
-                        value={Math.min(100, otherPct)}
-                        max={100}
-                        color="#94A3B8"
-                        height={6}
-                        className="mt-1.5"
-                      />
-                    </div>
-                  )}
-
-                  <div>
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
-                      <span className="font-medium text-ink">
-                        Net Tasarruf / Kalan <small className="font-normal text-faint">(Hedef ≥%20)</small>
-                      </span>
-                      <span
-                        className={clsx(
-                          'num font-semibold',
-                          deficitTotal > 0 ? 'text-negative' : 'text-positive',
-                        )}
-                      >
-                        {income > 0
-                          ? deficitTotal > 0
-                            ? `Gelir ${money2(deficitTotal)} aşıldı`
-                            : `%${savePct} · ${money2(savingsTotal)}`
-                          : 'Gelir girilmedi'}
-                      </span>
-                    </div>
-                    <AnimatedProgress
-                      value={Math.min(100, savePct)}
-                      max={100}
-                      color="#60A5FA"
-                      height={6}
-                      className="mt-1.5"
-                    />
-                  </div>
-
-                  {analysis.totals.unallocatedRefunds > 0 && (
-                    <p className="pt-1 text-micro text-muted">
-                      Kategorisiz {money2(analysis.totals.unallocatedRefunds)} iade kredisi net tasarrufa yansıtıldı.
-                    </p>
-                  )}
+                  <AnimatedProgress
+                    value={Math.min(100, wantPct)}
+                    max={100}
+                    color={wantPct > 35 ? 'var(--warning)' : '#D4AF6A'}
+                    height={5}
+                    className="mt-1.5"
+                  />
                 </div>
-              </>
-            ) : (
-              <div className="mt-5 rounded-[var(--radius)] border border-dashed border-line bg-sunken p-5 text-center">
-                <p className="text-label text-muted">
-                  Gelir veya gider eklediğinde dağılımı burada görürsün.
-                </p>
-                <Button size="sm" className="mt-3" onClick={onOpenEntry}>
-                  <Plus size={14} aria-hidden="true" /> İşlem ekle
-                </Button>
-              </div>
-            )}
-          </section>
 
-          <section className="bento-card lg:col-span-7">
+                {otherTotal > 0 && (
+                  <div>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
+                      <span className="font-medium text-ink">Diğer</span>
+                      <span className="num font-semibold text-ink">
+                        %{otherPct} · {money2(otherTotal)}
+                      </span>
+                    </div>
+                    <AnimatedProgress
+                      value={Math.min(100, otherPct)}
+                      max={100}
+                      color="#94A3B8"
+                      height={5}
+                      className="mt-1.5"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
+                    <span className="font-medium text-ink">
+                      Tasarruf / Kalan <small className="font-normal text-faint">≥%20</small>
+                    </span>
+                    <span
+                      className={clsx(
+                        'num font-semibold',
+                        deficitTotal > 0 ? 'text-negative' : 'text-positive',
+                      )}
+                    >
+                      {income > 0
+                        ? deficitTotal > 0
+                          ? `Gelir ${money2(deficitTotal)} aşıldı`
+                          : `%${savePct} · ${money2(savingsTotal)}`
+                        : 'Gelir girilmedi'}
+                    </span>
+                  </div>
+                  <AnimatedProgress
+                    value={Math.min(100, savePct)}
+                    max={100}
+                    color="#60A5FA"
+                    height={5}
+                    className="mt-1.5"
+                  />
+                </div>
+
+                {analysis.totals.unallocatedRefunds > 0 && (
+                  <p className="pt-1 text-micro text-muted">
+                    Kategorisiz {money2(analysis.totals.unallocatedRefunds)} iade kredisi net tasarrufa yansıtıldı.
+                  </p>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="mt-4 rounded-[var(--radius)] border border-dashed border-line bg-sunken p-5 text-center">
+              <p className="text-label text-muted">
+                Gelir veya gider eklediğinde dağılımı burada görürsün.
+              </p>
+              <Button size="sm" className="mt-3" onClick={onOpenEntry}>
+                <Plus size={14} aria-hidden="true" /> İşlem ekle
+              </Button>
+            </div>
+          )}
+        </section>
+
+        {/* Flat Hairline Category Limits (zero nested cards inside card) */}
+        <section className="neta-surface future-budget-cats">
+          <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-title font-semibold text-ink">Kategori limitleri</h2>
-
-            {analysis.budgets.items.length > 0 ? (
-              <ul className="mt-4 grid gap-3 sm:grid-cols-2 mizan-scroll-box mizan-scroll-box--md">
-                {analysis.budgets.items.map((b) => {
-                  const over = b.status === 'over'
-                  const warn = b.status === 'warning'
-                  return (
-                    <li key={b.category} className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => onOpenCategory(b.category)}
-                        className="w-full rounded-[var(--radius)] border border-line bg-transparent p-3.5 text-left transition-colors hover:border-line-strong hover:bg-hover"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="flex min-w-0 items-center gap-2 text-body font-medium text-ink">
-                            <i
-                              className="h-2.5 w-2.5 shrink-0 rounded-full"
-                              style={{ background: b.color }}
-                            />
-                            <span className="min-w-0 break-words">{b.label}</span>
-                          </span>
-                          <Badge tone={over ? 'negative' : warn ? 'warning' : 'positive'}>
-                            {over
-                              ? `${money(b.spent - b.limit)} aşıldı`
-                              : `${money(Math.max(0, b.limit - b.spent))} kaldı`}
-                          </Badge>
-                        </div>
-
-                        <div className="mt-2.5">
-                          <AnimatedProgress value={b.spent} max={b.limit} height={7} />
-                        </div>
-
-                        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 text-label text-muted num">
-                          <span>{money2(b.spent)} harcandı</span>
-                          <span>/ {money(b.limit)} limit</span>
-                        </div>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            ) : analysis.categories.length > 0 ? (
-              <div className="mt-4 space-y-3">
-                <p className="text-label text-muted">
-                  Limit belirlerken en çok harcadığın kategorilere bakabilirsin.
-                </p>
-                <ul className="grid gap-2.5 sm:grid-cols-2">
-                  {analysis.categories.slice(0, 6).map((cat) => (
-                    <li key={cat.id} className="min-w-0">
-                      <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-line bg-transparent px-3 py-2.5">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <i
-                            className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{ background: cat.color }}
-                          />
-                          <span className="min-w-0 break-words text-body font-medium text-ink">{cat.label}</span>
-                        </span>
-                        <span className="num shrink-0 text-label font-medium text-ink">
-                          {money2(cat.total)}
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <div className="mt-4">
-                <Empty
-                  compact
-                  title="Kategori limiti henüz yok"
-                  description="Market, restoran ve fatura gibi kategoriler için ayrı harcama limitleri belirleyebilirsin."
-                />
-              </div>
+            {analysis.budgets.items.length > 0 && (
+              <span className="num text-label text-muted">{analysis.budgets.items.length} kategori</span>
             )}
-          </section>
-        </div>
-      </Stagger>
+          </div>
+
+          {analysis.budgets.items.length > 0 ? (
+            <ul className="future-cat-list">
+              {analysis.budgets.items.map((b) => {
+                const over = b.status === 'over'
+                const warn = b.status === 'warning'
+                return (
+                  <li key={b.category}>
+                    <button
+                      type="button"
+                      onClick={() => onOpenCategory(b.category)}
+                      className="future-cat-row"
+                    >
+                      <div className="future-cat-row__top">
+                        <span className="future-cat-row__name">
+                          <i style={{ background: b.color }} aria-hidden="true" />
+                          <span>{b.label}</span>
+                        </span>
+                        <Badge tone={over ? 'negative' : warn ? 'warning' : 'positive'}>
+                          {over
+                            ? `${money(b.spent - b.limit)} aşıldı`
+                            : `${money(Math.max(0, b.limit - b.spent))} kaldı`}
+                        </Badge>
+                      </div>
+
+                      <AnimatedProgress value={b.spent} max={b.limit} height={6} />
+
+                      <div className="future-cat-row__nums num">
+                        <span>{money2(b.spent)} harcandı</span>
+                        <span>/ {money(b.limit)}</span>
+                      </div>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : analysis.categories.length > 0 ? (
+            <div className="mt-3">
+              <p className="text-label text-muted">
+                Limit belirlerken en çok harcadığın kategorilere bakabilirsin.
+              </p>
+              <ul className="future-cat-list">
+                {analysis.categories.slice(0, 6).map((cat) => (
+                  <li key={cat.id} className="flex min-h-[44px] items-center justify-between gap-3 py-2.5">
+                    <span className="future-cat-row__name">
+                      <i style={{ background: cat.color }} aria-hidden="true" />
+                      <span>{cat.label}</span>
+                    </span>
+                    <span className="num shrink-0 text-label font-semibold text-ink">
+                      {money2(cat.total)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <div className="mt-4">
+              <Empty
+                compact
+                title="Kategori limiti henüz yok"
+                description="Market, restoran ve fatura gibi kategoriler için ayrı harcama limitleri belirleyebilirsin."
+              />
+            </div>
+          )}
+        </section>
+      </div>
     </>
   )
 }

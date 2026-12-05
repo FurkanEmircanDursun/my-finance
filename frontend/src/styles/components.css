@@ -125,12 +125,18 @@
 
 .text-button {
   padding: 0 8px;
-  min-height: 40px;
+  min-height: var(--hit-target, 44px);
   color: var(--text);
   font-size: 0.8125rem;
   font-weight: 560;
   text-align: left;
   border-radius: var(--radius-xs);
+}
+
+@media (min-width: 768px) {
+  .text-button {
+    min-height: 36px;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1167,45 +1173,7 @@
   }
 }
 
-.settings-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  align-items: start;
-}
-
-.settings-block {
-  padding: 22px;
-  background-color: var(--bg-raised);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  min-width: 0;
-}
-
-.settings-grid > p {
-  grid-column: 1 / -1;
-}
-
-@media (max-width: 900px) {
-  .settings-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-}
-
-@media (max-width: 639px) {
-  .bento-card {
-    padding: 16px;
-  }
-  .bento-hero {
-    padding: 18px 16px;
-  }
-  .settings-block {
-    padding: 16px;
-  }
-}
-
-@media (max-width: 440px) {
+@media (max-width: 767px) {
   .physical-card {
     min-height: 174px;
     padding: 16px;

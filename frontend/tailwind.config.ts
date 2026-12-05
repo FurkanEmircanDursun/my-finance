@@ -10,6 +10,9 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      screens: {
+        desktop: '1100px',
+      },
       colors: {
         bg: 'var(--bg)',
         raised: 'var(--bg-raised)',
@@ -52,6 +55,8 @@ export default {
           DEFAULT: 'var(--warning)',
           soft: 'var(--warning-soft)',
         },
+        'series-spend': 'var(--series-spend)',
+        'series-income': 'var(--series-income)',
       },
       borderRadius: {
         xs: 'var(--radius-xs)',
@@ -94,7 +99,7 @@ export default {
         ios: 'var(--ease-ios)',
       },
       maxWidth: {
-        app: '1260px',
+        app: '1200px',
       },
     },
   },

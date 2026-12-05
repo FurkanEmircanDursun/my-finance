@@ -68,7 +68,7 @@ export function FinancialCalendarView({ privateMode }: { privateMode: boolean })
 
   const totalDays = daysInMonth(calMonth)
   const firstDayKey = `${calMonth}-01`
-  const leadingBlanks = weekdayIndex(firstDayKey) // 0=Mon..6=Sun
+  const leadingBlanks = weekdayIndex(firstDayKey)
 
   const monthTxs = useMemo(
     () =>
@@ -168,96 +168,84 @@ export function FinancialCalendarView({ privateMode }: { privateMode: boolean })
   const unavailable = sync.status === 'error' || sync.status === 'offline'
 
   return (
-    <div className="space-y-4">
-      <section className="bento-card">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="toolbar-icon"
-              onClick={() => changeMonth(-1)}
-              aria-label="Önceki ay"
-            >
-              <ChevronLeft size={17} aria-hidden="true" />
-            </button>
-            <h2 className="min-w-[140px] text-center text-title font-semibold text-ink" aria-live="polite">
-              {monthLabel(calMonth)}
-            </h2>
-            <button
-              type="button"
-              className="toolbar-icon"
-              onClick={() => changeMonth(1)}
-              aria-label="Sonraki ay"
-            >
-              <ChevronRight size={17} aria-hidden="true" />
-            </button>
+    <div className="tx-calendar-layout">
+      {/* Compact Hairline Month Summary Strip (replaces 4 card-in-card boxes) */}
+      {monthReady && (
+        <dl className="tx-cal-strip">
+          <div>
+            <dt>Net harcama</dt>
+            <dd className="num">
+              {privateMode ? '••••' : <MoneyValue value={monthSpend} duration={0} />}
+            </dd>
           </div>
+          <div>
+            <dt>Gelir</dt>
+            <dd className="num text-positive">
+              {privateMode ? '••••' : monthIncome > 0 ? <MoneyValue value={monthIncome} duration={0} /> : '—'}
+            </dd>
+          </div>
+          <div>
+            <dt>Aktif gün</dt>
+            <dd className="num">
+              {activeDaysCount}/{totalDays}
+            </dd>
+          </div>
+          <div>
+            <dt>Önemli tarih</dt>
+            <dd className="num text-warning">{milestoneCount}</dd>
+          </div>
+        </dl>
+      )}
 
-          {monthReady && (
-            <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-positive" /> Gelir / Maaş
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-warning" /> Ekstre Kesim
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-negative" /> Son Ödeme
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <i className="h-2.5 w-2.5 rounded-full bg-[#38BDF8]" /> Abonelik
-              </span>
+      <div className="tx-cal-grid-wrap">
+        <section className="neta-surface tx-cal-card">
+          <div className="tx-cal-head">
+            <div className="tx-cal-nav">
+              <button
+                type="button"
+                className="toolbar-icon"
+                onClick={() => changeMonth(-1)}
+                aria-label="Önceki ay"
+              >
+                <ChevronLeft size={17} aria-hidden="true" />
+              </button>
+              <h2 className="tx-cal-month" aria-live="polite">
+                {monthLabel(calMonth)}
+              </h2>
+              <button
+                type="button"
+                className="toolbar-icon"
+                onClick={() => changeMonth(1)}
+                aria-label="Sonraki ay"
+              >
+                <ChevronRight size={17} aria-hidden="true" />
+              </button>
             </div>
-          )}
-        </div>
 
-        {!monthReady && (
-          <div className="mt-4 space-y-3">
-            <p className="text-body text-muted" role="status">
-              {unavailable ? 'Bu ayın kayıtları yüklenemedi.' : 'Takvim kayıtları yükleniyor…'}
-            </p>
-            {unavailable ? (
-              <Button size="sm" onClick={syncNow}>Yeniden dene</Button>
-            ) : (
-              <div aria-hidden="true" className="space-y-3">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-16 w-full" />)}
-                </div>
-                <Skeleton className="h-64 w-full" />
+            {monthReady && (
+              <div className="tx-cal-legend">
+                <span><i className="bg-positive" /> Gelir</span>
+                <span><i className="bg-warning" /> Kesim</span>
+                <span><i className="bg-negative" /> Ödeme</span>
+                <span><i className="bg-[#38BDF8]" /> Abonelik</span>
               </div>
             )}
           </div>
-        )}
 
-        {monthReady && (
-          <>
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
-                <span className="text-label text-muted">Net harcama</span>
-                <strong className="mt-1 block break-words text-body font-semibold text-ink">
-                  {privateMode ? 'Gizli' : <MoneyValue value={monthSpend} />}
-                </strong>
-              </div>
-              <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
-                <span className="text-label text-muted">Kaydedilen gelir</span>
-                <strong className="mt-1 block break-words text-body font-semibold text-positive">
-                  {privateMode ? 'Gizli' : monthIncome > 0 ? <MoneyValue value={monthIncome} /> : '—'}
-                </strong>
-              </div>
-              <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
-                <span className="text-label text-muted">Kayıt olan gün</span>
-                <strong className="mt-1 block text-body font-semibold tabular-nums text-ink">
-                  {activeDaysCount} / {totalDays} gün
-                </strong>
-              </div>
-              <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
-                <span className="text-label text-muted">Ödeme ve kesim</span>
-                <strong className="mt-1 block text-body font-semibold tabular-nums text-warning">
-                  {milestoneCount} önemli tarih
-                </strong>
-              </div>
+          {!monthReady && (
+            <div className="mt-4 space-y-3">
+              <p className="text-body text-muted" role="status">
+                {unavailable ? 'Bu ayın kayıtları yüklenemedi.' : 'Takvim kayıtları yükleniyor…'}
+              </p>
+              {unavailable ? (
+                <Button size="sm" onClick={syncNow}>Yeniden dene</Button>
+              ) : (
+                <Skeleton className="h-64 w-full" />
+              )}
             </div>
+          )}
 
+          {monthReady && (
             <div className="mizan-cal-window" role="region" aria-label="Takvim günleri" tabIndex={0}>
               <div className="mizan-cal-weekdays" aria-hidden="true">
                 {WEEKDAY_SHORT.map((w) => (
@@ -328,10 +316,8 @@ export function FinancialCalendarView({ privateMode }: { privateMode: boolean })
                           <span>{moneyCompact(spend)}</span>
                         ) : !privateMode && income > 0 ? (
                           <span className="text-positive">+{moneyCompact(income)}</span>
-                        ) : hasDue && hasCutoff ? (
-                          <span className="text-negative">Kesim · Ödeme</span>
                         ) : hasDue ? (
-                          <span className="text-negative">Son Ödeme</span>
+                          <span className="text-negative">Ödeme</span>
                         ) : hasCutoff ? (
                           <span className="text-warning">Kesim</span>
                         ) : null}
@@ -341,81 +327,73 @@ export function FinancialCalendarView({ privateMode }: { privateMode: boolean })
                 })}
               </div>
             </div>
-          </>
-        )}
-      </section>
-
-      {monthReady && (
-        <section className="bento-card">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3.5">
-            <h2 className="text-title font-semibold text-ink" aria-live="polite">{fullDayLabel(selectedDay)}</h2>
-          </div>
-
-          {selectedCell && selectedCell.events.filter((e) => e.type !== 'income').length > 0 && (
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {selectedCell.events
-                .filter((e) => e.type !== 'income')
-                .map((ev, idx) => (
-                  <div
-                    key={`${ev.label}-${idx}`}
-                    className={clsx(
-                      'flex items-center justify-between gap-3 rounded-[var(--radius)] border px-3.5 py-2.5 text-label',
-                      ev.type === 'due'
-                        ? 'border-negative/30 bg-negative-soft/45'
-                        : 'border-line bg-sunken',
-                    )}
-                  >
-                    <span className="flex items-center gap-2 font-semibold text-ink">
-                      {ev.type === 'recurring' ? (
-                        <Repeat size={15} className="text-[#38BDF8]" />
-                      ) : ev.type === 'due' ? (
-                        <CalendarClock size={15} className="text-negative" />
-                      ) : (
-                        <CreditCard size={15} className="text-warning" />
-                      )}
-                      {ev.label}
-                    </span>
-                    {!privateMode && ev.amount !== undefined && (
-                      <strong className="num text-ink">{money2(ev.amount)}</strong>
-                    )}
-                  </div>
-                ))}
-            </div>
-          )}
-
-          {selectedCell && selectedCell.txs.length > 0 ? (
-            <div className="mt-3">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-label text-muted">
-                <span>{count(selectedCell.txs.length)} kayıt</span>
-                {!privateMode && (
-                  <span className="num font-semibold text-ink">
-                    Günlük net harcama: {money2(selectedCell.spend)}
-                  </span>
-                )}
-              </div>
-              <ul className="divide-y divide-line">
-                {selectedCell.txs.map((tx) => (
-                  <TransactionRow
-                    key={tx.id}
-                    tx={tx}
-                    hideAmount={privateMode}
-                    open={expandedTx === tx.id}
-                    onToggle={() => {
-                      hapticTap()
-                      setExpandedTx((prev) => (prev === tx.id ? null : tx.id))
-                    }}
-                    onDone={() => setExpandedTx(null)}
-                  />
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p className="mt-4 text-label text-muted">
-              Bu güne ait harcama veya gelir kaydı bulunmuyor.
-            </p>
           )}
         </section>
-      )}
+
+        {monthReady && (
+          <section className="neta-surface tx-cal-detail">
+            <header className="tx-cal-detail__head">
+              <h2 aria-live="polite">{fullDayLabel(selectedDay)}</h2>
+              {selectedCell && !privateMode && selectedCell.spend > 0 && (
+                <span className="num tx-cal-detail__sum">−{money2(selectedCell.spend)}</span>
+              )}
+            </header>
+
+            {selectedCell && selectedCell.events.filter((e) => e.type !== 'income').length > 0 && (
+              <ul className="tx-cal-events">
+                {selectedCell.events
+                  .filter((e) => e.type !== 'income')
+                  .map((ev, idx) => (
+                    <li
+                      key={`${ev.label}-${idx}`}
+                      className={clsx('tx-cal-event', ev.type === 'due' && 'is-due')}
+                    >
+                      <span className="tx-cal-event__label">
+                        {ev.type === 'recurring' ? (
+                          <Repeat size={15} className="text-[#38BDF8]" />
+                        ) : ev.type === 'due' ? (
+                          <CalendarClock size={15} className="text-negative" />
+                        ) : (
+                          <CreditCard size={15} className="text-warning" />
+                        )}
+                        <span>{ev.label}</span>
+                      </span>
+                      {!privateMode && ev.amount !== undefined && (
+                        <strong className="num">{money2(ev.amount)}</strong>
+                      )}
+                    </li>
+                  ))}
+              </ul>
+            )}
+
+            {selectedCell && selectedCell.txs.length > 0 ? (
+              <div className="tx-cal-txs">
+                <p className="tx-cal-txs__count">{count(selectedCell.txs.length)} kayıt</p>
+                <ul className="divide-y divide-line">
+                  {selectedCell.txs.map((tx) => (
+                    <TransactionRow
+                      key={tx.id}
+                      tx={tx}
+                      hideAmount={privateMode}
+                      hideDate
+                      open={expandedTx === tx.id}
+                      onToggle={() => {
+                        hapticTap()
+                        setExpandedTx((prev) => (prev === tx.id ? null : tx.id))
+                      }}
+                      onDone={() => setExpandedTx(null)}
+                    />
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="tx-cal-empty">
+                Bu güne ait harcama veya gelir kaydı bulunmuyor.
+              </p>
+            )}
+          </section>
+        )}
+      </div>
     </div>
   )
 }

@@ -11,10 +11,32 @@ import { RouteLink } from './RouteLink'
 
 type Navigate = (view: ViewId) => void
 
-function NavLink({ item, view, onSelect }: { item: NavItem; view: ViewId; onSelect: Navigate }) {
+function railCurrent(itemId: ViewId, view: ViewId): 'page' | 'location' | undefined {
+  if (view === itemId) return 'page'
+  if (itemId === 'cards' && (view === 'card-detail' || view === 'statement')) return 'location'
+  if (itemId === 'analysis' && (view === 'spending' || view === 'overview-detail')) return 'location'
+  return undefined
+}
+
+function NavLink({
+  item,
+  view,
+  onSelect,
+  rail = false,
+}: {
+  item: NavItem
+  view: ViewId
+  onSelect: Navigate
+  rail?: boolean
+}) {
   const { id, label, icon: Icon } = item
-  const current =
-    view === id ? 'page' : navigationSection(view) === id ? 'location' : undefined
+  const current = rail
+    ? railCurrent(id, view)
+    : view === id
+      ? 'page'
+      : navigationSection(view) === id
+        ? 'location'
+        : undefined
   return (
     <RouteLink view={id} onNavigate={onSelect} aria-current={current}>
       <Icon size={18} strokeWidth={current ? 2.1 : 1.75} aria-hidden="true" />
@@ -23,7 +45,7 @@ function NavLink({ item, view, onSelect }: { item: NavItem; view: ViewId; onSele
   )
 }
 
-/** Desktop slim obsidian/porcelain command rail (>= 800px). */
+/** Desktop slim obsidian/porcelain command rail (>= 1100px). */
 export function WorkspaceRail({
   view,
   onSelect,
@@ -41,7 +63,7 @@ export function WorkspaceRail({
         className="workspace-brand"
         aria-label="Neta ana sayfa"
       >
-        <Brand size={30} />
+        <Brand size={28} />
       </RouteLink>
 
       <div className="workspace-rail-actions">
@@ -69,7 +91,7 @@ export function WorkspaceRail({
 
       <nav aria-label="Ana gezinme" className="workspace-nav">
         {NAV.map((item) => (
-          <NavLink key={item.id} item={item} view={view} onSelect={onSelect} />
+          <NavLink key={item.id} item={item} view={view} onSelect={onSelect} rail />
         ))}
       </nav>
 
@@ -79,11 +101,13 @@ export function WorkspaceRail({
             item={{ id: 'assets', label: 'Varlıklar', icon: Coins }}
             view={view}
             onSelect={onSelect}
+            rail
           />
           <NavLink
             item={{ id: 'settings', label: 'Ayarlar', icon: Settings2 }}
             view={view}
             onSelect={onSelect}
+            rail
           />
         </nav>
       </div>
@@ -121,57 +145,72 @@ export function WorkspaceToolbar({
       aria-hidden={inactive || undefined}
       ref={(element) => element?.toggleAttribute('inert', inactive)}
     >
-      <div className="workspace-toolbar-context">
-        <RouteLink
-          view="overview"
-          onNavigate={onNavigate}
-          className="mobile-brand"
-          aria-label="Neta ana sayfa"
-        >
-          <BrandMark size={28} />
-        </RouteLink>
-        {showPeriod && <ScopeButton />}
-      </div>
-
-      <div className="toolbar-right">
-        <HeaderSearch
-          onNavigate={onNavigate}
-          privateMode={privateMode}
-          onTogglePrivate={onTogglePrivate}
-        />
-
-        <div className="toolbar-actions">
-          <button
-            type="button"
-            className="toolbar-icon"
-            onClick={() => {
-              hapticTap()
-              onTogglePrivate()
-            }}
-            aria-label={privateMode ? 'Tutarları göster' : 'Tutarları gizle'}
-            aria-pressed={privateMode}
-            title={privateMode ? 'Tutarları göster' : 'Gizlilik modu'}
-          >
-            {privateMode ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
-          </button>
-
-          <AccountPanel onOpen={sheets.openAccount} compact />
-
+      <div className="workspace-toolbar-bar">
+        <div className="workspace-toolbar-context">
           <RouteLink
-            view="settings"
+            view="overview"
             onNavigate={onNavigate}
-            aria-label="Ayarlar"
-            className="toolbar-icon toolbar-settings"
+            className="mobile-brand"
+            aria-label="Neta ana sayfa"
           >
-            <Settings2 size={17} aria-hidden="true" />
+            <BrandMark size={26} />
           </RouteLink>
+          {showPeriod && <ScopeButton />}
+        </div>
+
+        <div className="toolbar-right">
+          <HeaderSearch
+            onNavigate={onNavigate}
+            privateMode={privateMode}
+            onTogglePrivate={onTogglePrivate}
+          />
+
+          <div className="toolbar-actions">
+            <button
+              type="button"
+              className="toolbar-icon"
+              onClick={() => {
+                hapticTap()
+                onTogglePrivate()
+              }}
+              aria-label={privateMode ? 'Tutarları göster' : 'Tutarları gizle'}
+              aria-pressed={privateMode}
+              title={privateMode ? 'Tutarları göster' : 'Gizlilik modu'}
+            >
+              {privateMode ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+            </button>
+
+            <AccountPanel onOpen={sheets.openAccount} compact />
+
+            <RouteLink
+              view="settings"
+              onNavigate={onNavigate}
+              aria-label="Ayarlar"
+              className="toolbar-icon toolbar-settings"
+            >
+              <Settings2 size={17} aria-hidden="true" />
+            </RouteLink>
+          </div>
         </div>
       </div>
+
+      {/* Tablet navigation strip (768px–1099px only) */}
+      <nav aria-label="Tablet gezinme" className="workspace-tablet-nav">
+        {NAV.map((item) => (
+          <NavLink key={item.id} item={item} view={view} onSelect={onNavigate} rail />
+        ))}
+        <NavLink
+          item={{ id: 'assets', label: 'Varlıklar', icon: Coins }}
+          view={view}
+          onSelect={onNavigate}
+          rail
+        />
+      </nav>
     </header>
   )
 }
 
-/** Translucent iOS-native 5-tab bottom dock (< 800px). */
+/** Translucent iOS-native 5-tab bottom dock (< 768px). */
 export const BottomNav = memo(function BottomNav({
   view,
   onSelect,

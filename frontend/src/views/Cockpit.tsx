@@ -2,6 +2,8 @@ import { useMemo } from 'react'
 import {
   ArrowRight,
   CalendarClock,
+  ChevronRight,
+  Coins,
   CreditCard,
   FileText,
   LockKeyhole,
@@ -13,9 +15,11 @@ import { RouteLink } from '../app/RouteLink'
 import { useMobileWorkspace } from '../app/ResponsiveFlowHost'
 import type { ViewId } from '../app/navigation'
 import { useSheets } from '../app/sheets'
-import { useDerivedAnalytics } from '../store/AppStore'
+import { useDerivedAnalytics, useFinancialData } from '../store/AppStore'
 import { effectiveDate } from '../domain/types'
 import { categoryColor, categoryLabel } from '../domain/categories'
+import { portfolioValue, type AssetQuotes } from '../domain/assets'
+import { cachedAssetRates, isQuoteAvailable } from '../platform/rates'
 import { money, money2, percent } from '../core/money'
 import { fullDayLabel } from '../core/date'
 import { hapticTap } from '../platform/haptics'
@@ -35,6 +39,7 @@ export function Cockpit({
   privateMode: boolean
 }) {
   const { openEntry, openIncomeEntry, openImport, openTransactions } = useSheets()
+  const { profile } = useFinancialData()
   const { overall } = useDerivedAnalytics()
   const mobile = useMobileWorkspace()
   const {
@@ -86,14 +91,44 @@ export function Cockpit({
     [rows],
   )
 
+  const portfolioSummary = useMemo(() => {
+    const holdings = profile.assets ?? []
+    if (!holdings.length) return null
+    const snapshot = cachedAssetRates()
+    const quotes: AssetQuotes = snapshot
+      ? Object.fromEntries(
+          Object.entries(snapshot.quotes).filter((entry) => isQuoteAvailable(entry[1])),
+        )
+      : {}
+    const valuation = portfolioValue(holdings, quotes)
+    const hasValuedHoldings = valuation.missing < holdings.length
+    const totalValue = valuation.total ?? (hasValuedHoldings ? valuation.knownValue : null)
+    return {
+      count: holdings.length,
+      total: totalValue,
+    }
+  }, [profile.assets])
+
+  const nextDue = upcoming[0] ?? null
   const hasData = recent.length > 0 || spend > 0 || income > 0
   const residual = income - spend
-  const spendRatio =
-    income > 0
-      ? Math.min(100, Math.round((spend / income) * 100))
-      : limit > 0
-        ? Math.min(100, Math.round((spend / limit) * 100))
-        : 0
+
+  // Honest ratio: when a monthly limit is set, show actual spend/limit %; otherwise spend/income %.
+  const hasLimit = limit > 0
+  const ratioRaw = hasLimit
+    ? Math.round((spend / limit) * 100)
+    : income > 0
+      ? Math.round((spend / income) * 100)
+      : 0
+  const ratioBarWidth = Math.min(100, Math.max(0, ratioRaw))
+  const ratioTone =
+    ratioRaw > 100
+      ? 'negative'
+      : ratioRaw >= 80
+        ? 'warning'
+        : hasLimit
+          ? 'positive'
+          : 'neutral'
   const savingsPct = income > 0 ? Math.max(0, ((income - spend) / income) * 100) : null
 
   const addTransaction = () => {
@@ -106,14 +141,19 @@ export function Cockpit({
     openImport()
   }
 
+  const nextDueIso = nextDue
+    ? `${nextDue.date.getFullYear()}-${String(nextDue.date.getMonth() + 1).padStart(2, '0')}-${String(nextDue.date.getDate()).padStart(2, '0')}`
+    : null
+
   return (
     <div className="cockpit">
-      {/* Desktop Command Heading (Mobile relies on clean top header + direct hero) */}
+      {/* Desktop & Tablet Header — Mobile hides chrome heading and puts balance immediately at top */}
       <header className="cockpit-heading">
-        <div>
+        <div className="cockpit-heading__copy">
           <h1>Kokpit</h1>
-          <p className="cockpit-heading__period">{period}</p>
+          <span className="cockpit-heading__period">{period}</span>
         </div>
+        {/* Shown only on tablet (768–1099) where desktop rail is hidden */}
         <div className="cockpit-heading__actions">
           <button type="button" className="quiet-button" onClick={uploadStatement}>
             <Upload size={15} aria-hidden="true" /> Ekstre yükle
@@ -138,35 +178,30 @@ export function Cockpit({
         </div>
       )}
 
-      {/* Signature getquin-inspired 4-Metric Hairline Strip */}
-      <section className="cockpit-strip" aria-label={`${period} finansal özeti`}>
+      {/* Primary Net Balance & 3-Metric Hairline Strip */}
+      <section className="cockpit-strip" aria-label="Dönem özeti">
         <div className="cockpit-strip__lead">
-          <div className="cockpit-strip__lead-head">
-            <span className="cockpit-strip__label">
-              {income > 0 ? 'Gelirden kalan' : 'Net harcama'}
-            </span>
-            <span className="cockpit-strip__period-pill">{period}</span>
-          </div>
+          <span className="cockpit-strip__label">
+            {income > 0 ? 'Gelirden kalan' : 'Net harcama'}
+          </span>
           <Figure
             value={income > 0 ? residual : spend}
             privateMode={privateMode}
             prominent
-            tone={income > 0 ? (residual < 0 ? 'negative' : 'positive') : undefined}
+            tone={income > 0 ? (residual >= 0 ? 'positive' : 'negative') : undefined}
           />
-          <div className="cockpit-strip__sub">
-            {income > 0
-              ? savingsPct !== null && residual >= 0
-                ? `Tasarruf oranı %${savingsPct.toFixed(1).replace('.', ',')}`
-                : 'Harcamalar kayıtlı gelirin üzerinde'
+          <p className="cockpit-strip__sub">
+            {income > 0 && savingsPct !== null
+              ? `${percent(savingsPct)} tasarruf · ${spendCount} harcama`
               : spendCount > 0
-                ? `${spendCount} gider kaydı`
-                : 'Gelir veya ekstre ekleyerek dengeni gör'}
-          </div>
+                ? `${spendCount} harcama kaydı`
+                : 'İlk kaydını veya PDF ekstreni ekle'}
+          </p>
         </div>
 
         <dl className="cockpit-strip__metrics">
           <div className="cockpit-strip__cell">
-            <dt>Kaydedilen gelir</dt>
+            <dt>Gelir</dt>
             <dd>
               {income > 0 ? (
                 <Figure value={income} privateMode={privateMode} tone="positive" />
@@ -197,30 +232,40 @@ export function Cockpit({
           </div>
 
           <div className="cockpit-strip__cell">
-            <dt>{limit > 0 ? 'Limit kullanımı' : 'Harcama oranı'}</dt>
+            <dt>{hasLimit ? 'Limit kullanımı' : 'Harcama oranı'}</dt>
             <dd className="cockpit-strip__ratio">
               <div className="cockpit-strip__bar" aria-hidden="true">
                 <span
                   style={{
-                    width: `${spendRatio}%`,
+                    width: `${ratioBarWidth}%`,
                     background:
-                      spendRatio > 95
+                      ratioTone === 'negative'
                         ? 'var(--negative)'
-                        : spendRatio >= 75
+                        : ratioTone === 'warning'
                           ? 'var(--warning)'
-                          : 'var(--text)',
+                          : ratioTone === 'positive'
+                            ? 'var(--positive)'
+                            : 'var(--text)',
                   }}
                 />
               </div>
-              <span className="num">
-                {privateMode ? '••' : income > 0 || limit > 0 ? `%${spendRatio}` : '—'}
+              <span
+                className={`num cockpit-strip__pct ${
+                  ratioTone === 'negative'
+                    ? 'is-negative'
+                    : ratioTone === 'warning'
+                      ? 'is-warning'
+                      : ''
+                }`.trim()}
+              >
+                {privateMode ? '••' : hasLimit || income > 0 ? `%${ratioRaw}` : '—'}
               </span>
             </dd>
           </div>
         </dl>
       </section>
 
-      {/* Mobile Primary Quick Actions (thumb-reachable without scrolling) */}
+      {/* Mobile Primary Quick Actions (thumb-reachable) */}
       <div className="cockpit-mobile-actions">
         <button type="button" className="primary-button" onClick={addTransaction}>
           <Plus size={16} aria-hidden="true" /> İşlem ekle
@@ -230,7 +275,54 @@ export function Cockpit({
         </button>
       </div>
 
-      {/* Main 12-Col Command Grid: Interactive Sankey + Budget & Top Categories */}
+      {/* Compact Critical Pulse Bar: Next card date + 1-tap Assets summary */}
+      {(!demo && (nextDueIso || portfolioSummary)) && (
+        <div className="cockpit-pulse-row">
+          {nextDue && nextDueIso && (
+            <RouteLink
+              view="card-detail"
+              routeId={nextDue.card.id}
+              onNavigate={onNavigate}
+              className="cockpit-pulse-link"
+            >
+              <span className="cockpit-pulse-link__icon" aria-hidden="true">
+                <CalendarClock size={16} />
+              </span>
+              <span className="cockpit-pulse-link__copy">
+                <strong>{nextDue.card.name}</strong>
+                <small>Yaklaşan kesim · {fullDayLabel(nextDueIso)}</small>
+              </span>
+              <ChevronRight size={16} className="cockpit-pulse-link__chevron" aria-hidden="true" />
+            </RouteLink>
+          )}
+
+          {portfolioSummary && (
+            <RouteLink
+              view="assets"
+              onNavigate={onNavigate}
+              className="cockpit-pulse-link"
+            >
+              <span className="cockpit-pulse-link__icon cockpit-pulse-link__icon--gold" aria-hidden="true">
+                <Coins size={16} />
+              </span>
+              <span className="cockpit-pulse-link__copy">
+                <strong>Varlıklar</strong>
+                <small>{portfolioSummary.count} birikim kalemi</small>
+              </span>
+              <span className="cockpit-pulse-link__value num">
+                {privateMode
+                  ? '••••'
+                  : portfolioSummary.total !== null
+                    ? money(portfolioSummary.total)
+                    : 'Görüntüle'}
+              </span>
+              <ChevronRight size={16} className="cockpit-pulse-link__chevron" aria-hidden="true" />
+            </RouteLink>
+          )}
+        </div>
+      )}
+
+      {/* Main 12-Col Command Grid: Interactive Sankey (7) + Budget & Top Categories (5) */}
       <div className="cockpit-main">
         <section className="cockpit-panel cockpit-flow" aria-label="Nakit akışı">
           <div className="cockpit-panel__head">
@@ -238,12 +330,12 @@ export function Cockpit({
               <h2>Nakit akışı</h2>
               <p className="cockpit-panel__desc">
                 {hasData
-                  ? 'Bir kategoriye dokunarak ilgili harcamalara geç.'
-                  : 'İlk kaydınla birlikte akış diyagramın burada oluşur.'}
+                  ? 'Kategoriye dokunup işlemlere geç.'
+                  : 'İlk kaydınla akış diyagramın burada oluşur.'}
               </p>
             </div>
-            <RouteLink view="overview-detail" onNavigate={onNavigate} className="text-button">
-              Ay analizi <ArrowRight size={15} aria-hidden="true" />
+            <RouteLink view="spending" onNavigate={onNavigate} className="text-button">
+              Detay <ArrowRight size={15} aria-hidden="true" />
             </RouteLink>
           </div>
 
@@ -251,7 +343,7 @@ export function Cockpit({
             <CashflowSankey
               inflows={sankeySeries.inflows}
               outflows={sankeySeries.outflows}
-              totalLabel={income > 0 ? `${period} toplam gelir` : `${period} toplam harcama`}
+              totalLabel={income > 0 ? 'Toplam gelir akışı' : 'Toplam harcama akışı'}
               privateMode={privateMode}
               compact={mobile}
               sample={demo}
@@ -317,11 +409,11 @@ export function Cockpit({
                 <Figure
                   value={Math.abs(limit - spend)}
                   privateMode={privateMode}
-                  tone={spend > limit ? 'negative' : undefined}
+                  tone={spend > limit ? 'negative' : 'positive'}
                 />
                 <p className="cockpit-budget__caption">
                   {spend > limit
-                    ? 'Aylık limitin üzerindesin'
+                    ? `${money(limit)} aylık limitin üzerindesin`
                     : `${money(limit)} limitten kalan pay`}
                 </p>
                 {!privateMode && (
@@ -349,7 +441,7 @@ export function Cockpit({
               <h2>Kategoriler</h2>
               {!demo && spending.categories.length > 0 && (
                 <RouteLink view="spending" onNavigate={onNavigate} className="text-button">
-                  Detay <ArrowRight size={14} aria-hidden="true" />
+                  Tümü <ArrowRight size={14} aria-hidden="true" />
                 </RouteLink>
               )}
             </div>
@@ -391,7 +483,7 @@ export function Cockpit({
         </div>
       </div>
 
-      {/* Lower 12-Col Grid: Recent Ledger + Recurring Subscriptions / Card Cutoffs */}
+      {/* Lower 12-Col Grid: Recent Ledger (7) + Recurring Subscriptions / Card Cutoffs (5) */}
       <div className="cockpit-lower">
         <section className="cockpit-panel cockpit-activity" aria-label="Son işlemler">
           <div className="cockpit-panel__head">
@@ -454,7 +546,7 @@ export function Cockpit({
                   >
                     <MerchantBadge name={item.label} category={item.category} compact round />
                     <span className="cockpit-sub-row__copy">
-                      <strong>{item.label}</strong>
+                      <strong>{formatRecurringLabel(item.label)}</strong>
                       <small>{item.cadenceLabel} · {item.occurrences} kez</small>
                     </span>
                     <strong className="cockpit-sub-row__amount num">
@@ -497,6 +589,15 @@ export function Cockpit({
   )
 }
 
+function formatRecurringLabel(raw: string): string {
+  const trimmed = raw.trim()
+  if (!trimmed || trimmed !== trimmed.toLocaleLowerCase('tr-TR')) return trimmed
+  return trimmed
+    .split(/\s+/)
+    .map((word) => word.charAt(0).toLocaleUpperCase('tr-TR') + word.slice(1))
+    .join(' ')
+}
+
 function Figure({
   value,
   privateMode,
@@ -510,9 +611,9 @@ function Figure({
 }) {
   const toneClass =
     tone === 'positive'
-      ? 'text-positive'
+      ? 'cockpit-amount--positive'
       : tone === 'negative'
-        ? 'text-negative'
+        ? 'cockpit-amount--negative'
         : ''
   const className = `cockpit-amount ${prominent ? 'cockpit-amount--lead' : ''} ${toneClass}`.trim()
   return privateMode ? (
@@ -521,6 +622,6 @@ function Figure({
       <span className="sr-only">Tutar gizli</span>
     </span>
   ) : (
-    <MoneyValue className={className} value={value} duration={prominent ? 380 : 0} />
+    <MoneyValue className={className} value={value} duration={0} />
   )
 }

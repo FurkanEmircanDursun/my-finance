@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { clsx } from 'clsx'
 
 export type SmartTone = 'safe' | 'caution' | 'critical' | 'accent' | 'gold'
@@ -23,29 +23,6 @@ export function toneColor(tone: SmartTone): string {
     default:
       return 'var(--accent)'
   }
-}
-
-/** Staggered entrance wrapper following MOTION.md (45ms cadence, 270ms cap). */
-export function Stagger({
-  index = 0,
-  as = 'div',
-  className,
-  children,
-}: {
-  index?: number
-  as?: 'div' | 'li'
-  className?: string
-  children: ReactNode
-}) {
-  const Tag = as
-  return (
-    <Tag
-      className={clsx('stagger-item', className)}
-      style={{ '--stagger-i': index } as CSSProperties}
-    >
-      {children}
-    </Tag>
-  )
 }
 
 /**

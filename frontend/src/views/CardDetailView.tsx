@@ -13,6 +13,7 @@ import { TransactionItem } from '../ui/TransactionItem'
 import { useTransactionDelete } from '../ui/useTransactionDelete'
 import { PhysicalCard } from '../ui/PhysicalCard'
 import { InteractiveDonutChart } from '../ui/charts'
+import { hapticTap } from '../platform/haptics'
 import { CardStatementStatus, useCardPeriods } from './CardsView'
 import '../styles/cards.css'
 
@@ -55,7 +56,7 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
     <div className="card-detail-page">
       {period && (
         <button type="button" className="card-back-button" onClick={onBack}>
-          <ArrowLeft size={17} aria-hidden="true" /> Geri dön
+          <ArrowLeft size={17} aria-hidden="true" /> Kartlar
         </button>
       )}
 
@@ -68,16 +69,23 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
         />
       ) : (
         <>
-          <header className="dashboard-title">
-            <div>
+          <header className="card-detail-head">
+            <div className="min-w-0">
               <h1>{period.name}</h1>
-              <p>
+              <p className="card-detail-head__sub">
                 {period.bank} · {month}
               </p>
             </div>
-            <Button variant="primary" onClick={() => sheets.openImport(importCardId)}>
-              <Upload size={16} aria-hidden="true" /> Ekstre yükle
-            </Button>
+            <button
+              type="button"
+              className="primary-button shrink-0"
+              onClick={() => {
+                hapticTap()
+                sheets.openImport(importCardId)
+              }}
+            >
+              <Upload size={15} aria-hidden="true" /> Ekstre yükle
+            </button>
           </header>
 
           <div className="card-detail-hero-grid">
@@ -90,9 +98,10 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
               amount={period.netSpend}
               amountLabel="Takvim ayı net harcama"
               badge={<CardStatementStatus period={period} />}
+              animatedAmount={false}
             />
 
-            <section className="bento-card card-period-summary" aria-labelledby="card-period-heading">
+            <section className="neta-surface card-period-summary" aria-labelledby="card-period-heading">
               <h2 id="card-period-heading">Dönem bilgileri</h2>
               <dl>
                 {period.cutoff && <div><dt>Ekstre kesimi</dt><dd>{fullDayLabel(period.cutoff)}</dd></div>}
@@ -105,7 +114,7 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
           {period.statements.length > 0 && (
             <section className="card-detail-documents">
               <h2>Ekstreler</h2>
-              <ul className="divide-y divide-line mizan-scroll-box mizan-scroll-box--sm">
+              <ul className="divide-y divide-line">
                 {[...period.statements]
                   .sort((a, b) => (b.periodEnd ?? '').localeCompare(a.periodEnd ?? ''))
                   .map((statement) => {
@@ -134,7 +143,7 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
                             <strong className="num font-semibold text-ink">
                               {debt === null ? '—' : money2(debt)}
                             </strong>
-                            <small>Bankanın dönem borcu</small>
+                            <small>Dönem borcu</small>
                           </span>
                           <ChevronRight size={17} className="text-faint" aria-hidden="true" />
                         </RouteLink>
@@ -146,9 +155,9 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
           )}
 
           <section className="card-detail-records">
-            <div className="workspace-section-heading">
+            <div className="neta-section-head">
               <h2>{month} hareketleri</h2>
-              <span>{rows.length} kayıt</span>
+              <span className="neta-section-head__meta num">{rows.length} kayıt</span>
             </div>
             {rows.length ? (
               <ul>
@@ -180,7 +189,7 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
                   onSelect={setActiveCat}
                   totalLabel="Kart harcaması"
                 />
-                <ul className="divide-y divide-line mizan-scroll-box mizan-scroll-box--sm">
+                <ul className="divide-y divide-line">
                   {categories.map((cat) => (
                     <li key={cat.id} className="flex items-center gap-3 py-2.5 text-body">
                       <CategoryBadge category={cat.id} size="xs" />
