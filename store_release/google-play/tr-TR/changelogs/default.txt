@@ -1,1 +1,1 @@
-Kokpit, seçili ayın gelirini, net harcamasını ve bütçe durumunu tek yerde gösteriyor. İşlem listesi ile takvim arasında filtreler ve seçili gün korunuyor. Kart, ekstre ve bütçe akışları sadeleşti. Formlarda hata mesajları ve geri alma seçenekleri iyileştirildi.
+Mobil arayüz sertleştirildi: yanlışlıkla zoom ve başlık/kartlarda metin seçimi engellendi, klavye açıldığında alt menü ve güvenli alan hizalaması iyileştirildi. Sekme ve alt sayfa (sheet) geçişleri akıcı hale getirildi; performans için arka plandaki sekmelerin gereksiz yenilenmesi azaltıldı.
