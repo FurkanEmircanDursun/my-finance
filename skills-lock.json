@@ -1,0 +1,47 @@
+{
+  "skills": {
+    "animate": {
+      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "computedHash": "c622e29fa956aea703dc4e2b8726d9a017d438beb284a60bc3fdb2540c602102",
+      "skillPath": "skills/animate/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "emil-design-eng": {
+      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "computedHash": "e1b377ccde1d32743d1d3f7d8626629deb8055c9114d180c184697928cc66cc6",
+      "skillPath": "skills/emil-design-eng/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "fix-layout-shift": {
+      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "computedHash": "793dcba8da9e496154aafad4619f16bb1aeedf563e8c0491de1574f97ca8e3ea",
+      "skillPath": "skills/fix-layout-shift/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "goldie": {
+      "commit": "699578cefe908141433489125599d12a29a9f8db",
+      "computedHash": "da317f8e7e454fa9345f487459e520689668c53e6791e8c038a5d7fe6944c00f",
+      "skillPath": "skills/goldie/SKILL.md",
+      "source": "software-mansion-labs/goldie",
+      "sourceType": "github"
+    },
+    "impeccable": {
+      "commit": "fd00b34ef636a3b69b82e500b18370664dc9274e",
+      "computedHash": "aa961604eb0ff06cbb77a93957b8cdf3d250a9effcd76ef034f8504ef668a340",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
+    },
+    "ux-audit": {
+      "commit": "6aa6d8b2ef4e9ecb03b483efbd72db86a717bbfc",
+      "computedHash": "4efca6f1a4cdea9374edfa770c23f863d7df1e306dce543b2bda262af21db557",
+      "skillPath": ".agents/skills/ux-audit/SKILL.md",
+      "source": "lobehub/lobehub",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

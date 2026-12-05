@@ -67,3 +67,12 @@ data/statement-audit-*.md
 /.playwright-cli/
 /output/
 /tmp/
+
+# Mizan workspace & sensitive files
+local.properties
+.env.*
+*.jks
+*.keystore
+*.pdf
+fixtures/raw/
+.agents-backup-*/
