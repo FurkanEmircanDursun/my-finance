@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Mizan</string>
-    <string name="share_to_mizan">Mizan’a Gönder</string>
-    <string name="title_activity_main">Mizan</string>
+    <string name="app_name">Neta</string>
+    <string name="share_to_mizan">Neta’ya Gönder</string>
+    <string name="title_activity_main">Neta</string>
     <string name="package_name">com.faraday.followfinance</string>
     <string name="custom_url_scheme">com.faraday.followfinance</string>
 </resources>

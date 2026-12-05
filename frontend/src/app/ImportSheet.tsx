@@ -95,7 +95,7 @@ export function ImportSheet({
       <FlowScreen
         open={open}
         onClose={onClose}
-        title={sharedFiles ? 'Mizan’a gönderilen ekstre' : 'Ekstre yükle'}
+        title={sharedFiles ? 'Neta’ya gönderilen ekstre' : 'Ekstre yükle'}
         size="wide"
       >
         <div className="mb-4 rounded-[var(--radius)] bg-sunken px-3.5 text-label text-muted">

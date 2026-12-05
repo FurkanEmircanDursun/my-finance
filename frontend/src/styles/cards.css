@@ -94,17 +94,14 @@
   display: flex;
   flex-direction: column;
   background-color: var(--bg-raised);
-  background-image: var(--surface-sheen);
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
   padding: 12px;
-  box-shadow: var(--shadow-card);
-  transition: border-color var(--dur-micro) var(--ease-smooth), box-shadow var(--dur-micro) var(--ease-smooth);
+  transition: border-color var(--dur-micro) var(--ease-smooth);
 }
 
 .card-period-item:hover {
   border-color: var(--line-strong);
-  box-shadow: var(--shadow-elevated);
 }
 
 .card-period-item--missing {
@@ -357,10 +354,8 @@
 .card-detail-records,
 .card-detail-categories {
   background-color: var(--bg-raised);
-  background-image: var(--surface-sheen);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
   padding: 22px 24px;
   margin-top: 16px;
 }

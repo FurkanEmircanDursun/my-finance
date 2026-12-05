@@ -26,7 +26,7 @@ export function BudgetRibbon({
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <span className="text-micro font-medium uppercase text-faint">Bütçe Kapasitesi</span>
+          <span className="text-micro font-medium text-faint">Bütçe kapasitesi</span>
           <h2 id="budget-title" className="mt-0.5 text-title font-semibold text-ink">
             Aylık harcama alanın
           </h2>

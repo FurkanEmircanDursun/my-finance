@@ -55,7 +55,7 @@ export function SplashScreen({ ready }: { ready: boolean }) {
         <div className="mizan-splash__ring">
           <BrandMark size={78} animated />
         </div>
-        <p className="mizan-splash__title">Mizan</p>
+        <p className="mizan-splash__title">Neta</p>
         <p className="mizan-splash__tag">Ayın dengesi, senin elinde.</p>
       </div>
     </div>

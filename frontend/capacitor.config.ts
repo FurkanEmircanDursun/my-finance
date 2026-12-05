@@ -7,7 +7,7 @@ const iosHasFirebase = existsSync(resolve(__dirname, 'ios/App/App/GoogleService-
 
 const config: CapacitorConfig = {
   appId: 'com.faraday.followfinance',
-  appName: 'Mizan',
+  appName: 'Neta',
   webDir: 'dist',
   loggingBehavior: 'debug',
   android: {

@@ -73,7 +73,6 @@
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: var(--text);
-  box-shadow: var(--shadow-card);
   transition:
     background-color var(--dur-micro) var(--ease-smooth),
     border-color var(--dur-micro) var(--ease-smooth),

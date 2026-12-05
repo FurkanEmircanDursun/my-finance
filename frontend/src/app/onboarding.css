@@ -90,11 +90,9 @@
 
 .onb-preview .onb-stat-kicker {
   display: block;
-  font-size: 0.72rem;
-  font-weight: 620;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-faint);
+  font-size: 0.78rem;
+  font-weight: 560;
+  color: var(--text-muted);
 }
 
 .onb-preview .onb-stat-hero {
@@ -275,7 +273,6 @@
   border-radius: 50%;
   background: var(--accent);
   border: 3px solid var(--bg-raised);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
   margin-top: -7.5px;
 }
 

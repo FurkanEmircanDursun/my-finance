@@ -190,14 +190,14 @@ export function SettingsPage({ onClose, onShowOnboarding }: {
         >
           <PrivacyPolicyLink />
           <p className="text-label leading-relaxed text-faint">
-            Mizan kişisel bütçe takip aracıdır; yatırım, vergi veya finansal danışmanlık sunmaz ve resmî banka kaydı
+            Neta kişisel bütçe takip aracıdır; yatırım, vergi veya finansal danışmanlık sunmaz ve resmî banka kaydı
             yerine geçmez.
           </p>
         </Disclosure>
 
         <Disclosure
           icon={<Compass size={17} />}
-          title="Mizan’ı keşfet"
+          title="Neta’yı keşfet"
           note="Ekstre, harcama, bütçe ve gizlilik özelliklerini örnek verilerle dene."
         >
           <Button onClick={onShowOnboarding}>Tanıtımı yeniden izle</Button>
@@ -276,7 +276,7 @@ export function SettingsPage({ onClose, onShowOnboarding }: {
         />
 
         <p className="pt-2 text-center text-label text-faint">
-          Mizan {__APP_VERSION__}
+          Neta {__APP_VERSION__}
         </p>
       </div>
     </div>

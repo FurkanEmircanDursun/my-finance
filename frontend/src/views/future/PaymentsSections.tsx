@@ -8,6 +8,7 @@ import type { RecurringPayment } from '../../analytics/types'
 import { count, money, signedPercent } from '../../core/money'
 import { fullDayLabel } from '../../core/date'
 import { categoryLabel } from '../../domain/categories'
+import { MerchantBadge } from '../../ui/MerchantBadge'
 
 export function FutureDisclosure({ title, description, children }: {
   title: string
@@ -84,8 +85,13 @@ export function RecurringPayments({ active, stopped, onOpen }: {
                     <button
                       type="button"
                       onClick={() => onOpen(payment)}
-                      className="flex min-h-[64px] w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-[var(--radius)] px-2 py-3 text-left transition-colors hover:bg-hover"
+                      className="flex min-h-[64px] w-full flex-wrap items-center gap-x-3.5 gap-y-2 rounded-[var(--radius)] px-2 py-3 text-left transition-colors hover:bg-hover"
                     >
+                      <MerchantBadge
+                        name={payment.label}
+                        category={payment.category}
+                        round
+                      />
                       <span className="min-w-[min(100%,11rem)] flex-1">
                         <span className="flex flex-wrap items-center gap-1.5">
                           <span className="min-w-0 break-words text-body font-medium text-ink">{payment.label}</span>

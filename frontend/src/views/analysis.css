@@ -19,18 +19,15 @@
   border-radius: var(--radius);
   border: 1px solid var(--line);
   background-color: var(--bg-raised);
-  background-image: var(--surface-sheen);
   color: var(--text);
   font-size: 0.875rem;
   font-weight: 500;
-  box-shadow: var(--shadow-card);
   transition: background-color var(--dur-micro) var(--ease-smooth), border-color var(--dur-micro) var(--ease-smooth), color var(--dur-micro) var(--ease-smooth);
 }
 
 .analysis-dest-card:hover {
-  border-color: var(--accent-border);
+  border-color: var(--line-strong);
   background-color: var(--bg-hover);
-  transform: translateY(-1px);
 }
 
 .analysis-dest-card svg:first-child {
@@ -47,7 +44,6 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--line);
   background-color: var(--bg-raised);
-  background-image: var(--surface-sheen);
 }
 
 .analysis-range > label {
@@ -85,23 +81,18 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--line);
   background-color: var(--bg-raised);
-  background-image: var(--surface-sheen);
-  box-shadow: var(--shadow-card);
   min-width: 0;
 }
 
 .analysis-habits > div {
   background: var(--bg-sunken);
-  box-shadow: none;
 }
 
 .analysis-summary dt,
 .analysis-habits dt {
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-faint);
+  color: var(--text-muted);
 }
 
 .analysis-summary dd,
@@ -248,9 +239,7 @@
   border-radius: var(--radius-lg);
   padding: 22px 24px;
   background-color: var(--bg-raised);
-  background-image: var(--surface-sheen);
   border: 1px solid var(--line);
-  box-shadow: var(--shadow-card);
 }
 
 .analysis-panel > header {
@@ -497,11 +486,9 @@
 }
 
 .analysis-table thead th {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.76rem;
   color: var(--text-faint);
-  font-weight: 620;
+  font-weight: 560;
   white-space: nowrap;
 }
 
@@ -694,8 +681,6 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--line);
   background-color: var(--bg-raised);
-  background-image: var(--surface-sheen);
-  box-shadow: var(--shadow-card);
 }
 
 .analysis-period-top {
@@ -756,11 +741,10 @@
 }
 
 .analysis-period-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
   flex-shrink: 0;
 }
 

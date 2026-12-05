@@ -1,33 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" fill="none">
-  <title>Mizan</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>Neta</title>
   <defs>
-    <linearGradient id="bg" x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#18202B"/>
-      <stop offset="55%" stop-color="#0D1219"/>
-      <stop offset="100%" stop-color="#07090D"/>
+    <linearGradient id="bg" x1="4" y1="2" x2="60" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#151921" />
+      <stop offset="52%" stop-color="#090B0F" />
+      <stop offset="100%" stop-color="#050608" />
     </linearGradient>
-    <linearGradient id="rim" x1="8" y1="2" x2="56" y2="62" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26"/>
-      <stop offset="50%" stop-color="#E2C27D" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#2BD49B" stop-opacity="0.34"/>
+    <linearGradient id="rim" x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0.32" />
     </linearGradient>
-    <radialGradient id="glow" cx="32" cy="44" r="22" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2BD49B" stop-opacity="0.34"/>
-      <stop offset="100%" stop-color="#2BD49B" stop-opacity="0"/>
+    <radialGradient id="aura" cx="32" cy="34" r="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0" />
     </radialGradient>
-    <linearGradient id="jade" x1="27" y1="38" x2="37" y2="50" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#5CF0BF"/>
-      <stop offset="100%" stop-color="#14B881"/>
+    <linearGradient id="left" x1="20" y1="16" x2="20" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B8C4D4" />
+      <stop offset="32%" stop-color="#F5F7FA" />
+      <stop offset="100%" stop-color="#FFFFFF" />
     </linearGradient>
-    <linearGradient id="sheen" x1="16" y1="18" x2="48" y2="46" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#D6DFEA"/>
+    <linearGradient id="right" x1="44" y1="16" x2="44" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="68%" stop-color="#F5F7FA" />
+      <stop offset="100%" stop-color="#B8C4D4" />
+    </linearGradient>
+    <linearGradient id="ribbon" x1="17" y1="16" x2="47" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6EE7B7" />
+      <stop offset="48%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#059669" />
     </linearGradient>
   </defs>
-  <rect x="1" y="1" width="62" height="62" rx="17" fill="url(#bg)"/>
-  <rect x="1" y="1" width="62" height="62" rx="17" fill="url(#glow)"/>
-  <rect x="1.5" y="1.5" width="61" height="61" rx="16.5" stroke="url(#rim)" stroke-width="1.2"/>
-  <line x1="12" y1="34.5" x2="52" y2="34.5" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1"/>
-  <path d="M16.5 46V21.5L32 35L47.5 21.5V46" stroke="url(#sheen)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M32 39.2L37.2 44.4L32 49.6L26.8 44.4Z" fill="url(#jade)"/>
+  <rect x="1" y="1" width="62" height="62" rx="16.5" fill="url(#bg)" />
+  <rect x="1" y="1" width="62" height="62" rx="16.5" fill="url(#aura)" />
+  <rect x="1.5" y="1.5" width="61" height="61" rx="16" stroke="url(#rim)" stroke-width="1.2" />
+  <rect x="16" y="16" width="8.5" height="32" rx="2.4" fill="url(#left)" />
+  <rect x="39.5" y="16" width="8.5" height="32" rx="2.4" fill="url(#right)" />
+  <path d="M16 19.5L24.5 31.8V16H18.4C17.07 16 16 17.07 16 18.4V19.5Z" fill="#060709" fill-opacity="0.32" />
+  <path d="M48 44.5L39.5 32.2V48H45.6C46.93 48 48 46.93 48 45.6V44.5Z" fill="#060709" fill-opacity="0.32" />
+  <path d="M18.4 16H24.6C25.45 16 26.24 16.43 26.71 17.13L47.55 44.32C48.36 45.38 47.6 48 45.6 48H39.4C38.55 48 37.76 47.57 37.29 46.87L16.45 19.68C15.64 18.62 16.4 16 18.4 16Z" fill="url(#ribbon)" />
 </svg>

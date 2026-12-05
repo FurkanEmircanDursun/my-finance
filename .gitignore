@@ -69,6 +69,7 @@ data/statement-audit-*.md
 /tmp/
 
 # Mizan workspace & sensitive files
+.firebase/
 local.properties
 .env.*
 *.jks

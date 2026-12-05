@@ -1,1 +1,1 @@
-Mobil arayüz sertleştirildi: yanlışlıkla zoom ve başlık/kartlarda metin seçimi engellendi, klavye açıldığında alt menü ve güvenli alan hizalaması iyileştirildi. Sekme ve alt sayfa (sheet) geçişleri akıcı hale getirildi; performans için arka plandaki sekmelerin gereksiz yenilenmesi azaltıldı.
+Neta 4.0 ile tasarım baştan sona yenilendi: yeni Neta marka kimliği ve katlanmış zümrüt N logosu, 5 adımlı OLED giriş deneyimi, etkileşimli Nakit Akışı Sankey diyagramı, cihaz içi işyeri marka rozetleri (MerchantBadge) ve keskin Geist tipografisi eklendi.

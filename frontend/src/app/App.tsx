@@ -55,6 +55,7 @@ import { ReleaseEntryGate } from './ReleaseEntryGate'
 import { ReleaseTour } from './ReleaseTour'
 import { AccountLegalGate } from './AccountLegalGate'
 import { AccessScreen } from './AccessScreen'
+import { PreLoginShowcase } from './PreLoginShowcase'
 import { PrivacyPolicyLink } from './legalLinks'
 import './workspace-shell.css'
 
@@ -125,7 +126,7 @@ export default function App() {
             <Locked key={dataEpoch}>
               {deletionRequested ? (
                 <AccessScreen title="Hesap silme">
-                  <Button onClick={dismissDeletionRequest}>Mizan’a dön</Button>
+                  <Button onClick={dismissDeletionRequest}>Neta’ya dön</Button>
                   <FeedbackProvider>
                     <Suspense fallback={<p role="status">Hesap işlemleri yükleniyor…</p>}>
                       <AccountSheet open startDeletion onClose={dismissDeletionRequest} />
@@ -174,6 +175,7 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [demoPreview, setDemoPreview] = useState(false)
+  const [tourPreview, setTourPreview] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const retry = sync.status === 'offline' || sync.status === 'error' || !!sessionError
 
@@ -181,7 +183,7 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
     if (authReady && !sessionBusy) {
       heading.current?.focus()
     }
-  }, [authReady, sessionBusy, authUser, demoPreview])
+  }, [authReady, sessionBusy, authUser, demoPreview, tourPreview])
 
   async function run(operation: () => Promise<void>) {
     setBusy(true)
@@ -193,6 +195,17 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
     } finally {
       setBusy(false)
     }
+  }
+
+  if (tourPreview && !authUser && authReady && !sessionBusy) {
+    return (
+      <ReleaseTour
+        replay
+        doneLabel="Giriş ekranına dön"
+        onDone={() => setTourPreview(false)}
+        legalLinks={<PrivacyPolicyLink />}
+      />
+    )
   }
 
   if (demoPreview && !authUser && authReady && !sessionBusy) {
@@ -207,9 +220,19 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
     )
   }
 
+  const showSplitPreLogin = !authUser && !onCancelDeletion
+
   return (
     <AccessScreen
-      title={authUser ? 'Hesabın hazırlanıyor' : onCancelDeletion ? 'Hesap silmek için giriş yap' : 'Mizan’a giriş yap'}
+      split={showSplitPreLogin}
+      showcase={showSplitPreLogin ? <PreLoginShowcase /> : undefined}
+      title={
+        authUser
+          ? 'Hesabın hazırlanıyor'
+          : onCancelDeletion
+            ? 'Hesap silmek için giriş yap'
+            : 'Tüm finansal dengen. Tek yerde.'
+      }
       headingRef={heading}
     >
       {(error || sessionError || authError) && (
@@ -235,7 +258,7 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
       ) : legacyMigration ? (
         <>
           <p className="text-body text-muted">
-            Bu cihazda eski Mizan kayıtları var. Bunları açık hesabına aktarabilir veya daha sonra aktarabilirsin.
+            Bu cihazda önceki uygulama sürümünden yerel kayıtlar var. Bunları açık hesabına aktarabilir veya daha sonra aktarabilirsin.
           </p>
           {legacyMigration.pinRequired && (
             <Field label="Eski uygulama PIN’i">
@@ -278,9 +301,16 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
       {!sessionBusy && authReady && !authUser && (
         <div className="access-panel__secondary">
           {onCancelDeletion ? (
-            <Button variant="ghost" onClick={onCancelDeletion}>Mizan’a dön</Button>
+            <Button variant="ghost" onClick={onCancelDeletion}>Neta’ya dön</Button>
           ) : (
-            <Button variant="ghost" onClick={() => setDemoPreview(true)}>Örnek bütçeyi incele</Button>
+            <div className="access-panel__secondary-row">
+              <Button variant="ghost" size="sm" onClick={() => setTourPreview(true)}>
+                Tanıtımı izle
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setDemoPreview(true)}>
+                Örnek bütçeyi incele
+              </Button>
+            </div>
           )}
           <PrivacyPolicyLink />
         </div>
@@ -674,7 +704,7 @@ function WorkspaceMessages({ covered }: { covered: boolean }) {
         <aside className="workspace-sync-notice" aria-live="polite">
           <p>
             {sync.error || 'Bağlantı kesildi.'}{' '}
-            {sync.pending > 0 && 'Bekleyen değişiklikler kaydedilene kadar Mizan’ı açık tut.'}
+            {sync.pending > 0 && 'Bekleyen değişiklikler kaydedilene kadar Neta’yı açık tut.'}
           </p>
           <Button size="sm" onClick={syncNow}>Yeniden eşitle</Button>
         </aside>

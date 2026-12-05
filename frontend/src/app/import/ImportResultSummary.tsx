@@ -84,11 +84,11 @@ export function ImportResultSummary({
               : 'Yeni işlem bulunamadı'
 
   const subtitle = allOwnershipBlocked
-    ? 'Mizan yalnızca senin adına kayıtlı ekstreleri kabul eder.'
+    ? 'Neta yalnızca senin adına kayıtlı ekstreleri kabul eder.'
     : allFailed
       ? 'Aşağıdaki dosyalardaki nedenleri inceleyip PDF önizleme ile kontrol edebilirsin.'
       : allAlready
-        ? `${count(alreadyImportedOutcomes.length)} dosya daha önce Mizan’a eklenmiş; mükerrer kayıt oluşturulmadı.`
+        ? `${count(alreadyImportedOutcomes.length)} dosya daha önce Neta’ya eklenmiş; mükerrer kayıt oluşturulmadı.`
         : hasEmptyStatement
           ? 'Bu dönemde harcama yok. Ekstrenin kesim tarihi kayıtlara eklendi.'
           : `${count(result.length)} dosya işlendi${alreadyImportedOutcomes.length > 0 ? ` · ${count(alreadyImportedOutcomes.length)} zaten yüklüydü` : ''}${failed.length > 0 ? ` · ${count(failed.length)} aktarılamadı` : ''}.`

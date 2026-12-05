@@ -8,7 +8,7 @@ export interface AppRoute { view: ViewId; cardId?: string; statementId?: string;
 export interface NavItem {
   id: ViewId
   label: string
-  icon: ComponentType<{ size?: number | string; className?: string }>
+  icon: ComponentType<{ size?: number | string; strokeWidth?: number | string; className?: string }>
 }
 
 /** 5-tab 2026 Super-App primary destinations. */

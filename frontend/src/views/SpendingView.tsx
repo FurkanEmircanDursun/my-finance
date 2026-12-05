@@ -1,10 +1,12 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, ChevronDown, Plus, Upload } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Badge, Button, Empty, Meter, Section } from '../ui/primitives'
 import { MonthlyFlowChart } from '../ui/charts'
 import { TrendPill } from '../ui/finance'
 import { MoneyValue } from '../ui/MoneyValue'
+import { MerchantBadge } from '../ui/MerchantBadge'
+import { buildMonthlySankeySeries, CashflowSankey } from '../ui/CashflowSankey'
 import { AnimatedProgress, Stagger } from '../ui/motion'
 import { money, money2, count, percent } from '../core/money'
 import { BreakdownFooter } from '../ui/breakdown'
@@ -34,6 +36,16 @@ export function SpendingView({ onNavigate, onBack, privateMode }: {
   const limit = state.profile.spendingLimit
   const latest = monthly[monthly.length - 1]
   const shownCategories = allCategories ? categories : categories.slice(0, 6)
+  const sankeySeries = useMemo(
+    () =>
+      buildMonthlySankeySeries({
+        income: totals.income,
+        netSpend: totals.netSpend,
+        categories,
+        maxCategories: 5,
+      }),
+    [totals.income, totals.netSpend, categories],
+  )
   const period = month === 'all' ? 'Tüm dönemler' : monthLabel(month)
   const heading = (
     <>
@@ -74,13 +86,16 @@ export function SpendingView({ onNavigate, onBack, privateMode }: {
                 <button
                   type="button"
                   onClick={() => openTransactions({ merchant: merchant.merchant, title: merchant.label, overall: history })}
-                  className="flex min-h-[56px] w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-[var(--radius)] px-2.5 py-2.5 text-left transition-colors hover:bg-hover"
+                  className="flex min-h-[56px] w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[var(--radius)] px-2.5 py-2.5 text-left transition-colors hover:bg-hover"
                 >
-                  <span className="min-w-0">
-                    <span className="block break-words text-body font-medium text-ink">{merchant.label}</span>
-                    <span className="mt-0.5 block text-label text-muted">
-                      {categoryLabel(merchant.category)} · {count(merchant.count)} işlem
-                      {!privateMode && <> · Ortanca <span className="num">{money2(merchant.median)}</span></>}
+                  <span className="flex min-w-0 items-center gap-3">
+                    <MerchantBadge name={merchant.label} category={merchant.category} compact />
+                    <span className="min-w-0">
+                      <span className="block break-words text-body font-medium text-ink">{merchant.label}</span>
+                      <span className="mt-0.5 block text-label text-muted">
+                        {categoryLabel(merchant.category)} · {count(merchant.count)} işlem
+                        {!privateMode && <> · Ortanca <span className="num">{money2(merchant.median)}</span></>}
+                      </span>
                     </span>
                   </span>
                   {!privateMode && <span className="num break-words text-body font-semibold text-ink">{money2(merchant.total)}</span>}
@@ -99,13 +114,16 @@ export function SpendingView({ onNavigate, onBack, privateMode }: {
                 <button
                   type="button"
                   onClick={() => openTransactions({ merchant: habit.merchant, title: habit.label, overall: history })}
-                  className="flex min-h-[56px] w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-[var(--radius)] px-2.5 py-2.5 text-left transition-colors hover:bg-hover"
+                  className="flex min-h-[56px] w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[var(--radius)] px-2.5 py-2.5 text-left transition-colors hover:bg-hover"
                 >
-                  <span className="min-w-0">
-                    <span className="block break-words text-body font-medium text-ink">{habit.label}</span>
-                    <span className="mt-0.5 block text-label text-muted">
-                      Ayda {habit.perMonth.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} kez
-                      {!privateMode && <> · Ortanca <span className="num">{money(habit.medianAmount)}</span></>}
+                  <span className="flex min-w-0 items-center gap-3">
+                    <MerchantBadge name={habit.label} category={habit.category} compact round />
+                    <span className="min-w-0">
+                      <span className="block break-words text-body font-medium text-ink">{habit.label}</span>
+                      <span className="mt-0.5 block text-label text-muted">
+                        Ayda {habit.perMonth.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} kez
+                        {!privateMode && <> · Ortanca <span className="num">{money(habit.medianAmount)}</span></>}
+                      </span>
                     </span>
                   </span>
                   {!privateMode && <span className="num break-words text-body font-semibold text-ink">{money(habit.annualProjection)} / yıl</span>}
@@ -172,20 +190,20 @@ export function SpendingView({ onNavigate, onBack, privateMode }: {
 
       <Stagger index={0}>
         <section className="bento-card">
-          <div className="grid gap-3.5 sm:grid-cols-2">
-            <div className="rounded-[var(--radius)] border border-line bg-sunken p-4 sm:p-5">
-              <div className="text-micro font-medium uppercase text-faint">Net harcama</div>
-              <div className="mt-2 text-figure font-semibold text-ink">
+          <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+            <div className="pb-4 sm:pb-0 sm:pr-6">
+              <div className="text-label font-medium text-muted">Net harcama</div>
+              <div className="mt-1.5 text-figure font-semibold tracking-[-0.03em] text-ink">
                 <MoneyValue value={totals.netSpend} />
               </div>
             </div>
 
             {totals.income > 0 ? (
-              <div className="rounded-[var(--radius)] border border-line bg-sunken p-4 sm:p-5">
-                <div className="text-micro font-medium uppercase text-faint">Gelirden kalan</div>
+              <div className="pt-4 sm:pl-6 sm:pt-0">
+                <div className="text-label font-medium text-muted">Gelirden kalan</div>
                 <div
                   className={clsx(
-                    'mt-2 text-figure font-semibold',
+                    'mt-1.5 text-figure font-semibold tracking-[-0.03em]',
                     totals.net >= 0 ? 'text-positive' : 'text-negative',
                   )}
                 >
@@ -196,10 +214,10 @@ export function SpendingView({ onNavigate, onBack, privateMode }: {
               <button
                 type="button"
                 onClick={openIncomeEntry}
-                className="rounded-[var(--radius)] border border-line bg-sunken p-4 text-left transition-colors duration-200 hover:border-accent-border hover:bg-hover sm:p-5"
+                className="pt-4 text-left transition-colors duration-150 hover:text-ink sm:pl-6 sm:pt-0"
               >
-                <div className="text-micro font-medium uppercase text-faint">Gelirden kalan</div>
-                <div className="num mt-2 text-figure font-semibold text-faint">—</div>
+                <div className="text-label font-medium text-muted">Gelirden kalan</div>
+                <div className="num mt-1.5 text-figure font-semibold text-faint">—</div>
                 <div className="mt-1 text-label font-medium text-accent-text">Gelirini gir →</div>
               </button>
             )}
@@ -209,7 +227,7 @@ export function SpendingView({ onNavigate, onBack, privateMode }: {
             type="button"
             onClick={() => setDetail((v) => !v)}
             aria-expanded={detail}
-            className="mt-3 flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius-sm)] px-2 text-label font-medium text-muted transition-colors hover:bg-hover hover:text-ink"
+            className="mt-4 flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius-sm)] px-2 text-label font-medium text-muted transition-colors hover:bg-hover hover:text-ink"
           >
             Harcama hesabını gör
             <ChevronDown size={15} className={clsx('transition-transform duration-200', detail && 'rotate-180')} />
@@ -230,6 +248,30 @@ export function SpendingView({ onNavigate, onBack, privateMode }: {
           )}
         </section>
       </Stagger>
+
+      {categories.length > 0 && (
+        <Stagger index={1}>
+          <section className="bento-card">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h2 className="text-title font-semibold text-ink">Nakit akışı diyagramı</h2>
+                <p className="mt-0.5 text-label text-muted">
+                  Gelirinden kategorilere ve kalan bakiyeye akış · filtrelemek için bir kategoriye dokun.
+                </p>
+              </div>
+              <span className="text-micro text-faint">{period}</span>
+            </div>
+            <CashflowSankey
+              inflows={sankeySeries.inflows}
+              outflows={sankeySeries.outflows}
+              privateMode={privateMode}
+              onSelectOutflow={(item) => {
+                if (item.categoryId) openTransactions({ category: item.categoryId })
+              }}
+            />
+          </section>
+        </Stagger>
+      )}
 
       <Stagger index={1}>
         <div className="bento-card">

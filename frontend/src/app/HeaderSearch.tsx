@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   Archive,
   ArrowDownLeft,
@@ -78,6 +79,10 @@ function ResultIcon({ doc, privateMode }: { doc: SearchDocument; privateMode: bo
   )
 }
 
+/**
+ * Linear / Raycast-grade instant Command Palette (⌘K / Ctrl+K on desktop,
+ * single-tap search icon on mobile). Opens with zero delay per motion rules.
+ */
 export function HeaderSearch({
   onNavigate,
   privateMode,
@@ -92,9 +97,12 @@ export function HeaderSearch({
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
-  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const listboxId = useId()
+
+  const isMac =
+    typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent)
 
   const corpus = useMemo(
     () =>
@@ -130,26 +138,48 @@ export function HeaderSearch({
     setActiveIndex(0)
   }, [query])
 
-  function moveOption(index: number) {
-    setActiveIndex(index)
-    const item = flatResults[index]
-    if (item) document.getElementById(`${listboxId}-opt-${item.doc.id}`)?.scrollIntoView({ block: 'nearest' })
-  }
+  const openPalette = useCallback(() => {
+    setOpen(true)
+    setActiveIndex(0)
+  }, [])
+
+  const closePalette = useCallback(() => {
+    setOpen(false)
+    setQuery('')
+    requestAnimationFrame(() => triggerRef.current?.focus())
+  }, [])
 
   useEffect(() => {
     if (!open) return
-    const onPointerDown = (event: MouseEvent | TouchEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false)
+    inputRef.current?.focus()
+  }, [open])
+
+  // Global ⌘K / Ctrl+K shortcut — instant toggle, zero animation
+  useEffect(() => {
+    const onGlobalKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setOpen((prev) => {
+          if (prev) {
+            setQuery('')
+            return false
+          }
+          setActiveIndex(0)
+          return true
+        })
       }
     }
-    document.addEventListener('mousedown', onPointerDown)
-    document.addEventListener('touchstart', onPointerDown, { passive: true })
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown)
-      document.removeEventListener('touchstart', onPointerDown)
+    window.addEventListener('keydown', onGlobalKeyDown)
+    return () => window.removeEventListener('keydown', onGlobalKeyDown)
+  }, [])
+
+  function moveOption(index: number) {
+    setActiveIndex(index)
+    const item = flatResults[index]
+    if (item) {
+      document.getElementById(`${listboxId}-opt-${item.doc.id}`)?.scrollIntoView({ block: 'nearest' })
     }
-  }, [open])
+  }
 
   function execute(doc: SearchDocument) {
     hapticTap()
@@ -215,134 +245,166 @@ export function HeaderSearch({
     open && flatResults[activeIndex] ? `${listboxId}-opt-${flatResults[activeIndex].doc.id}` : undefined
 
   return (
-    <div
-      className="header-search"
-      ref={rootRef}
-      onBlur={(event) => {
-        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
-      }}
-    >
-      <div className={`header-search__field${open ? ' is-open' : ''}`}>
-        <Search size={15} className="header-search__lens" aria-hidden="true" />
-        <input
-          ref={inputRef}
-          type="search"
-          role="combobox"
-          aria-expanded={open}
-          aria-controls={open ? listboxId : undefined}
-          aria-activedescendant={activeOptionId}
-          aria-autocomplete="list"
-          aria-label="Uygulamada akıllı arama"
-          autoComplete="off"
-          spellCheck={false}
-          value={query}
-          placeholder="Ara: market, benzin, ekstre, altın…"
-          className="header-search__input"
-          onClick={() => setOpen(true)}
-          onChange={(event) => {
-            setQuery(event.target.value)
-            if (!open) setOpen(true)
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowDown') {
-              event.preventDefault()
-              if (!open) setOpen(true)
-              else if (flatResults.length > 0) {
-                moveOption((activeIndex + 1) % flatResults.length)
-              }
-            } else if (event.key === 'ArrowUp') {
-              event.preventDefault()
-              if (flatResults.length > 0) {
-                moveOption((activeIndex - 1 + flatResults.length) % flatResults.length)
-              }
-            } else if (event.key === 'Enter' && open && flatResults[activeIndex]) {
-              event.preventDefault()
-              execute(flatResults[activeIndex].doc)
-            } else if (event.key === 'Escape') {
-              event.preventDefault()
-              if (query) {
-                setQuery('')
-              } else {
-                setOpen(false)
-              }
-            }
-          }}
-        />
-        {query && (
-          <button
-            type="button"
-            className="header-search__clear"
-            aria-label="Aramayı temizle"
-            onClick={() => {
-              setQuery('')
-              inputRef.current?.focus()
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="cmd-trigger"
+        onClick={openPalette}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label="Ara veya komut çalıştır"
+      >
+        <Search size={15} className="cmd-trigger__lens" aria-hidden="true" />
+        <span className="cmd-trigger__placeholder">Ara veya komut çalıştır…</span>
+        <kbd className="cmd-trigger__kbd" aria-hidden="true">
+          {isMac ? '⌘K' : 'Ctrl K'}
+        </kbd>
+      </button>
+
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="cmd-backdrop"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closePalette()
             }}
           >
-            <X size={14} aria-hidden="true" />
-          </button>
-        )}
-      </div>
+            <div
+              className="cmd-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Neta komut ve arama paleti"
+            >
+              <div className="cmd-input-row">
+                <Search size={16} className="cmd-input-row__lens" aria-hidden="true" />
+                <input
+                  ref={inputRef}
+                  type="search"
+                  role="combobox"
+                  aria-expanded={true}
+                  aria-controls={listboxId}
+                  aria-activedescendant={activeOptionId}
+                  aria-autocomplete="list"
+                  aria-label="Uygulamada akıllı arama"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={query}
+                  placeholder="İşlem, kategori, kart, ekstre veya komut ara…"
+                  className="cmd-input"
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'ArrowDown') {
+                      event.preventDefault()
+                      if (flatResults.length > 0) {
+                        moveOption((activeIndex + 1) % flatResults.length)
+                      }
+                    } else if (event.key === 'ArrowUp') {
+                      event.preventDefault()
+                      if (flatResults.length > 0) {
+                        moveOption((activeIndex - 1 + flatResults.length) % flatResults.length)
+                      }
+                    } else if (event.key === 'Enter' && flatResults[activeIndex]) {
+                      event.preventDefault()
+                      execute(flatResults[activeIndex].doc)
+                    } else if (event.key === 'Escape') {
+                      event.preventDefault()
+                      if (query) setQuery('')
+                      else closePalette()
+                    }
+                  }}
+                />
+                {query ? (
+                  <button
+                    type="button"
+                    className="header-search__clear"
+                    aria-label="Aramayı temizle"
+                    onClick={() => {
+                      setQuery('')
+                      inputRef.current?.focus()
+                    }}
+                  >
+                    <X size={15} aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="cmd-esc"
+                    aria-label="Kapat"
+                    onClick={closePalette}
+                  >
+                    ESC
+                  </button>
+                )}
+              </div>
 
-      {open && (
-        <div id={listboxId} role="listbox" aria-label="Arama sonuçları" className="header-search__dropdown">
-          {flatResults.length === 0 ? (
-            <div className="header-search__empty">
-              <p className="header-search__empty-title">
-                &ldquo;{query}&rdquo; için eşleşme bulunamadı
-              </p>
-              <p className="header-search__empty-hint">
-                Kategori, ekran, kart adı veya &ldquo;benzin&rdquo;, &ldquo;kahve&rdquo;, &ldquo;altın&rdquo;, &ldquo;ekstre&rdquo; gibi bir ifade dene.
-              </p>
-            </div>
-          ) : (
-            <div className="header-search__groups">
-              {grouped.map((section, sectionIdx) => {
-                const showGroupHeader = query.trim().length > 0 || sectionIdx === 0
-                return (
-                  <div key={section.group} className="header-search__group">
-                    {showGroupHeader && (
-                      <div className="header-search__group-label">{section.label}</div>
-                    )}
-                    {section.items.map((hit) => {
-                      const flatIdx = flatResults.indexOf(hit)
-                      const isActive = flatIdx === activeIndex
+              <div id={listboxId} role="listbox" aria-label="Arama sonuçları" className="cmd-results">
+                {flatResults.length === 0 ? (
+                  <div className="header-search__empty">
+                    <p className="header-search__empty-title">
+                      &ldquo;{query}&rdquo; için eşleşme bulunamadı
+                    </p>
+                    <p className="header-search__empty-hint">
+                      Kategori, ekran, kart adı veya &ldquo;market&rdquo;, &ldquo;altın&rdquo;, &ldquo;ekstre&rdquo; gibi bir ifade dene.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="header-search__groups">
+                    {grouped.map((section, sectionIdx) => {
+                      const showGroupHeader = query.trim().length > 0 || sectionIdx === 0
                       return (
-                        <button
-                          key={hit.doc.id}
-                          id={`${listboxId}-opt-${hit.doc.id}`}
-                          type="button"
-                          tabIndex={-1}
-                          role="option"
-                          aria-selected={isActive}
-                          className={`header-search__item${isActive ? ' is-active' : ''}`}
-                          onMouseEnter={() => setActiveIndex(flatIdx)}
-                          onMouseDown={(event) => {
-                            // Keep focus stable on desktop click before executing
-                            event.preventDefault()
-                          }}
-                          onClick={() => execute(hit.doc)}
-                        >
-                          <ResultIcon doc={hit.doc} privateMode={privateMode} />
-                          <span className="header-search__copy">
-                            <span className="header-search__title">{hit.doc.title}</span>
-                            {hit.doc.subtitle && (
-                              <span className="header-search__subtitle">{hit.doc.subtitle}</span>
-                            )}
-                          </span>
-                          {hit.doc.badge && (
-                            <span className="header-search__badge">{hit.doc.badge}</span>
+                        <div key={section.group} className="header-search__group">
+                          {showGroupHeader && (
+                            <div className="header-search__group-label">{section.label}</div>
                           )}
-                          <ChevronRight size={14} className="header-search__arrow" aria-hidden="true" />
-                        </button>
+                          {section.items.map((hit) => {
+                            const flatIdx = flatResults.indexOf(hit)
+                            const isActive = flatIdx === activeIndex
+                            return (
+                              <button
+                                key={hit.doc.id}
+                                id={`${listboxId}-opt-${hit.doc.id}`}
+                                type="button"
+                                tabIndex={-1}
+                                role="option"
+                                aria-selected={isActive}
+                                className={`header-search__item${isActive ? ' is-active' : ''}`}
+                                onMouseEnter={() => setActiveIndex(flatIdx)}
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={() => execute(hit.doc)}
+                              >
+                                <ResultIcon doc={hit.doc} privateMode={privateMode} />
+                                <span className="header-search__copy">
+                                  <span className="header-search__title">{hit.doc.title}</span>
+                                  {hit.doc.subtitle && (
+                                    <span className="header-search__subtitle">{hit.doc.subtitle}</span>
+                                  )}
+                                </span>
+                                {hit.doc.badge && (
+                                  <span className="header-search__badge">{hit.doc.badge}</span>
+                                )}
+                                <ChevronRight size={14} className="header-search__arrow" aria-hidden="true" />
+                              </button>
+                            )
+                          })}
+                        </div>
                       )
                     })}
                   </div>
-                )
-              })}
+                )}
+              </div>
+
+              <div className="cmd-footer" aria-hidden="true">
+                <span>↑↓ Gezin</span>
+                <span>↵ Seç</span>
+                <span>Esc Kapat</span>
+              </div>
             </div>
-          )}
-        </div>
-      )}
-    </div>
+          </div>,
+          document.body,
+        )}
+    </>
   )
 }

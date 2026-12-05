@@ -61,16 +61,16 @@ export function BudgetBalanceSection({
   const ruleSlices = useMemo<DonutSlice[]>(() => {
     const out: DonutSlice[] = []
     if (needTotal > 0) {
-      out.push({ id: 'need', label: 'Zorunlu İhtiyaç (%50 hedef)', value: needTotal, color: '#2BD49B' })
+      out.push({ id: 'need', label: 'Zorunlu İhtiyaç (%50 hedef)', value: needTotal, color: '#34D399' })
     }
     if (wantTotal > 0) {
-      out.push({ id: 'want', label: 'Esnek / Keyfi (%30 hedef)', value: wantTotal, color: '#FBBF24' })
+      out.push({ id: 'want', label: 'Esnek / Keyfi (%30 hedef)', value: wantTotal, color: '#D4AF6A' })
     }
     if (otherTotal > 0) {
       out.push({ id: 'other', label: 'Diğer / Sınıflanmayan', value: otherTotal, color: '#94A3B8' })
     }
     if (savingsTotal > 0) {
-      out.push({ id: 'save', label: 'Tasarruf / Kalan (%20 hedef)', value: savingsTotal, color: '#38BDF8' })
+      out.push({ id: 'save', label: 'Tasarruf / Kalan (%20 hedef)', value: savingsTotal, color: '#60A5FA' })
     }
     return out
   }, [needTotal, wantTotal, otherTotal, savingsTotal])
@@ -151,7 +151,7 @@ export function BudgetBalanceSection({
                     <AnimatedProgress
                       value={Math.min(100, needPct)}
                       max={100}
-                      color="#2BD49B"
+                      color="#34D399"
                       height={6}
                       className="mt-1.5"
                     />
@@ -169,7 +169,7 @@ export function BudgetBalanceSection({
                     <AnimatedProgress
                       value={Math.min(100, wantPct)}
                       max={100}
-                      color={wantPct > 35 ? 'var(--warning)' : '#FBBF24'}
+                      color={wantPct > 35 ? 'var(--warning)' : '#D4AF6A'}
                       height={6}
                       className="mt-1.5"
                     />
@@ -216,7 +216,7 @@ export function BudgetBalanceSection({
                     <AnimatedProgress
                       value={Math.min(100, savePct)}
                       max={100}
-                      color="#38BDF8"
+                      color="#60A5FA"
                       height={6}
                       className="mt-1.5"
                     />
@@ -254,7 +254,7 @@ export function BudgetBalanceSection({
                       <button
                         type="button"
                         onClick={() => onOpenCategory(b.category)}
-                        className="w-full rounded-[var(--radius)] border border-line bg-sunken p-3.5 text-left transition-colors hover:border-line-strong hover:bg-hover"
+                        className="w-full rounded-[var(--radius)] border border-line bg-transparent p-3.5 text-left transition-colors hover:border-line-strong hover:bg-hover"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="flex min-w-0 items-center gap-2 text-body font-medium text-ink">
@@ -292,7 +292,7 @@ export function BudgetBalanceSection({
                 <ul className="grid gap-2.5 sm:grid-cols-2">
                   {analysis.categories.slice(0, 6).map((cat) => (
                     <li key={cat.id} className="min-w-0">
-                      <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-line bg-sunken px-3 py-2.5">
+                      <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-line bg-transparent px-3 py-2.5">
                         <span className="flex min-w-0 items-center gap-2">
                           <i
                             className="h-2.5 w-2.5 shrink-0 rounded-full"

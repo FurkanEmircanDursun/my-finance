@@ -75,7 +75,7 @@ function AccountLegalPrompt({ uid, children }: { uid: string; children: ReactNod
         ) : (
           <>
             <p className="text-body text-muted">
-              Mizan hesabını kullanmadan önce belgeleri incele. İsteğe bağlı veri paylaşımlarını daha sonra
+              Neta hesabını kullanmadan önce belgeleri incele. İsteğe bağlı veri paylaşımlarını daha sonra
               Ayarlar’dan ayrı ayrı seçebilirsin.
             </p>
             <PrivacyPolicyLink documents={['notice', 'privacy', 'terms']} />

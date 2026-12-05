@@ -1,12 +1,12 @@
 {
-  "name": "Mizan — Ayın dengesi",
-  "short_name": "Mizan",
-  "description": "Gelirin, giderin ve sana kalan. Kişisel bütçenin tüm resmi.",
+  "name": "Neta — Paranın en net hâli",
+  "short_name": "Neta",
+  "description": "Gelirin, giderin ve sana kalan. Kişisel bütçenin en net resmi.",
   "lang": "tr",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0E1116",
-  "theme_color": "#161B22",
+  "background_color": "#060709",
+  "theme_color": "#0E1014",
   "icons": [
     { "src": "/mizan-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/mizan-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

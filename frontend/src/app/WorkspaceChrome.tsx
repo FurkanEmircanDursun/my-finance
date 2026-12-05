@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Settings2 } from 'lucide-react'
+import { Coins, Eye, EyeOff, Plus, Settings2, Upload } from 'lucide-react'
 import { memo } from 'react'
 import { Brand, BrandMark } from '../ui/Brand'
 import { hapticTap } from '../platform/haptics'
@@ -13,20 +13,17 @@ type Navigate = (view: ViewId) => void
 
 function NavLink({ item, view, onSelect }: { item: NavItem; view: ViewId; onSelect: Navigate }) {
   const { id, label, icon: Icon } = item
+  const current =
+    view === id ? 'page' : navigationSection(view) === id ? 'location' : undefined
   return (
-    <RouteLink
-      view={id}
-      onNavigate={onSelect}
-      aria-current={
-        view === id ? 'page' : navigationSection(view) === id ? 'location' : undefined
-      }
-    >
-      <Icon size={18} aria-hidden="true" />
+    <RouteLink view={id} onNavigate={onSelect} aria-current={current}>
+      <Icon size={18} strokeWidth={current ? 2.1 : 1.75} aria-hidden="true" />
       <span>{label}</span>
     </RouteLink>
   )
 }
 
+/** Desktop slim obsidian/porcelain command rail (>= 800px). */
 export function WorkspaceRail({
   view,
   onSelect,
@@ -34,16 +31,41 @@ export function WorkspaceRail({
   view: ViewId
   onSelect: Navigate
 }) {
+  const sheets = useSheets()
+
   return (
     <aside className="workspace-rail">
       <RouteLink
         view="overview"
         onNavigate={onSelect}
         className="workspace-brand"
-        aria-label="Mizan ana sayfa"
+        aria-label="Neta ana sayfa"
       >
-        <Brand size={34} />
+        <Brand size={30} />
       </RouteLink>
+
+      <div className="workspace-rail-actions">
+        <button
+          type="button"
+          className="primary-button w-full"
+          onClick={() => {
+            hapticTap()
+            sheets.openEntry()
+          }}
+        >
+          <Plus size={16} aria-hidden="true" /> İşlem ekle
+        </button>
+        <button
+          type="button"
+          className="quiet-button w-full"
+          onClick={() => {
+            hapticTap()
+            sheets.openImport()
+          }}
+        >
+          <Upload size={15} aria-hidden="true" /> Ekstre yükle
+        </button>
+      </div>
 
       <nav aria-label="Ana gezinme" className="workspace-nav">
         {NAV.map((item) => (
@@ -52,19 +74,24 @@ export function WorkspaceRail({
       </nav>
 
       <div className="workspace-rail-footer">
-        <nav aria-label="Uygulama tercihleri" className="workspace-nav">
+        <nav aria-label="Varlıklar ve tercihler" className="workspace-nav">
+          <NavLink
+            item={{ id: 'assets', label: 'Varlıklar', icon: Coins }}
+            view={view}
+            onSelect={onSelect}
+          />
           <NavLink
             item={{ id: 'settings', label: 'Ayarlar', icon: Settings2 }}
             view={view}
             onSelect={onSelect}
           />
         </nav>
-
       </div>
     </aside>
   )
 }
 
+/** Unified adaptive top bar: Desktop command bar / Mobile single-row iOS header. */
 export function WorkspaceToolbar({
   view,
   onNavigate,
@@ -99,50 +126,52 @@ export function WorkspaceToolbar({
           view="overview"
           onNavigate={onNavigate}
           className="mobile-brand"
-          aria-label="Mizan ana sayfa"
+          aria-label="Neta ana sayfa"
         >
-          <BrandMark size={30} />
+          <BrandMark size={28} />
         </RouteLink>
         {showPeriod && <ScopeButton />}
       </div>
 
-      <HeaderSearch
-        onNavigate={onNavigate}
-        privateMode={privateMode}
-        onTogglePrivate={onTogglePrivate}
-      />
-
-      <div className="toolbar-actions">
-        <button
-          type="button"
-          className="toolbar-icon"
-          onClick={() => {
-            hapticTap()
-            onTogglePrivate()
-          }}
-          aria-label={privateMode ? 'Tutarları göster' : 'Tutarları gizle'}
-          aria-pressed={privateMode}
-          title={privateMode ? 'Tutarları göster' : 'Gizlilik modu'}
-        >
-          {privateMode ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
-        </button>
-
-        <AccountPanel onOpen={sheets.openAccount} compact />
-
-        <RouteLink
-          view="settings"
+      <div className="toolbar-right">
+        <HeaderSearch
           onNavigate={onNavigate}
-          aria-label="Ayarlar"
-          className="toolbar-icon toolbar-settings"
-        >
-          <Settings2 size={17} aria-hidden="true" />
-        </RouteLink>
+          privateMode={privateMode}
+          onTogglePrivate={onTogglePrivate}
+        />
+
+        <div className="toolbar-actions">
+          <button
+            type="button"
+            className="toolbar-icon"
+            onClick={() => {
+              hapticTap()
+              onTogglePrivate()
+            }}
+            aria-label={privateMode ? 'Tutarları göster' : 'Tutarları gizle'}
+            aria-pressed={privateMode}
+            title={privateMode ? 'Tutarları göster' : 'Gizlilik modu'}
+          >
+            {privateMode ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+          </button>
+
+          <AccountPanel onOpen={sheets.openAccount} compact />
+
+          <RouteLink
+            view="settings"
+            onNavigate={onNavigate}
+            aria-label="Ayarlar"
+            className="toolbar-icon toolbar-settings"
+          >
+            <Settings2 size={17} aria-hidden="true" />
+          </RouteLink>
+        </div>
       </div>
     </header>
   )
 }
 
-
+/** Translucent iOS-native 5-tab bottom dock (< 800px). */
 export const BottomNav = memo(function BottomNav({
   view,
   onSelect,

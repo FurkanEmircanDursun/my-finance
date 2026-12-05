@@ -78,12 +78,11 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--line-strong);
   background-color: var(--bg-raised);
-  background-image: var(--surface-sheen);
   box-shadow: var(--shadow-overlay);
   display: flex;
   flex-direction: column;
   gap: 2px;
-  animation: mizan-rise-in 140ms var(--ease-spring) both;
+  animation: mizan-rise-in 140ms var(--ease-out) both;
 }
 
 .mizan-select-option {

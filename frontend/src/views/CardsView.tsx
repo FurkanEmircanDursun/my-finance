@@ -350,7 +350,7 @@ export function CardsView({ onOpenCard }: { onOpenCard: (cardId: string) => void
         open={editing !== null}
         onClose={() => setEditing(null)}
         title={editing === 'new' ? 'Kart ekle' : restoringCard ? 'Kartı geri ekle' : 'Kartı düzenle'}
-        description="Mizan, kartını ekstreler ve hatırlatmalar için kullanır."
+        description="Neta, kartını ekstreler ve hatırlatmalar için kullanır."
       >
         {editing && (
           <CardEditor

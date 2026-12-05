@@ -529,8 +529,8 @@ export function MonthAnalysisView({ onNavigate, privateMode }: OverviewProps) {
               ) : (
                 <section className="bento-card flex flex-1 flex-col justify-between">
                   <div>
-                    <span className="text-micro font-semibold uppercase text-faint">
-                      Bütçe Kapasitesi
+                    <span className="text-micro font-medium text-faint">
+                      Bütçe kapasitesi
                     </span>
                     <h2 className="mt-1 text-title font-semibold text-ink">
                       {privateMode ? 'Gizlilik modu açık' : 'Aylık harcama alanın'}
@@ -745,7 +745,7 @@ export function MonthAnalysisView({ onNavigate, privateMode }: OverviewProps) {
       {!demo && show('discover') && (
         <details className="month-detail" open>
           <summary>
-            <span>Mizan’ı kur ve keşfet</span>
+            <span>Neta’yı kur ve keşfet</span>
             <ChevronDown size={18} className="transition-transform duration-200" />
           </summary>
           <div className="month-detail-body">

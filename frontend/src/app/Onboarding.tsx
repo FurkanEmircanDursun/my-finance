@@ -396,7 +396,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                   className="onb-primary mt-6 w-full"
                   onClick={() => finish()}
               >
-                Mizan’ı aç <ArrowRight size={17} aria-hidden="true" />
+                Neta’yı aç <ArrowRight size={17} aria-hidden="true" />
               </Button>
             </>
           )}
