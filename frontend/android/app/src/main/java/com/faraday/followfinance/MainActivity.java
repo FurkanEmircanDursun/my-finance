@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SharedPdfPlugin.class);
+        registerPlugin(NetaFileExportPlugin.class);
         super.onCreate(savedInstanceState);
         hardenWebView();
     }

@@ -1,21 +1,21 @@
-/**
- * Getting a file out of the app, and one in.
- *
- * Three ways out, in the order they are tried:
- *
- *   share     the system share sheet with the file attached — what a phone user
- *             expects, and the only route that works inside most mobile WebViews
- *   download  an `<a download>` — the desktop browser route
- *   (copy)    the caller offers "panoya kopyala" when neither is possible
- *
- * The Android shell has no filesystem plugin yet (`@capacitor/filesystem` would
- * need a native rebuild), so on a device that refuses both of the first two the
- * person is left with the clipboard — which is why every export screen offers it.
- */
+import { Capacitor, registerPlugin } from '@capacitor/core'
+
+const nativeFileExport = registerPlugin<{
+  save(options: { filename: string; text: string; mimeType: string }): Promise<{ saved: boolean }>
+}>('NetaFileExport')
 
 export type SaveOutcome = 'shared' | 'downloaded' | 'cancelled' | 'failed'
 
 export async function saveTextFile(filename: string, text: string, mime: string): Promise<SaveOutcome> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const { saved } = await nativeFileExport.save({ filename, text, mimeType: mime.split(';', 1)[0] })
+      return saved ? 'downloaded' : 'cancelled'
+    } catch {
+      return 'failed'
+    }
+  }
+
   const file = typeof File === 'function' ? new File([text], filename, { type: mime }) : null
 
   // Only a touch device is sent to the share sheet: on a desktop a download is

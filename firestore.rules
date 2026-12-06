@@ -218,7 +218,7 @@ service cloud.firestore {
     match /users/{uid}/legalReceipts/{version} {
       allow get: if isOwner(uid) && request.auth.token.firebase.sign_in_provider != 'anonymous';
       allow create: if isOwner(uid) && request.auth.token.firebase.sign_in_provider != 'anonymous' &&
-        version == '2026-11-28' && isValidLegalReceipt(request.resource.data) && allowsAccountWrites(uid);
+        version in ['2026-11-28', '2026-12-06'] && isValidLegalReceipt(request.resource.data) && allowsAccountWrites(uid);
     }
 
     // Complete owner collection queries used by onSnapshot/account deletion

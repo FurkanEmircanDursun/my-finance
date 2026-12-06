@@ -8,6 +8,7 @@ final class MizanBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(SharedPdfPlugin())
         bridge?.registerPluginInstance(MizanNavigationGesturesPlugin())
         bridge?.registerPluginInstance(MizanHapticsPlugin())
+        bridge?.registerPluginInstance(NetaFileExportPlugin())
     }
 }
 

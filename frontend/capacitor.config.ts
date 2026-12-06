@@ -9,7 +9,8 @@ const config: CapacitorConfig = {
   appId: 'com.faraday.followfinance',
   appName: 'Neta',
   webDir: 'dist',
-  loggingBehavior: 'debug',
+  // Native bridge payloads can include the user's exported financial records.
+  loggingBehavior: 'none',
   android: {
     // Firebase, OAuth and market-data providers use HTTPS.
     allowMixedContent: false,

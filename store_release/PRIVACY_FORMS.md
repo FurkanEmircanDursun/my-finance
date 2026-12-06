@@ -26,7 +26,7 @@ iOS SwiftPM paket varsayılanları Google girişinin yanında isteğe bağlı Fa
 | Cihaz veya diğer kimlikler | Evet | Temel güvenlik ve sürüm denetimi için gerekli olabilen kurulum kimliği; bulut bildirimi ve analitik kimliği isteğe bağlı | Firebase kurulum ve App Check tanımlayıcıları, Android bulut bildirimi FCM belirteci, ölçüm/çökme SDK kurulum kimlikleri. Uygulama işlevselliği, güvenlik, analiz. |
 | Dosyalar ve belgeler | 4.0.0 akışı cihaz içi. | Eski istemcide isteğe bağlı | Ekstre metni/OCR ve seçilen PDF yerel. Teknik rapor eski istemcilerde dosya gönderebiliyordu. |
 
-Uygulama, reklam veya bağımsız üçüncü tarafın finansal profil oluşturması amacıyla bu verileri paylaşmaz. Google Play'in hizmet sağlayıcı istisnası altında tablo satırları için **Paylaşılıyor: Hayır**, üretim Google Analytics paylaşımı ve Firebase sözleşme yapılandırması bunu desteklediği sürece. Piyasa fiyatı çağrıları sabit kamuya açık enstrüman kodları içerir. Servislerin IP ve ağ metadata işleyebileceğini gizlilik politikasında açıkla.
+Uygulama, reklam veya bağımsız üçüncü tarafın finansal profil oluşturması amacıyla bu verileri paylaşmaz. Google Play'in hizmet sağlayıcı istisnası altında tablo satırları için **Paylaşılıyor: Hayır**, üretim Google Analytics paylaşımı ve Firebase sözleşme yapılandırması bunu desteklediği sürece. ECB kur isteği yalnızca kamuya açık sabit USD ve TRY seri kodlarını içerir. Altın ve gümüş fiyatını kullanıcı girer. Servislerin IP ve ağ bilgilerini işleyebileceği gizlilik politikasında açıklanır.
 
 ## Apple App Privacy
 

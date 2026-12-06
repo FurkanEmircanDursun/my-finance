@@ -47,7 +47,7 @@ The production workspace uses Firebase Authentication. The credentials in this c
 
 1. Open Kokpit to inspect the monthly overview. In İşlemler, open the calendar. In Analiz, inspect a spending category and change months.
 2. In Kartlar, add a card and choose the attached synthetic statement to exercise PDF import. Review the target card, date range and amounts, then save. On iOS, use the Neta action in the Files sharing menu to send a PDF to the app.
-3. In Analiz, open Varlıklar and record a fictional holding.
+3. In Analiz, open Varlıklar and record a fictional holding. The USD and EUR valuation uses ECB reference rates. Gold and silver valuation uses the unit price you enter.
 4. In Settings, open the privacy, terms, support and deletion pages. The account management area contains the permanent deletion flow, which requests reauthentication. Use a separate disposable account for the final destructive action so the supplied review account remains usable.
 ```
 
@@ -81,7 +81,7 @@ Play Console, anket tamamlandığında IARC Hizmet Şartları’nın kabul edild
 - Uygulamanın sunduğu içerik şiddet, çıplaklık, cinsel içerik, küfür, uyuşturucu veya kumar içermez.
 - Kullanıcı açıklaması, bütçe ve ekstre satırları özel hesap verisidir. Herkese açık gönderi, yorum, mesaj, sohbet, profil keşfi veya konum paylaşımı yoktur.
 - Ödeme, gerçek para transferi, alım satım, kripto hizmeti ve bahis yoktur. Kur ve varlık bilgileri referans niteliğindedir.
-- Kamera, mikrofon ve cihaz konumu izni kullanılmaz. Web bağlantıları destek ve yasal belgeleri açar. Varlıklar ekranında Truncgil Finans, Frankfurter, ExchangeRate-API ve Darphane standardına dört sabit kaynak bağlantısı bulunur.
+- Kamera, mikrofon ve cihaz konumu izni kullanılmaz. Web bağlantıları destek ve yasal belgeleri açar. Varlıklar ekranı ECB döviz referans kurlarına sabit bir kaynak bağlantısı içerir.
 - Google Play derecelendirme sonucunu anket verilerine göre üretir. Nihai yaş derecesini konsoldan doğrula.
 
 [Google Play içerik derecelendirmesi](https://support.google.com/googleplay/android-developer/answer/188189) · [IARC Hizmet Şartları](https://web.iarcservices.com/terms)

@@ -12,6 +12,7 @@ Birincil dil Türkçe, kategori Finans. Uygulama arayüzü Türkçedir. İngiliz
 
 ## Mağaza bağlantıları
 
+- [Neta tanıtım sitesi](https://my-finance-webapp-fd.web.app/neta)
 - [Gizlilik politikası](https://my-finance-webapp-fd.web.app/gizlilik-politikasi)
 - [KVKK aydınlatma metni](https://my-finance-webapp-fd.web.app/kvkk)
 - [Kullanım koşulları](https://my-finance-webapp-fd.web.app/kullanim-kosullari)

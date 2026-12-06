@@ -1,1 +1,1 @@
-Mizan artık Neta. Yenilenen Kokpit'te ayın nakit akışını gör, işlemlerini takvimden incele ve kartlarını kaydırarak aç. Plan ekranında bütçeni, taksitlerini ve yaklaşan ödemelerini takip et. Harcama analizleri ve varlık takibi aynı görünümde.
+Mizan artık Neta. Yenilenen Kokpit'te nakit akışını gör, işlemlerini takvimde incele ve kartlarını kaydırarak aç. Plan ekranında bütçeni, taksitlerini ve yaklaşan ödemelerini takip et. Varlıklar için USD ve EUR kurları ECB'den alınır, altın ve gümüş fiyatlarını sen girersin.
