@@ -5,7 +5,9 @@ Türkçe setler uygulamanın giriş gerektirmeyen, etkileşimli örnek bütçesi
 ## App Store
 
 - iPhone 6,9 inç için 1320 × 2868 ve iPad Pro 13 inç için 2064 × 2752 portre. iPad seti gerekli çünkü uygulama iPad'i destekliyor. JPEG veya PNG yüklenebilir. [Apple ekran görüntüsü özellikleri](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
-- iOS yayın etiketinde veya `capture_store_media` seçeneğiyle çalışan [CI adımı](../.github/workflows/mizan-ios-beta.yml), örnek bütçeyi simülatörlerde açar ve yerleşik ekran yakalamayı kullanır. Başarılı çalıştırmanın Türkçe dosyaları `neta-app-store-screenshots-tr` arşivinde bulunur. İlk çalıştırmada ölçüleri ve içeriği gözden geçir.
+- Yayın QA etiketiyle veya `capture_store_media` seçeneğiyle çalışan [CI adımı](../.github/workflows/mizan-ios-beta.yml) örnek bütçeyi simülatörlerde açar ve yerleşik ekran yakalamayı kullanır. [42 çekimi](https://github.com/FurkanEmircanDursun/my-finance/actions/runs/47701321696) aynı iOS uygulama kaynaklarından alınan iki doğrulanmış JPEG üretti. Dosyalar `neta-app-store-screenshots-tr` arşivinden alındı ve 42’nin App Store gönderimine yüklendi.
+- [iPhone 6,9 inç](app-store/tr-TR/iphone-69/01-ornek-butce.jpg) SHA-256 `3b3fd0d51133117adadd481ebc40d1cfaac537dc1793b36726e5b7eba80baa79`.
+- [iPad 13 inç](app-store/tr-TR/ipad-13/01-ornek-butce.jpg) SHA-256 `fd4f9e489c009d9e9bab505438c175fbe95259bdac60c0e116cad899aecbafaf`.
 - Mağaza ikonu, derlemenin içindeki [1024 × 1024 opak Neta simgesidir](../frontend/ios/App/App/Assets.xcassets/AppIcon.appiconset/Mizan-AppIcon-1024.png).
 
 ## Google Play
