@@ -8,6 +8,8 @@
  * onto a single key; the original description is kept on the transaction.
  */
 
+import { repairAkbankTurkishGlyphs } from './ebcdic'
+
 const DIACRITICS: Record<string, string> = {
   Ç: 'C', Ğ: 'G', İ: 'I', I: 'I', Ö: 'O', Ş: 'S', Ü: 'U',
   ç: 'C', ğ: 'G', ı: 'I', ö: 'O', ş: 'S', ü: 'U',
@@ -48,7 +50,7 @@ const NOISE_TOKENS = new Set([
   'IADE',
   // Branch and address words
   'SUBE', 'SUBESI', 'MAGAZA', 'MAGAZASI', 'MAH', 'MAHALLESI', 'CAD', 'CADDESI',
-  'SOK', 'SOKAK', 'AVM', 'PLAZA', 'MERKEZ', 'IST',
+  'SOK', 'SOKAK', 'AVM', 'PLAZA', 'MERKEZ', 'IST', 'ISTAN', 'EXP', 'EXPR',
   // Legal forms
   'SAN', 'TIC', 'LTD', 'STI', 'AS', 'ANONIM', 'SIRKETI', 'LIMITED', 'INC', 'ISLETMECILIGI',
   // Domain suffixes — "TRENDYOL.COM" and "TRENDYOL" are one merchant
@@ -75,6 +77,9 @@ const SHORT_BRANDS = new Set(['A101', 'N11'])
 /** Pure terminal/branch codes such as "G040" or "I353" that should not hijack the brand anchor. */
 const STORE_CODE_RE = /^[A-Z]\d{3,}$/
 
+/** Glued Turkish city suffixes printed with no space at the end of long POS names. */
+const GLUED_CITY_RE = /^([A-Z]{3,}?)(ISTANBUL|ANKARA|IZMIR|KOCAELI|BALIKESIR|BURSA|ANTALYA|MUGLA)$/
+
 /**
  * "GOOGLE *YOUTUBEPREMIUM g.co/helppay# 12345 ISTANBUL TR"
  *   -> "YOUTUBEPREMIUM"
@@ -83,7 +88,7 @@ export function normalizeMerchant(description: string): string {
   const cached = normalCache.get(description)
   if (cached !== undefined) return cached
 
-  let s = fold(description)
+  let s = fold(repairAkbankTurkishGlyphs(description))
 
   // Drop URLs, e-mails and help strings the processors append, but preserve
   // merchant domains like "WWW.TRENDYOL.COM" or "WWW.SAATVESAAT.COM. TR" by
@@ -122,7 +127,11 @@ export function normalizeMerchant(description: string): string {
   // recurring. Six digits is past any store or terminal code.
   const tokens = s
     .split(' ')
-    .map((token) => token.replace(/\d{6,}[A-Z0-9]*$/, ''))
+    .map((token) => {
+      const strippedDigits = token.replace(/\d{6,}[A-Z0-9]*$/, '')
+      const glued = strippedDigits.match(GLUED_CITY_RE)
+      return glued ? glued[1] : strippedDigits
+    })
     .filter(Boolean)
   const kept: string[] = []
 

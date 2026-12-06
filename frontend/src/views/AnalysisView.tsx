@@ -12,6 +12,8 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  ShieldAlert,
+  Sparkles,
   Store,
   TrendingDown,
   TrendingUp,
@@ -24,6 +26,8 @@ import { RouteLink } from '../app/RouteLink'
 import { useNow } from '../app/useNow'
 import type { ViewId } from '../app/navigation'
 import { buildLongitudinalAnalysis, compareMonthlySpending, dailyNetSpending, type LongitudinalAnalysis, type LongitudinalMonth, type MonthCoverage } from '../analytics/longitudinal'
+import { buildFeeLeakage } from '../analytics/feeLeakage'
+import { planReclassification } from '../domain/reclassify'
 import { addMonths, daysInMonth, eachMonth, fullDayLabel, monthLabel } from '../core/date'
 import { count, money2, moneyCompact } from '../core/money'
 import { entryAmount } from '../domain/entry'
@@ -63,7 +67,8 @@ const shortMonth = (value: string) => monthLabel(value, true)
 const weekdayShort = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
 
 export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => void }) {
-  const { state } = useStore()
+  const { state, dispatch } = useStore()
+  const feedback = useFeedback()
   const { openImport, openEntry, openTransactions } = useSheets()
   const now = useNow(60_000)
   const asOf = assetValuationDay(now)
@@ -223,6 +228,32 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
     setExplorerCategory(id)
   }
 
+  const reclassifyPlan = useMemo(
+    () => planReclassification(state.transactions, state.rules),
+    [state.transactions, state.rules],
+  )
+
+  const scopedFeeLeakage = useMemo(() => {
+    const fromMonth = report?.range.fromMonth
+    const toMonth = report?.range.toMonth
+    const scoped = state.transactions.filter((tx) => {
+      const m = (tx.billedOn ?? tx.date).slice(0, 7)
+      if (fromMonth && m < fromMonth) return false
+      if (toMonth && m > toMonth) return false
+      return true
+    })
+    return buildFeeLeakage(scoped)
+  }, [state.transactions, report?.range.fromMonth, report?.range.toMonth])
+
+  const handleReclassify = () => {
+    if (!reclassifyPlan.patches.length) return
+    hapticTap()
+    dispatch({ type: 'reclassifyUnlocked' })
+    feedback({
+      message: `${reclassifyPlan.patches.length} kayıt güncellendi (${reclassifyPlan.resolvedOtherCount} kategori eşleşti)`,
+    })
+  }
+
   return (
     <div className="analysis-page">
       <header className="dashboard-title">
@@ -243,6 +274,27 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
         </RouteLink>
       </nav>
       <FinanceNotice />
+      {reclassifyPlan.patches.length > 0 && (
+        <section
+          className="bento-card flex flex-wrap items-center justify-between gap-3 border-[var(--accent-border)] bg-accent-soft"
+          aria-label="İşyeri ve kategori iyileştirmesi"
+        >
+          <div className="min-w-0 flex-1">
+            <h2 className="flex items-center gap-2 text-body font-semibold text-ink">
+              <Sparkles size={16} className="shrink-0 text-accent-text" aria-hidden="true" />
+              İşyeri ve kategori iyileştirmesi hazır
+            </h2>
+            <p className="mt-1 text-label text-muted">
+              {reclassifyPlan.patches.length} kayıtta iyileştirme bulundu
+              {reclassifyPlan.resolvedOtherCount > 0 ? ` (${reclassifyPlan.resolvedOtherCount} “Diğer” kaydı kategorileniyor)` : ''}.
+              Elle düzenlediğin kayıtlar korunur.
+            </p>
+          </div>
+          <Button variant="primary" size="sm" onClick={handleReclassify}>
+            Kayıtları yenile
+          </Button>
+        </section>
+      )}
       <>
           <section className="analysis-period-card" aria-label="Dinamik analiz dönemi seçimi">
             <div className="analysis-period-top">
@@ -373,6 +425,75 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
         <div role="alert" className="analysis-notice">
           {result.error}
         </div>
+      )}
+
+      {scopedFeeLeakage.count > 0 && (
+        <section className="bento-card space-y-4" aria-labelledby="fee-leakage-heading">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 id="fee-leakage-heading" className="flex items-center gap-2 text-title font-semibold text-ink">
+                <ShieldAlert size={18} className="shrink-0 text-warning" aria-hidden="true" />
+                Gizli faiz ve banka kesintisi radarı
+              </h2>
+              <p className="mt-1 text-label text-muted">
+                Ekstrelerinde tespit edilen dönem faizi, otomatik fatura faizi, KKDF/BSMV ve banka işlem ücretleri
+              </p>
+            </div>
+            <Button size="sm" onClick={() => openTransactions({ category: 'fees' })}>
+              İşlemleri gör ({scopedFeeLeakage.count})
+            </Button>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
+              <span className="text-label text-muted">Toplam kesinti</span>
+              <div className="mt-1 text-figure font-semibold text-negative num">
+                <MoneyValue value={scopedFeeLeakage.total} />
+              </div>
+              <span className="mt-0.5 block text-micro text-faint">
+                {scopedFeeLeakage.count} işlem · {scopedFeeLeakage.monthCount} ay
+              </span>
+            </div>
+            <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
+              <span className="text-label text-muted">Aylık ortalama</span>
+              <div className="mt-1 text-figure font-semibold text-ink num">
+                <MoneyValue value={scopedFeeLeakage.monthlyAverage} />
+              </div>
+              <span className="mt-0.5 block text-micro text-faint">
+                Etkilenen: {scopedFeeLeakage.affectedCards.join(', ') || 'Kart ekstreleri'}
+              </span>
+            </div>
+            <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
+              <span className="text-label text-muted">Yıllıklandırılmış etki</span>
+              <div className="mt-1 text-figure font-semibold text-warning num">
+                <MoneyValue value={scopedFeeLeakage.annualized} />
+              </div>
+              <span className="mt-0.5 block text-micro text-faint">
+                Mevcut ritimle 12 aylık tahmini yük
+              </span>
+            </div>
+          </div>
+
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {scopedFeeLeakage.buckets.map((bucket) => (
+              <li
+                key={bucket.kind}
+                className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-line bg-sunken px-3 py-2.5 text-label"
+              >
+                <span className="min-w-0 truncate text-ink">
+                  {bucket.label} <small className="text-faint">({bucket.count})</small>
+                </span>
+                <strong className="num shrink-0 font-semibold text-negative">{money2(bucket.total)}</strong>
+              </li>
+            ))}
+          </ul>
+
+          {scopedFeeLeakage.primaryTip && (
+            <p className="rounded-[var(--radius-sm)] bg-warning-soft px-3.5 py-2.5 text-label text-ink">
+              <strong>Tasarruf ipucu:</strong> {scopedFeeLeakage.primaryTip}
+            </p>
+          )}
+        </section>
       )}
 
       {report && (

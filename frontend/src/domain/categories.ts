@@ -52,8 +52,8 @@ export interface CategoryDef {
 export const CATEGORIES: CategoryDef[] = [
   {
     id: 'market', label: 'Market', nature: 'mixed', color: '#2f9e5e',
-    tokens: ['MIGROS', 'MIGROSONE', 'A101', 'BIM', 'SOK', 'CARREFOUR', 'CARREFOURSA', 'MACROCENTER', 'MARKET', 'MARKETI', 'GROSS', 'BAKKAL', 'MANAV', 'KASAP', 'KASABI', 'PEYNIRCIM', 'METRO', 'TARIM', 'GIDA', 'TEKEL', 'MINI'],
-    phrases: ['MIGROS', 'CARREFOUR', 'A101', 'SOK MARKET', 'HAPPY CENTER', 'FILE MARKET', 'ONUR MARKET', 'GETIR BUYUK', 'MINI MARKET'],
+    tokens: ['MIGROS', 'MIGROSONE', 'MJET', 'A101', 'BIM', 'SOK', 'CARREFOUR', 'CARREFOURSA', 'MACROCENTER', 'MARKET', 'MARKETI', 'MARKT', 'GROSS', 'BAKKAL', 'MANAV', 'KASAP', 'KASABI', 'PEYNIRCIM', 'METRO', 'TARIM', 'GIDA', 'TEKEL', 'MINI', 'YUFKA', 'EKMEK', 'SOMUNCU', 'SARKUTERI', 'CAGRI', 'KOOP'],
+    phrases: ['MIGROS', 'MIGROS HEME', 'CARREFOUR', 'A101', 'SOK MARKET', 'HAPPY CENTER', 'FILE MARKET', 'ONUR MARKET', 'GETIR BUYUK', 'MINI MARKET', 'TARIM KREDI', 'SOMUNCU BABA', 'EKMEK FIRIN', 'CAGRI MARKT'],
   },
   {
     id: 'dining', label: 'Yeme & İçme', nature: 'want', color: '#e06c2b',
@@ -72,20 +72,20 @@ export const CATEGORIES: CategoryDef[] = [
   },
   {
     id: 'bills', label: 'Fatura & Telekom', nature: 'need', color: '#0d8fa8',
-    tokens: ['TURKCELL', 'VODAFONE', 'AVEA', 'TTNET', 'SUPERONLINE', 'TURKNET', 'TURKSAT', 'KABLO', 'ISKI', 'ISKIFO', 'ASKI', 'IZSU', 'BUSKI', 'ASAT', 'BEDAS', 'AYEDAS', 'AESAS', 'IGDAS', 'FATURA', 'DOGALGAZ', 'ELEKTRIK', 'TELCOM'],
+    tokens: ['TURKCELL', 'VODAFONE', 'AVEA', 'TTNET', 'SUPERONLINE', 'TURKNET', 'TURKSAT', 'KABLO', 'ISKI', 'ISKIFO', 'ASKI', 'IZSU', 'BUSKI', 'ASAT', 'BEDAS', 'AYEDAS', 'AESAS', 'IGDAS', 'ENERJISA', 'KARGAZ', 'PALGAZ', 'AKSA', 'GEDIZ', 'TOROSLAR', 'FATURA', 'DOGALGAZ', 'ELEKTRIK', 'TELCOM'],
     // Providers append the subscriber number with no separator
     // ("TTNET7046196931020260731"), so these have to match as substrings.
-    phrases: ['TURK TELEKOM', 'FATURA', 'AVEA', 'TTNET', 'SUPERONLINE', 'ISKIFO', 'AESAS', 'TURKCELL', 'VODAFONE', 'ISTANBUL GAZ', 'BOGAZICI ELEKTRIK'],
+    phrases: ['TURK TELEKOM', 'TT MOBIL', 'FATURA', 'AVEA', 'TTNET', 'SUPERONLINE', 'ISKIFO', 'AESAS', 'TURKCELL', 'VODAFONE', 'ISTANBUL GAZ', 'BOGAZICI ELEKTRIK', 'CK BOGAZICI', 'BASKENTGAZ', 'ENERJISA', 'KARGAZ'],
   },
   {
     id: 'transport', label: 'Ulaşım & Akaryakıt', nature: 'mixed', color: '#c09216',
-    tokens: ['OPET', 'SHELL', 'BP', 'TOTAL', 'AYTEMIZ', 'LUKOIL', 'PETROL', 'POAS', 'BELBIM', 'ISTANBULKART', 'EGO', 'OTOPARK', 'OTOYOL', 'KOPRU', 'KARAYOLLARI', 'AVRASYATUNELI', 'KMO', 'OHT', 'OTOMOTIV', 'HGS', 'OGS', 'MARTI', 'TAKSI', 'TAKSIDE', 'BITAKSI', 'AKARYAKIT', 'TASIMA'],
+    tokens: ['OPET', 'SHELL', 'BP', 'TOTAL', 'AYTEMIZ', 'LUKOIL', 'PETROL', 'POAS', 'BELBIM', 'ISTANBULKART', 'MARMARAY', 'BINBIN', 'TCDD', 'VAPUR', 'IDO', 'BUDO', 'ISKELE', 'METROBUS', 'TRAMVAY', 'UBER', 'EGO', 'OTOPARK', 'OTOYOL', 'KOPRU', 'KARAYOLLARI', 'AVRASYATUNELI', 'KMO', 'OHT', 'OTOMOTIV', 'HGS', 'OGS', 'MARTI', 'TAKSI', 'TAKSIDE', 'BITAKSI', 'AKARYAKIT', 'TASIMA'],
     // Keep "TAKSI" token-only so "TAKSIT" / "TAKSIDI" (instalment rows) never match as taxi rides.
-    phrases: ['PETROL OFISI', 'ISTANBUL KART', 'ISTANBULKART', 'TOPLU TASIMA', 'YANDEX GO', 'EGO KART', 'DURAK', 'BELBIM', 'AVRASYA TUNEL'],
+    phrases: ['PETROL OFISI', 'ISTANBUL KART', 'ISTANBULKART', 'TOPLU TASIMA', 'MARMARAY OTOMAT', 'YANDEX GO', 'EGO KART', 'DURAK', 'BELBIM', 'AVRASYA TUNEL'],
   },
   {
     id: 'health', label: 'Sağlık', nature: 'need', color: '#d1477f',
-    tokens: ['ECZANE', 'ECZANESI', 'HASTANE', 'HASTANESI', 'MEDICANA', 'ACIBADEM', 'MEMORIAL', 'POLIKLINIK', 'KLINIK', 'KLINIGI', 'MUAYENEHANE', 'DOKTOR', 'DR', 'LABORATUVAR', 'DIS', 'DENTAL', 'OPTIK', 'ATASUN', 'PROTEINOCEAN', 'SAGLIK'],
+    tokens: ['ECZ', 'ECZANE', 'ECZANESI', 'HASTANE', 'HASTANESI', 'MEDICANA', 'ACIBADEM', 'MEMORIAL', 'POLIKLINIK', 'KLINIK', 'KLINIGI', 'MUAYENEHANE', 'DOKTOR', 'DR', 'LABORATUVAR', 'DIS', 'DENTAL', 'OPTIK', 'ATASUN', 'PROTEINOCEAN', 'SAGLIK'],
     phrases: ['TIP MERKEZI', 'AGIZ VE DIS'],
   },
   {
@@ -112,8 +112,8 @@ export const CATEGORIES: CategoryDef[] = [
   },
   {
     id: 'home', label: 'Ev & Yapı Market', nature: 'mixed', color: '#8a7a4e',
-    tokens: ['IKEA', 'KOCTAS', 'BAUHAUS', 'TEKZEN', 'MRDIY', 'PCKOLIK', 'MADAME', 'ENGLISHHOME', 'MUDO', 'ARZUM', 'VESTEL', 'ARCELIK', 'BOSCH', 'MOBILYA', 'HIRDAVAT', 'ELEKTRONIK'],
-    phrases: ['ENGLISH HOME', 'YAPI MARKET', 'KOCTAS YAPI', 'MR DIY'],
+    tokens: ['IKEA', 'KOCTAS', 'BAUHAUS', 'TEKZEN', 'MRDIY', 'PCKOLIK', 'MADAME', 'ENGLISHHOME', 'MUDO', 'ARZUM', 'VESTEL', 'ARCELIK', 'BOSCH', 'MOBILYA', 'HIRDAVAT', 'ELEKTRONIK', 'TEDI', 'MEDIAMARKT', 'TEKNOSA', 'VATAN', 'KARACA', 'PASABAHCE'],
+    phrases: ['ENGLISH HOME', 'YAPI MARKET', 'KOCTAS YAPI', 'MR DIY', 'MEDIA MARKT'],
   },
   {
     id: 'travel', label: 'Seyahat & Konaklama', nature: 'want', color: '#3d7fb5',
@@ -149,8 +149,10 @@ export const CATEGORIES: CategoryDef[] = [
     // to show what the card costs.
     phrases: [
       'ISLEM UCRETI', 'UYELIK UCRETI', 'YILLIK UCRET', 'KART UCRETI', 'DONEM FAIZI', 'GECIKME FAIZI',
-      'GEC ODEME FAIZI', 'KREDI FAIZI', 'BSMV FAIZ', 'KKDF BSMV', 'KAMPANYASI UCRETI', 'KAMPANYA UCRETI',
-      'UCRETI BSMV', 'NAKIT AVANS UCRETI', 'FATURA ISLEM FAIZI', 'ISLEM FAIZI', 'TOPLAM DONEM FAIZI',
+      'GEC ODEME FAIZI', 'KREDI FAIZI', 'AKDI FAIZ', 'BSMV FAIZ', 'KKDF BSMV', 'KAMPANYASI UCRETI',
+      'KAMPANYA UCRETI', 'UCRETI BSMV', 'NAKIT AVANS UCRETI', 'FATURA ISLEM FAIZI',
+      'OTOM FATURA ISLEM FAIZI', 'OTOMATIK FATURA ODEME FAIZI', 'FATURA ODEME UCRETI',
+      'ISLEM FAIZI', 'TOPLAM DONEM FAIZI',
     ],
   },
   {

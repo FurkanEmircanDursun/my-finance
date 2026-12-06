@@ -208,6 +208,22 @@
   border-top: 1px solid var(--line);
 }
 
+.release-tour__callout {
+  display: grid;
+  gap: .2rem;
+  padding: .7rem .85rem;
+  border: 1px solid var(--gold-border);
+  border-radius: var(--radius);
+  background: var(--warning-soft);
+  color: var(--text);
+  font-size: .8125rem;
+}
+
+.release-tour__callout strong {
+  color: var(--warning);
+  font-size: .78125rem;
+}
+
 @media (min-width: 48rem) {
   .release-tour__grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, .93fr);

@@ -3,8 +3,10 @@ import { useStore } from '../store/AppStore'
 import { firebaseErrorMessage } from '../firebase/errors'
 import { Button, Field, TextInput } from '../ui/primitives'
 import { setBackInterceptor } from '../platform/native'
+import { isNative } from '../platform'
 import { AccessScreen } from './AccessScreen'
 import { ReleaseTour } from './ReleaseTour'
+import { WebLanding } from './WebLanding'
 import { LegalLink, PrivacyPolicyLink } from './legalLinks'
 
 export const RELEASE_ENTRY_VERSION = '3.1.0'
@@ -68,12 +70,26 @@ export function ReleaseEntryGate({ children, deletionRequested }: { children: Re
   }
 
   if (entered || !authReady || deletionRequested) return <>{children}</>
+  // Signed-out web visitors see the full WebLanding directly via WorkspaceAccess,
+  // avoiding a duplicate intro gate.
+  if (!isNative() && !authUser) return <>{children}</>
   if (linkUid && linkUid === authUser?.uid && authUser.isAnonymous) {
     return (
       <LegacySessionLink
         uid={linkUid}
         onBack={() => setLinkUid(null)}
         onLinked={refreshAuthUser}
+      />
+    )
+  }
+  if (!isNative()) {
+    return (
+      <WebLanding
+        onStart={() => void enter()}
+        returning={Boolean(authUser && !authUser.isAnonymous)}
+        pending={pending}
+        error={error}
+        legalLinks={<PrivacyPolicyLink />}
       />
     )
   }

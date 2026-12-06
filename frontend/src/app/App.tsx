@@ -14,6 +14,7 @@ import { useStore } from '../store/AppStore'
 import { useTheme } from './useTheme'
 import { useNativeTheme } from './useNativeTheme'
 import { usePrivacy } from './usePrivacy'
+import { isNative } from '../platform'
 import {
   hideSplashScreen,
   initNativeShell,
@@ -47,6 +48,7 @@ import { consumePendingReminder, REMINDER_OPEN } from '../platform/reminders'
 import { firebaseErrorMessage } from '../firebase/errors'
 import { ReleaseEntryGate } from './ReleaseEntryGate'
 import { ReleaseTour } from './ReleaseTour'
+import { WebLanding } from './WebLanding'
 import { AccountLegalGate } from './AccountLegalGate'
 import { AccessScreen } from './AccessScreen'
 import { PrivacyPolicyLink } from './legalLinks'
@@ -167,6 +169,7 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [demoPreview, setDemoPreview] = useState(false)
+  const [showSignIn, setShowSignIn] = useState(() => isNative() || Boolean(onCancelDeletion))
   const heading = useRef<HTMLHeadingElement>(null)
   const retry = sync.status === 'offline' || sync.status === 'error' || !!sessionError
 
@@ -186,6 +189,18 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
     } finally {
       setBusy(false)
     }
+  }
+
+  if (!showSignIn && !authUser && authReady && !sessionBusy && !onCancelDeletion) {
+    return (
+      <WebLanding
+        onStart={() => {
+          window.scrollTo(0, 0)
+          setShowSignIn(true)
+        }}
+        legalLinks={<PrivacyPolicyLink />}
+      />
+    )
   }
 
   if (demoPreview && !authUser && authReady && !sessionBusy) {
@@ -271,9 +286,14 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
       {!sessionBusy && authReady && !authUser && (
         <div className="access-panel__secondary">
           {onCancelDeletion ? (
-            <Button variant="ghost" onClick={onCancelDeletion}>Mizan’a dön</Button>
+            <Button variant="ghost" onClick={onCancelDeletion}>Neta’ya dön</Button>
           ) : (
-            <Button variant="ghost" onClick={() => setDemoPreview(true)}>Örnek bütçeyi incele</Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              {!isNative() && (
+                <Button variant="ghost" onClick={() => setShowSignIn(false)}>Tanıtım sayfasına dön</Button>
+              )}
+              <Button variant="ghost" onClick={() => setDemoPreview(true)}>Örnek bütçeyi incele</Button>
+            </div>
           )}
           <PrivacyPolicyLink />
         </div>
@@ -524,7 +544,11 @@ function Shell() {
 
   return (
     <>
-      {showTour && <ReleaseTour replay onDone={closeTour} legalLinks={<PrivacyPolicyLink />} />}
+      {showTour && (isNative() ? (
+        <ReleaseTour replay onDone={closeTour} legalLinks={<PrivacyPolicyLink />} />
+      ) : (
+        <WebLanding replay onStart={closeTour} legalLinks={<PrivacyPolicyLink />} />
+      ))}
       <div
         className="finance-app"
         data-inert-fallback={!('inert' in HTMLElement.prototype) || undefined}

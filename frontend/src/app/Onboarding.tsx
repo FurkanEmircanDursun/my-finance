@@ -6,12 +6,15 @@ import {
   ArrowUpRight,
   Bell,
   Check,
+  FileText,
   Home,
   LockKeyhole,
   ShieldCheck,
+  Upload,
   Wallet,
 } from 'lucide-react'
 import { useStore } from '../store/AppStore'
+import { useSheets } from './sheets'
 import { NotificationSettings } from './NotificationSettings'
 import { createEntry, entryAmount } from '../domain/entry'
 import { todayKey, monthOf } from '../core/date'
@@ -27,6 +30,7 @@ import { hapticImpact, hapticTap } from '../platform/haptics'
 import './onboarding.css'
 
 const steps = [
+  { label: 'İlk ekstreni ekle', icon: FileText },
   { label: 'Gelirini ekle', icon: Wallet },
   { label: 'Hatırlatmaları seç', icon: Bell },
 ]
@@ -188,6 +192,7 @@ export function BudgetPlayground() {
 
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const { state, dispatch } = useStore()
+  const { openImport } = useSheets()
   const [step, setStep] = useState(0)
   const [amount, setAmount] = useState('')
   const [amountChecked, setAmountChecked] = useState(false)
@@ -199,6 +204,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const incomeSaving = useRef(false)
   const finishing = useRef(false)
   const thisMonth = monthOf(todayKey())
+  const hasStatement = state.statements.length > 0
   const hasIncome = state.transactions.some(
     (tx) => tx.kind === 'income' && monthOf(tx.date) === thisMonth,
   )
@@ -244,7 +250,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     dispatch({ type: 'setFilters', filters: { month: thisMonth } })
     hapticImpact()
     setSavedIncome(true)
-    setStep(1)
+    setStep(2)
   }
 
   return (
@@ -281,10 +287,68 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           aria-labelledby="onb-step-title"
         >
           <h1 id="onb-step-title" ref={heading} tabIndex={-1}>
-            {step === 0 ? 'Bu ayki gelirini ekle' : 'Hatırlatmalarını seç'}
+            {step === 0
+              ? 'İlk PDF ekstreni ekle'
+              : step === 1
+                ? 'Bu ayki gelirini ekle'
+                : 'Hatırlatmalarını seç'}
           </h1>
 
           {step === 0 && (
+            <>
+              <p>
+                Akbank, Garanti BBVA, Halkbank, İş Bankası, QNB veya Dünya Katılım PDF ekstreni seç.
+                Banka şifresi gerekmez; dosyan cihazında ayrıştırılır ve kuruşuna kadar doğrulanır.
+              </p>
+              {hasStatement ? (
+                <div className="space-y-4">
+                  <p className="onb-saved" role="status">
+                    <Check size={17} aria-hidden="true" />{' '}
+                    {state.statements.length} ekstre ({state.transactions.length} işlem) hazır.
+                  </p>
+                  <Button
+                    variant="primary"
+                    className="onb-primary w-full"
+                    onClick={() => {
+                      hapticTap()
+                      setStep(1)
+                    }}
+                  >
+                    Gelir adımına geç <ArrowRight size={17} aria-hidden="true" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <Button
+                    variant="primary"
+                    className="onb-primary w-full"
+                    onClick={() => {
+                      hapticTap()
+                      openImport()
+                    }}
+                  >
+                    <Upload size={17} aria-hidden="true" /> PDF ekstre seç
+                  </Button>
+                  <p className="onb-privacy-note text-label leading-relaxed text-muted">
+                    <LockKeyhole size={14} className="mr-1.5 inline-block text-accent-text" aria-hidden="true" />
+                    Ham PDF belgesi sunucuya yüklenmez; yalnızca ayrıştırılan kayıtlar hesabınla eşitlenir.
+                  </p>
+                  <button
+                    type="button"
+                    className="onb-quiet-action onb-skip"
+                    onClick={() => {
+                      hapticTap()
+                      setStep(1)
+                    }}
+                  >
+                    Ekstreyi sonra yükleyeceğim <ArrowRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          {step === 1 && (
             <>
               <p>
                 Bugünün tarihine gelir kaydı eklenir. Gelirden kalan tutar anında hesaplanır.
@@ -299,7 +363,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                     className="onb-primary w-full"
                     onClick={() => {
                       hapticTap()
-                      setStep(1)
+                      setStep(2)
                     }}
                   >
                     Hatırlatmalara geç <ArrowRight size={17} aria-hidden="true" />
@@ -372,7 +436,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                   className="onb-quiet-action onb-skip"
                   onClick={() => {
                     hapticTap()
-                    setStep(1)
+                    setStep(2)
                   }}
                 >
                   Gelirimi sonra ekleyeceğim <ArrowRight size={15} aria-hidden="true" />
@@ -381,7 +445,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             </>
           )}
 
-          {step === 1 && (
+          {step === 2 && (
             <>
               <p>
                 Kartının ekstre kesim ve veri giriş gününde nazik hatırlatma al. Tarihleri dilediğinde Kartlarım’dan değiştirebilirsin.

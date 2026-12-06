@@ -11,6 +11,7 @@ import { effectiveDate, type Profile, type Transaction } from '../domain/types'
 import { detectAnomalies, detectDuplicates, detectHabits } from './anomaly'
 import { buildBudgetProgress } from './budgets'
 import { buildCommitmentLadder, buildInstallmentPlans } from './commitments'
+import { buildFeeLeakage } from './feeLeakage'
 import { computeCashFlowForecast } from './forecast'
 import { computeGoalProgress } from './goal'
 import { computeHealth } from './health'
@@ -651,6 +652,7 @@ export function analyze(
     goal,
     forecast,
     budgets,
+    feeLeakage: buildFeeLeakage(transactions),
   }
 
   return { ...partial, insights: buildInsights(partial, profile) }

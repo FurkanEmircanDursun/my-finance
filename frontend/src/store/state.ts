@@ -5,6 +5,7 @@ import type {
 } from '../domain/types'
 import { emptyFilters } from '../domain/types'
 import { cardDisplayName, sanitizeCards } from '../domain/cards'
+import { applyReclassification } from '../domain/reclassify'
 import { applyBackup, type RestoreMode } from './backup'
 import { defaultProfile, defaultSettings } from './defaults'
 import { STATE_VERSION, type Persisted } from './migrate'
@@ -83,6 +84,7 @@ export type Action =
   | { type: 'setSettings'; settings: Partial<Settings> }
   | { type: 'removeRule'; ruleId: string }
   | { type: 'clearRules' }
+  | { type: 'reclassifyUnlocked' }
   | { type: 'clearImportLog' }
   | { type: 'dismissNotices' }
   | { type: 'remote'; change: RemoteChange }
@@ -311,6 +313,12 @@ export function reducer(state: AppState, action: Action): AppState {
           merchants.has(tx.merchant) ? { ...tx, categoryLocked: false } : tx,
         ),
       }
+    }
+
+    case 'reclassifyUnlocked': {
+      const { transactions, plan } = applyReclassification(state.transactions, state.rules)
+      if (!plan.patches.length) return state
+      return { ...state, transactions }
     }
 
     case 'clearImportLog':

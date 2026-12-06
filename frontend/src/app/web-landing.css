@@ -1,0 +1,747 @@
+/* Neta Web Landing Page — Editorial Financial Balance Cockpit */
+
+.neta-landing {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  background-image: var(--mesh-bg);
+  color: var(--text);
+  overflow-x: clip;
+}
+
+.neta-landing__container {
+  width: min(100%, 76rem);
+  margin-inline: auto;
+  padding-inline: max(clamp(1rem, 4vw, 2.5rem), var(--safe-left)) max(clamp(1rem, 4vw, 2.5rem), var(--safe-right));
+}
+
+/* ── Sticky Editorial Header ─────────────────────────────────────────────── */
+.neta-landing__nav-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.neta-landing__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4.25rem;
+  padding-top: var(--safe-top);
+}
+
+.neta-landing__nav-links {
+  display: none;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.neta-landing__nav-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--dur-micro) var(--ease), background-color var(--dur-micro) var(--ease);
+}
+
+.neta-landing__nav-links a:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.neta-landing__nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ── Hero ────────────────────────────────────────────────────────────────── */
+.neta-landing__hero {
+  padding-block: clamp(2rem, 5vw, 4.5rem) clamp(2.5rem, 6vw, 5rem);
+}
+
+.neta-landing__hero-grid {
+  display: grid;
+  gap: clamp(2rem, 4vw, 3.5rem);
+  align-items: center;
+}
+
+.neta-landing__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.78125rem;
+  font-weight: 600;
+}
+
+.neta-landing__hero-copy h1 {
+  margin-top: 1.15rem;
+  font-size: clamp(2.25rem, 5vw, 3.85rem);
+  font-weight: 650;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.neta-landing__hero-copy p.neta-landing__lead {
+  max-width: 52ch;
+  margin-top: 1.15rem;
+  color: var(--text-muted);
+  font-size: clamp(0.975rem, 1.5vw, 1.1rem);
+  line-height: 1.6;
+}
+
+.neta-landing__hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.neta-landing__notice,
+.neta-landing__error {
+  margin-top: 1rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius);
+  font-size: 0.8125rem;
+}
+
+.neta-landing__notice {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.neta-landing__error {
+  background: var(--negative-soft);
+  color: var(--negative);
+}
+
+.neta-landing__proofs {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.neta-landing__proof-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.875rem;
+}
+
+.neta-landing__proof-item svg {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--accent-text);
+}
+
+.neta-landing__proof-item strong {
+  display: block;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.neta-landing__proof-item span {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+/* ── Hero Interactive Cockpit Simulator ──────────────────────────────────── */
+.neta-sim {
+  border-radius: var(--radius-xl);
+  background: var(--cockpit-bg);
+  background-image:
+    radial-gradient(65% 55% at 100% 0%, rgba(101, 214, 170, 0.16), transparent 70%),
+    radial-gradient(50% 45% at 0% 100%, rgba(226, 194, 125, 0.10), transparent 70%);
+  color: #f4f7fa;
+  padding: clamp(1.125rem, 3vw, 1.75rem);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: var(--shadow-overlay);
+  display: grid;
+  gap: 1.1rem;
+}
+
+.neta-sim__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.neta-sim__banks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.neta-sim__bank-btn {
+  min-height: 36px;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(244, 247, 250, 0.82);
+  font-size: 0.78125rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
+}
+
+.neta-sim__bank-btn[aria-pressed='true'] {
+  border-color: rgba(101, 214, 170, 0.65);
+  background: rgba(101, 214, 170, 0.18);
+  color: #ffffff;
+}
+
+.neta-sim__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: rgba(101, 214, 170, 0.16);
+  color: #8ee8c4;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.neta-sim__tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.24);
+}
+
+.neta-sim__tab {
+  min-height: 40px;
+  padding: 0.4rem 0.5rem;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: rgba(244, 247, 250, 0.74);
+  font-size: 0.78125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
+}
+
+.neta-sim__tab[aria-selected='true'] {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.neta-sim__panel {
+  display: grid;
+  gap: 0.9rem;
+  min-height: 15.5rem;
+  align-content: start;
+}
+
+.neta-sim__kpi-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.neta-sim__kpi {
+  padding: 0.85rem;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.neta-sim__kpi span {
+  display: block;
+  font-size: 0.75rem;
+  color: rgba(244, 247, 250, 0.72);
+}
+
+.neta-sim__kpi strong {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: clamp(1.15rem, 2.4vw, 1.5rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.neta-sim__kpi--jade strong { color: #7ce2ba; }
+.neta-sim__kpi--amber strong { color: #f2c579; }
+.neta-sim__kpi--rose strong { color: #f69aa5; }
+
+.neta-sim__list {
+  display: grid;
+  gap: 0.45rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.neta-sim__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 0.84rem;
+}
+
+.neta-sim__list li span {
+  color: rgba(244, 247, 250, 0.86);
+}
+
+.neta-sim__list li small {
+  display: block;
+  font-size: 0.72rem;
+  color: rgba(244, 247, 250, 0.62);
+}
+
+.neta-sim__tip {
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(226, 194, 125, 0.34);
+  background: rgba(226, 194, 125, 0.12);
+  color: #f7e4b6;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.neta-sim__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.75rem;
+  color: rgba(244, 247, 250, 0.66);
+}
+
+/* ── Supported Banks Strip ───────────────────────────────────────────────── */
+.neta-landing__banks {
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-raised);
+}
+
+.neta-landing__banks-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+
+.neta-landing__banks-label {
+  font-size: 0.78125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.neta-landing__bank-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.neta-landing__bank-chips li {
+  padding: 0.42rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--bg-sunken);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* ── Shared Section Rhythm ───────────────────────────────────────────────── */
+.neta-landing__section {
+  padding-block: clamp(3rem, 7vw, 5.5rem);
+}
+
+.neta-landing__section--tinted {
+  background: var(--bg-raised);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.neta-landing__section-head {
+  max-width: 44rem;
+  margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.neta-landing__kicker {
+  display: inline-block;
+  color: var(--accent-text);
+  font-size: 0.78125rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.neta-landing__section-head h2 {
+  margin-top: 0.5rem;
+  font-size: clamp(1.65rem, 3.4vw, 2.45rem);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.neta-landing__section-head p {
+  margin-top: 0.75rem;
+  color: var(--text-muted);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* ── 3-Step Flow ─────────────────────────────────────────────────────────── */
+.neta-landing__steps {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.neta-landing__step-card {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-card);
+}
+
+.neta-landing__step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.neta-landing__step-card h3 {
+  margin-top: 1rem;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.neta-landing__step-card p {
+  margin-top: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+/* ── Feature Bento Grid ──────────────────────────────────────────────────── */
+.neta-landing__bento {
+  display: grid;
+  gap: 1rem;
+}
+
+.neta-landing__feature {
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow-card);
+}
+
+.neta-landing__feature--highlight {
+  border-color: var(--accent-border);
+  background:
+    linear-gradient(155deg, var(--accent-soft), transparent 55%),
+    var(--bg);
+}
+
+.neta-landing__feature-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.neta-landing__feature h3 {
+  font-size: 1.0625rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.neta-landing__feature p {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.neta-landing__feature-tag {
+  justify-self: start;
+  margin-top: 0.25rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-sunken);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* ── Privacy & Platforms Split ───────────────────────────────────────────── */
+.neta-landing__trust-grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.neta-landing__trust-card {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-card);
+}
+
+.neta-landing__trust-list {
+  display: grid;
+  gap: 0.85rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.neta-landing__trust-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.neta-landing__trust-list li svg {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--accent-text);
+}
+
+.neta-landing__trust-list strong {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.neta-landing__trust-list span {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.neta-landing__privacy-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+}
+
+.neta-landing__platform-badges {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.neta-landing__platform-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+}
+
+.neta-landing__platform-row strong {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+}
+
+.neta-landing__platform-row small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+/* ── FAQ Accordion ───────────────────────────────────────────────────────── */
+.neta-landing__faq {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 52rem;
+}
+
+.neta-landing__faq details {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  padding: 0.2rem 1.15rem;
+}
+
+.neta-landing__faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 52px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.95rem;
+  list-style: none;
+}
+
+.neta-landing__faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.neta-landing__faq details p {
+  padding-bottom: 1rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+/* ── Closing CTA Band & Footer ───────────────────────────────────────────── */
+.neta-landing__closing {
+  border-radius: var(--radius-xl);
+  background: var(--cockpit-bg);
+  background-image: radial-gradient(60% 80% at 85% 20%, rgba(101, 214, 170, 0.2), transparent 70%);
+  color: #f4f7fa;
+  padding: clamp(1.75rem, 5vw, 3.25rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.neta-landing__closing h2 {
+  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  max-width: 24ch;
+}
+
+.neta-landing__closing p {
+  margin-top: 0.6rem;
+  color: rgba(244, 247, 250, 0.78);
+  max-width: 48ch;
+  font-size: 0.95rem;
+}
+
+.neta-landing__footer {
+  padding-block: 2rem max(2rem, var(--safe-bottom));
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 1rem;
+}
+
+.neta-landing__footer-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.neta-landing__disclaimer {
+  color: var(--text-faint);
+  font-size: 0.78125rem;
+  line-height: 1.5;
+}
+
+/* ── Responsive Grid Breakpoints ─────────────────────────────────────────── */
+@media (min-width: 56rem) {
+  .neta-landing__nav-links {
+    display: flex;
+  }
+
+  .neta-landing__hero-grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  }
+
+  .neta-landing__proofs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .neta-landing__steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .neta-landing__bento {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .neta-landing__feature--highlight {
+    grid-column: span 2;
+  }
+
+  .neta-landing__trust-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .neta-sim__panel {
+    animation: neta-fade-in 220ms var(--ease-smooth) both;
+  }
+}
+
+@keyframes neta-fade-in {
+  from { opacity: 0.35; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

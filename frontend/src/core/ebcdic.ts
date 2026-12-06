@@ -97,6 +97,23 @@ export function decodeEbcdic(text: string): string {
   return decodeWithOverrides(text, null)
 }
 
+/**
+ * Repairs Turkish uppercase 'İ' glyphs that shifted Akbank EBCDIC font subsets
+ * emit as lowercase 'ğ' inside uppercase POS merchant strings (e.g. "MğGROS",
+ * "ğSTANBUL", "OBğLET BğLğŞğM SğSTEMLERğ"), as well as lowercase 'ı' emitted as
+ * 'İ' inside lowercase Turkish words (e.g. "Talimatİnİz").
+ *
+ * Ordinary lowercase Turkish words ("sağlık", "doğalgaz", "değil") have
+ * lowercase neighbours on both sides and are left completely untouched.
+ */
+export function repairAkbankTurkishGlyphs(text: string): string {
+  if (!text.includes('ğ') && !text.includes('İ')) return text
+  return text
+    .replace(/(^|[\s/.,;:\-()[\]])ğ(?=[A-ZÇĞİÖŞÜ]{2,})/g, '$1İ')
+    .replace(/(?<=[A-ZÇĞİÖŞÜ])ğ(?=[A-ZÇĞİÖŞÜ0-9\s/.,;:\-()[\]]|$)/g, 'İ')
+    .replace(/(?<=[a-zçğıöşü])İ(?=[a-zçğıöşü])/g, 'ı')
+}
+
 function decodeWithOverrides(text: string, overrides: Record<number, string> | null): string {
   let out = ''
   for (let i = 0; i < text.length; i++) {
@@ -109,7 +126,7 @@ function decodeWithOverrides(text: string, overrides: Record<number, string> | n
       out += text[i]
     }
   }
-  return out
+  return repairAkbankTurkishGlyphs(out)
 }
 
 /**

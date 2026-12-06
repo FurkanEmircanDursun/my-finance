@@ -17,7 +17,7 @@ export function buildInsights(
   profile: Profile,
 ): Insight[] {
   const out: Insight[] = []
-  const { totals, categories, recurring, commitments, anomalies, duplicates, habits, trend, meta, budgets } = analysis
+  const { totals, categories, recurring, commitments, anomalies, duplicates, habits, trend, meta, budgets, feeLeakage } = analysis
 
   // ── Budget pace ─────────────────────────────────────────────────────────────
   if (profile.spendingLimit > 0 && trend.projectedMonthEnd !== null) {
@@ -333,6 +333,21 @@ export function buildInsights(
       body: `Beklenen gelir ${money(near.totalIn)}, beklenen gider ${money(near.totalOut)}. Bu fark birikimden karşılanır.`,
       weight: 82,
       action: { view: 'commitments', label: 'Nakit akışını gör' },
+    })
+  }
+
+  // ── Hidden bank interest & fee leakage ─────────────────────────────────────
+  if (feeLeakage.total > 0 && feeLeakage.count > 0) {
+    const topBucket = feeLeakage.buckets[0]
+    out.push({
+      id: 'fee-leakage',
+      severity: feeLeakage.total >= 50_000 ? 'critical' : 'warning',
+      title: `${money(feeLeakage.total)} gizli faiz ve banka kesintisi`,
+      body: topBucket
+        ? `${feeLeakage.count} işlemde en büyük pay ${topBucket.label.toLowerCase()} (${money(topBucket.total)}). ${topBucket.tip}`
+        : `${feeLeakage.count} işlemde banka faizi veya işlem ücreti tespit edildi.`,
+      weight: feeLeakage.total >= 50_000 ? 92 : 76,
+      action: { view: 'analysis', label: 'Kesinti radarını gör' },
     })
   }
 

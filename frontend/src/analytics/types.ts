@@ -3,6 +3,7 @@ import type { DayKey, MonthKey } from '../core/date'
 import type { CategoryId, SpendNature } from '../domain/categories'
 import type { Transaction } from '../domain/types'
 import type { BudgetProgress } from './budgets'
+import type { FeeLeakageReport } from './feeLeakage'
 import type { CashFlowForecast } from './forecast'
 import type { GoalProgress } from './goal'
 
@@ -322,5 +323,7 @@ export interface Analysis {
   forecast: CashFlowForecast
   /** Per-category progress against the limits set in Ayarlar, for the month the data currently covers. `items` is empty when no budgets are set. */
   budgets: { month: MonthKey; items: BudgetProgress[] }
+  /** Detected bank interest, auto-bill finance charges, KKDF/BSMV, and membership fees. */
+  feeLeakage: FeeLeakageReport
   insights: Insight[]
 }

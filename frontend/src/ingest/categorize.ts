@@ -1,5 +1,6 @@
 import { lookupPhrase, lookupToken, type CategoryId } from '../domain/categories'
 import type { CategoryRule } from '../domain/types'
+import { repairAkbankTurkishGlyphs } from '../core/ebcdic'
 import { fold, normalizeMerchant, tokens } from '../core/text'
 
 /**
@@ -37,7 +38,8 @@ export function createCategorizer(rules: readonly CategoryRule[] = []): Categori
 
     // Processor stripping can remove the brand itself (APPLE.COM/BILL).
     // Check explicit phrases on the original text before its lossy grouping key.
-    const phrase = lookupPhrase(fold(description).replace(/[^A-Z0-9]+/g, ' ')) ?? lookupPhrase(merchant)
+    const repaired = repairAkbankTurkishGlyphs(description)
+    const phrase = lookupPhrase(fold(repaired).replace(/[^A-Z0-9]+/g, ' ')) ?? lookupPhrase(merchant)
     if (phrase) {
       result = phrase
     } else {

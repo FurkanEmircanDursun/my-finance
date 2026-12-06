@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "skills": {
+    "capacitor-app-store": {
+      "source": "Cap-go/capgo-skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-app-store/SKILL.md",
+      "computedHash": "875dc82c465072e05adc342af532d6906e8e51cb5b395a6806c66a855c88f10c"
+    },
+    "capacitor-apple-review-preflight": {
+      "source": "Cap-go/capgo-skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-apple-review-preflight/SKILL.md",
+      "computedHash": "fbf0ebf0274891ce61f976cd13519c522a15312c55ce2253f01357b2e91ea099"
+    },
+    "capacitor-ci-cd": {
+      "source": "Cap-go/capgo-skills",
+      "sourceType": "github",
+      "skillPath": "skills/capacitor-ci-cd/SKILL.md",
+      "computedHash": "9a7d1ef707c08a3b1c4a09c527e05c57e50096a9777c82f2885e73e8fe1d696c"
+    },
+    "greenlight": {
+      "source": "RevylAI/greenlight",
+      "sourceType": "github",
+      "skillPath": "skills/greenlight/SKILL.md",
+      "computedHash": "e3a06422e16f5e523ee89eb73672d429a110ef03f8494f2852d5b14298cb21ba"
+    },
+    "mobile-screenshots": {
+      "source": "realhasanshoaib/mobile-skills",
+      "sourceType": "github",
+      "skillPath": "mobile-screenshots/SKILL.md",
+      "computedHash": "a993b92b6063eaa00f65a3cd05ad14646fcad26b0c1fd2dcaa69f1d0f52565d4"
+    },
+    "mobile-submission": {
+      "source": "realhasanshoaib/mobile-skills",
+      "sourceType": "github",
+      "skillPath": "mobile-submission/SKILL.md",
+      "computedHash": "12d7602c026fc612e232c156b406cd9c1b0ec2eea0f088f7657ad4851376a4e8"
+    }
+  }
+}

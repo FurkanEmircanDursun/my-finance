@@ -29,6 +29,7 @@ import { sliceForecast, type CashFlowForecast } from '../analytics/forecast'
 import { buildUpcomingPayments, type UpcomingPayment } from '../analytics/upcoming'
 import type { RecurringPayment } from '../analytics/types'
 import { computeFiftyThirtyTwenty } from '../analytics/fiftyThirtyTwenty'
+import { buildSmartBudgetSuggestions } from '../analytics/smartBudgets'
 import { simulateWhatIf } from '../analytics/whatIf'
 import { portfolioValue } from '../domain/assets'
 import { cachedAssetRates } from '../platform/rates'
@@ -62,7 +63,8 @@ function selectPlanSection(current: PlanSectionState, section: PlanSection): Pla
 }
 
 export function FutureView() {
-  const { state, analysis, overall } = useStore()
+  const { state, dispatch, analysis, overall } = useStore()
+  const feedback = useFeedback()
   const {
     openSettings,
     openImport,
@@ -106,6 +108,56 @@ export function FutureView() {
   const spend = analysis.totals.netSpend
   const limit = state.profile.spendingLimit
   const hasForecast = forecast.totalIn > 0 || forecast.totalOut > 0
+
+  const smartBudgets = useMemo(
+    () => buildSmartBudgetSuggestions(state.transactions, state.profile.budgets, 4),
+    [state.transactions, state.profile.budgets],
+  )
+
+  const applyAllSmartBudgets = () => {
+    if (!smartBudgets.suggestions.length) return
+    hapticTap()
+    const previousBudgets = state.profile.budgets
+    const previousLimit = state.profile.spendingLimit
+    const merged = [
+      ...previousBudgets,
+      ...smartBudgets.suggestions.map((s) => ({ category: s.category, limit: s.suggestedLimit })),
+    ]
+    dispatch({
+      type: 'setProfile',
+      profile: {
+        budgets: merged,
+        ...(previousLimit === 0 && smartBudgets.suggestedSpendingLimit
+          ? { spendingLimit: smartBudgets.suggestedSpendingLimit }
+          : {}),
+      },
+    })
+    feedback({
+      message: `${smartBudgets.suggestions.length} kategori limiti tek tıkla eklendi`,
+      undo: () => {
+        dispatch({ type: 'setProfile', profile: { budgets: previousBudgets, spendingLimit: previousLimit } })
+        return 'Önerilen bütçeler geri alındı'
+      },
+    })
+  }
+
+  const applySingleSmartBudget = (category: (typeof smartBudgets.suggestions)[number]['category'], limitVal: number, label: string) => {
+    hapticTap()
+    const previousBudgets = state.profile.budgets
+    dispatch({
+      type: 'setProfile',
+      profile: {
+        budgets: [...previousBudgets, { category, limit: limitVal }],
+      },
+    })
+    feedback({
+      message: `${label} için ${money(limitVal)} limiti eklendi`,
+      undo: () => {
+        dispatch({ type: 'setProfile', profile: { budgets: previousBudgets } })
+        return `${label} limiti geri alındı`
+      },
+    })
+  }
 
   // 50/30/20 Rule calculation — covers 100% of spending categories + savings
   const rule = useMemo(
@@ -378,6 +430,42 @@ export function FutureView() {
                     )
                   })}
                 </ul>
+              ) : smartBudgets.suggestions.length > 0 ? (
+                <div className="mt-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-[var(--accent-border)] bg-accent-soft p-3.5">
+                    <div className="min-w-0">
+                      <strong className="block text-body font-semibold text-ink">
+                        Ekstrelerinden hazır bütçe önerisi
+                      </strong>
+                      <p className="mt-0.5 text-label text-muted">
+                        Son {smartBudgets.monthsAnalyzed} aylık ortalamana göre %10 tasarruf hedefli limitler hazırlandı.
+                      </p>
+                    </div>
+                    <Button variant="primary" size="sm" onClick={applyAllSmartBudgets}>
+                      <Check size={15} aria-hidden="true" /> Tümünü tek tıkla uygula
+                    </Button>
+                  </div>
+                  <ul className="grid gap-2.5 sm:grid-cols-2">
+                    {smartBudgets.suggestions.map((sug) => (
+                      <li key={sug.category} className="min-w-0">
+                        <div className="flex min-h-[54px] items-center justify-between gap-2 rounded-[var(--radius)] border border-line bg-sunken px-3 py-2.5">
+                          <div className="min-w-0">
+                            <span className="block truncate text-body font-medium text-ink">{sug.label}</span>
+                            <span className="block text-micro text-muted num">
+                              Ort. {money(sug.monthlyAverage)}/ay → Öneri {money(sug.suggestedLimit)}
+                            </span>
+                          </div>
+                          <Button
+                            size="sm"
+                            onClick={() => applySingleSmartBudget(sug.category, sug.suggestedLimit, sug.label)}
+                          >
+                            <Plus size={14} aria-hidden="true" /> Ekle
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ) : analysis.categories.length > 0 ? (
                 <div className="mt-4 space-y-3">
                   <p className="text-label text-muted">

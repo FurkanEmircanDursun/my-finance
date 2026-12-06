@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  ArrowLeft, ArrowRight, BarChart3, Check, Eye, EyeOff, FileText, LockKeyhole, Wallet,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Eye,
+  EyeOff,
+  FileText,
+  Gauge,
+  LockKeyhole,
+  ShieldAlert,
 } from 'lucide-react'
 import { money2 } from '../core/money'
 import { hapticTap } from '../platform/haptics'
@@ -14,29 +22,33 @@ import './release-tour.css'
 const steps = [
   {
     name: 'Ekstreler',
-    title: 'Ekstrenden aylık özete.',
-    description: 'PDF ekstrelerini ekle. Mizan işlem satırlarını çıkarır, harcamaları kategorilere ayırır ve ekstre toplamını kontrol etmeni sağlar.',
+    title: '6 bankadan kuruşuna kadar özet.',
+    description:
+      'Akbank, Garanti BBVA, Halkbank, İş Bankası, QNB veya Dünya Katılım PDF ekstreni seç. Neta satırları cihazında ayrıştırır ve dönem borcunla %100 doğrular.',
     icon: FileText,
     Preview: StatementPreview,
   },
   {
-    name: 'Harcamalar',
-    title: 'Paranın nereye gittiğini gör.',
-    description: 'Kart harcamalarını ve günlük giderlerini aynı ayda incele. Kategori detaylarını aç, otomatik önerileri dilediğin zaman düzelt.',
-    icon: BarChart3,
-    Preview: SpendingPreview,
+    name: 'Gizli Faiz & Harcama',
+    title: 'Gözden kaçan kesintileri yakala.',
+    description:
+      'Kategori dağılımının yanında otomatik fatura faizi, dönem faizi ve KKDF/BSMV gibi gizli banka kesintilerini anında fark et.',
+    icon: ShieldAlert,
+    Preview: SpendingAndFeePreview,
   },
   {
-    name: 'Bütçe ve varlık',
-    title: 'Ayın dengesini takip et.',
-    description: 'Harcama limitini belirle, gelirden kalan tutarı gör. Döviz ve altın gibi varlıklarını da kendi kayıtlarınla takip et.',
-    icon: Wallet,
-    Preview: BudgetPreview,
+    name: 'Kart Karnesi & Bütçe',
+    title: 'Ayın dengesini ve kart maliyetini gör.',
+    description:
+      'Puan kazanımını faiz maliyetiyle kıyasla, limit kullanımını ve asgari ödeme etkisini izle. Ekstrelerinden tek tıkla bütçe limiti kur.',
+    icon: Gauge,
+    Preview: BudgetAndCardPreview,
   },
   {
-    name: 'Gizlilik',
-    title: 'Görünürlük senin kontrolünde.',
-    description: 'Aynı hesapla cihazların arasında kayıtlarına ulaş. Ekrandaki tutarları gizle ve isteğe bağlı veri paylaşımını Ayarlar’dan yönet.',
+    name: 'Yerel Gizlilik',
+    title: 'Banka şifresi yok, kontrol sende.',
+    description:
+      'Ham PDF belgen buluta yüklenmez. Tek dokunuşla ekrandaki tutarları gizle, cihazlar arası eşitlemeyi ve veri paylaşımını dilediğin gibi yönet.',
     icon: LockKeyhole,
     Preview: PrivacyPreview,
   },
@@ -102,10 +114,18 @@ export function ReleaseTour({ onDone, replay, returning, pending, error, legalLi
       </header>
       <div className="release-tour__grid">
         <div className="release-tour__story">
-          <div className="release-tour__progress" role="progressbar" aria-label="Tanıtım ilerlemesi"
-            aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={index + 1}
-            aria-valuetext={`${index + 1} / ${steps.length}. ${name}`}>
-            {steps.map((step, i) => <span key={step.name} data-current={i <= index || undefined} />)}
+          <div
+            className="release-tour__progress"
+            role="progressbar"
+            aria-label="Tanıtım ilerlemesi"
+            aria-valuemin={0}
+            aria-valuemax={steps.length}
+            aria-valuenow={index + 1}
+            aria-valuetext={`${index + 1} / ${steps.length}. ${name}`}
+          >
+            {steps.map((step, i) => (
+              <span key={step.name} data-current={i <= index || undefined} />
+            ))}
           </div>
           <div className="release-tour__text" key={title}>
             <h1 ref={heading} tabIndex={-1}>{title}</h1>
@@ -114,7 +134,9 @@ export function ReleaseTour({ onDone, replay, returning, pending, error, legalLi
           {pending ? (
             <p role="status" className="release-tour__renewal">Oturum yenileniyor…</p>
           ) : returning && (
-            <p className="release-tour__renewal">Güncellemeden sonra mevcut hesabınla yeniden giriş yapabilirsin. Kayıtların korunur.</p>
+            <p className="release-tour__renewal">
+              Güncellemeden sonra mevcut hesabınla yeniden giriş yapabilirsin. Kayıtların korunur.
+            </p>
           )}
           {error && <p role="alert" className="release-tour__error">{error}</p>}
           <div className="release-tour__actions">
@@ -140,44 +162,65 @@ export function ReleaseTour({ onDone, replay, returning, pending, error, legalLi
 }
 
 function StatementPreview() {
-  const [parsed, setParsed] = useState(false)
+  const [parsed, setParsed] = useState(true)
   return (
     <div className="release-tour__example">
       <div className="release-tour__row release-tour__file">
         <FileText size={22} aria-hidden="true" />
-        <div><strong>Kasım ekstresi</strong><span>Örnek PDF belgesi</span></div>
+        <div>
+          <strong>Kasım ekstresi · Axess</strong>
+          <span>Cihazda yerel ayrıştırma · 6 banka desteği</span>
+        </div>
         <span className="release-tour__file-type" aria-hidden="true">PDF</span>
       </div>
       <div role="status" className="release-tour__statement-result">
-        {parsed ? <><Check size={18} aria-hidden="true" /><span>3 işlem, 3 kategori · Toplam doğrulandı</span></> :
-          <span>İşlemleri ve toplamı örnekten incele.</span>}
+        {parsed ? (
+          <>
+            <Check size={18} aria-hidden="true" />
+            <span>42 işlem ayrıştırıldı · Dönem borcu %100 doğrulandı</span>
+          </>
+        ) : (
+          <span>Örnek ekstreyi ayrıştırıp mutabakatı gör.</span>
+        )}
       </div>
-      {parsed && <ul className="release-tour__statement-list" id="release-tour-statement-rows">
-        {categories.map(({ name, amount }) => (
-          <li className="release-tour__row" key={name}><span>{name}</span><strong className="num">{money2(amount)}</strong></li>
-        ))}
-      </ul>}
-      <Button onClick={() => { hapticTap(); setParsed(!parsed) }}
-        aria-expanded={parsed} aria-controls={parsed ? 'release-tour-statement-rows' : undefined}>
-        {parsed ? 'Örneği sıfırla' : 'Örnek ekstreyi incele'}
+      {parsed && (
+        <ul className="release-tour__statement-list" id="release-tour-statement-rows">
+          {categories.map(({ name, amount }) => (
+            <li className="release-tour__row" key={name}>
+              <span>{name}</span>
+              <strong className="num">{money2(amount)}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Button
+        onClick={() => {
+          hapticTap()
+          setParsed(!parsed)
+        }}
+        aria-expanded={parsed}
+        aria-controls={parsed ? 'release-tour-statement-rows' : undefined}
+      >
+        {parsed ? 'Örneği sıfırla' : 'Örnek ekstreyi ayrıştır'}
       </Button>
     </div>
   )
 }
 
 const categories = [
-  { name: 'Market', amount: 184250, share: 48 },
-  { name: 'Ulaşım', amount: 121900, share: 32 },
-  { name: 'Yemek', amount: 76050, share: 20 },
+  { name: 'Market & gıda', amount: 1485000, share: 48 },
+  { name: 'Yeme & içme', amount: 894000, share: 29 },
+  { name: 'E-ticaret & taksit', amount: 721000, share: 23 },
 ]
 
-function SpendingPreview() {
+function SpendingAndFeePreview() {
   const [selected, setSelected] = useState(0)
   const category = categories[selected]
   return (
     <div className="release-tour__example">
       <p className="release-tour__row" aria-live="polite">
-        <span>{category.name} gideri</span><MoneyValue className="release-tour__figure" value={category.amount} />
+        <span>{category.name}</span>
+        <MoneyValue className="release-tour__figure" value={category.amount} />
       </p>
       <div className="release-tour__bars" aria-hidden="true">
         {categories.map(({ name, share }, i) => (
@@ -186,29 +229,61 @@ function SpendingPreview() {
       </div>
       <div className="release-tour__choices" role="group" aria-label="Örnek harcama kategorisi">
         {categories.map(({ name }, i) => (
-          <Button key={name} size="sm" onClick={() => { hapticTap(); setSelected(i) }} aria-pressed={i === selected}>{name}</Button>
+          <Button
+            key={name}
+            size="sm"
+            onClick={() => {
+              hapticTap()
+              setSelected(i)
+            }}
+            aria-pressed={i === selected}
+          >
+            {name}
+          </Button>
         ))}
+      </div>
+      <div className="release-tour__callout">
+        <strong>Gizli kesinti radarı:</strong>
+        <span>Otomatik fatura faizi + KKDF/BSMV: <b className="num">₺219,05</b> tespit edildi.</span>
       </div>
     </div>
   )
 }
 
-function BudgetPreview() {
-  const [limit, setLimit] = useState(400000)
-  const expense = 382200
+function BudgetAndCardPreview() {
+  const [limit, setLimit] = useState(4000000)
+  const expense = 3100000
   return (
     <div className="release-tour__example">
       <div className="release-tour__row">
         <label htmlFor="release-tour-budget">Aylık harcama limiti</label>
         <MoneyValue className="release-tour__figure" value={limit} />
       </div>
-      <input id="release-tour-budget" type="range" min={300000} max={600000} step={25000} value={limit}
-        aria-valuetext={money2(limit)} onChange={event => setLimit(Number(event.target.value))} />
-      <AnimatedProgress value={expense} max={limit} tone={resolveBudgetTone(expense / limit)}
-        height={6} label="Kullanılan harcama limiti" />
-      <p className="release-tour__caption">Limitin %{Math.round(expense / limit * 100)}’i kullanıldı.</p>
+      <input
+        id="release-tour-budget"
+        type="range"
+        min={2500000}
+        max={6000000}
+        step={250000}
+        value={limit}
+        aria-valuetext={money2(limit)}
+        onChange={(event) => setLimit(Number(event.target.value))}
+      />
+      <AnimatedProgress
+        value={expense}
+        max={limit}
+        tone={resolveBudgetTone(expense / limit)}
+        height={6}
+        label="Kullanılan harcama limiti"
+      />
+      <p className="release-tour__caption">Limitin %{Math.round((expense / limit) * 100)}’i kullanıldı.</p>
       <p className="release-tour__row release-tour__asset">
-        <span>Örnek varlık</span><strong className="num">2,5 g altın</strong>
+        <span>Kart karnesi (puan − kesinti)</span>
+        <strong className="num text-positive">+₺200,95 · Limit %28</strong>
+      </p>
+      <p className="release-tour__row">
+        <span>Örnek varlık</span>
+        <strong className="num">2,5 g altın</strong>
       </p>
     </div>
   )
@@ -221,13 +296,23 @@ function PrivacyPreview() {
     <div className="release-tour__example">
       <p className="release-tour__row">
         <span>Ayın örnek gideri</span>
-        {hidden ? <strong className="release-tour__figure" aria-label="Tutar gizli">••••</strong> :
-          <MoneyValue className="release-tour__figure" value={382200} />}
+        {hidden ? (
+          <strong className="release-tour__figure" aria-label="Tutar gizli">••••</strong>
+        ) : (
+          <MoneyValue className="release-tour__figure" value={3582000} />
+        )}
       </p>
-      <Button onClick={() => { hapticTap(); setHidden(!hidden) }}>
+      <Button
+        onClick={() => {
+          hapticTap()
+          setHidden(!hidden)
+        }}
+      >
         <Visibility size={17} aria-hidden="true" /> {hidden ? 'Tutarı göster' : 'Tutarı gizle'}
       </Button>
-      <p className="release-tour__caption">Bu tanıtımdaki örnekler kayıtlarına eklenmez.</p>
+      <p className="release-tour__caption">
+        Banka şifresi gerekmez; bu tanıtımdaki örnekler kayıtlarına eklenmez.
+      </p>
     </div>
   )
 }

@@ -1,17 +1,20 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, ChevronDown, ChevronRight, CreditCard, Upload } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronRight, CreditCard, Gauge, ShieldAlert, Sparkles, Upload } from 'lucide-react'
 import { useStore } from '../store/AppStore'
 import { useSheets } from '../app/sheets'
 import { RouteLink } from '../app/RouteLink'
 import { categoryLabel, CATEGORIES, type CategoryId } from '../domain/categories'
 import { spendAmount } from '../domain/types'
+import { buildCardScorecard, simulateMinimumPayment } from '../analytics/cardScorecard'
 import { fullDayLabel, monthLabel } from '../core/date'
-import { money2 } from '../core/money'
-import { Button, Empty } from '../ui/primitives'
+import { money, money2 } from '../core/money'
+import { Badge, Button, Empty } from '../ui/primitives'
 import { CategoryBadge } from '../ui/CategoryIcon'
 import { TransactionItem } from '../ui/TransactionItem'
 import { useTransactionDelete } from '../ui/useTransactionDelete'
 import { PhysicalCard } from '../ui/PhysicalCard'
+import { MoneyValue } from '../ui/MoneyValue'
+import { AnimatedProgress } from '../ui/motion'
 import { InteractiveDonutChart } from '../ui/charts'
 import { CardStatementStatus, useCardPeriods } from './CardsView'
 import '../styles/cards.css'
@@ -24,6 +27,40 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
   const [activeCat, setActiveCat] = useState<string | null>(null)
   const period = periods.find((item) => item.id === cardId)
   const rows = period?.transactions.filter((tx) => tx.kind === 'expense' || tx.kind === 'refund') ?? []
+
+  const scorecard = useMemo(() => {
+    if (!period) return null
+    const allCardStatements = state.statements.filter(
+      (s) => s.cardId === period.id || (period.statements.some((ps) => ps.id === s.id)),
+    )
+    const stmtIds = new Set(allCardStatements.map((s) => s.id))
+    const allCardTx = state.transactions.filter(
+      (tx) =>
+        tx.cardId === period.id ||
+        (tx.statementId != null && stmtIds.has(tx.statementId)) ||
+        period.transactions.some((pt) => pt.id === tx.id),
+    )
+    return buildCardScorecard(
+      allCardStatements.length ? allCardStatements : period.statements,
+      allCardTx.length ? allCardTx : period.transactions,
+    )
+  }, [period, state.statements, state.transactions])
+
+  const [simPayment, setSimPayment] = useState<number | null>(null)
+  const effectiveSimPayment = useMemo(() => {
+    if (!scorecard?.totalDebt) return 0
+    if (simPayment !== null) return Math.min(scorecard.totalDebt, Math.max(0, simPayment))
+    return scorecard.minPayment ?? Math.round(scorecard.totalDebt * 0.2)
+  }, [scorecard, simPayment])
+
+  const minPaySim = useMemo(() => {
+    if (!scorecard?.totalDebt || !scorecard.interestMonthly) return null
+    return simulateMinimumPayment({
+      totalDebt: scorecard.totalDebt,
+      paymentAmount: effectiveSimPayment,
+      interestMonthly: scorecard.interestMonthly,
+    })
+  }, [scorecard, effectiveSimPayment])
 
   const categories = useMemo(() => {
     const totals = new Map<CategoryId, number>()
@@ -101,6 +138,178 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
               </dl>
             </section>
           </div>
+
+          {scorecard && (scorecard.statementCount > 0 || scorecard.feesPaid > 0 || scorecard.rewardsEarned > 0) && (
+            <section className="bento-card space-y-5" aria-labelledby="card-scorecard-heading">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 id="card-scorecard-heading" className="flex items-center gap-2 text-title font-semibold text-ink">
+                    <Sparkles size={17} className="text-accent-text" aria-hidden="true" />
+                    Kart karnesi ve limit sağlığı
+                  </h2>
+                  <p className="mt-1 text-label text-muted">
+                    Tüm ekstrelerden puan kazanımı, faiz/ücret maliyeti ve limit kullanım oranı
+                  </p>
+                </div>
+                <Badge tone={scorecard.netCardValue >= 0 ? 'positive' : 'negative'}>
+                  Net {scorecard.netCardValue >= 0 ? '+' : '−'}{money2(Math.abs(scorecard.netCardValue))}
+                </Badge>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
+                  <span className="text-label text-muted">
+                    {scorecard.programme ? `${scorecard.programme} kazanımı` : 'Puan / kampanya'}
+                  </span>
+                  <div className="mt-1 text-figure font-semibold text-positive num">
+                    <MoneyValue value={scorecard.rewardsEarned} />
+                  </div>
+                  {scorecard.rewardsBalance !== null && (
+                    <span className="mt-0.5 block text-micro text-faint num">
+                      Güncel puan bakiyesi: {money2(scorecard.rewardsBalance)}
+                    </span>
+                  )}
+                </div>
+
+                <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
+                  <span className="text-label text-muted">Faiz ve banka kesintisi</span>
+                  <div className={`mt-1 text-figure font-semibold num ${scorecard.feesPaid > 0 ? 'text-negative' : 'text-ink'}`}>
+                    <MoneyValue value={scorecard.feesPaid} />
+                  </div>
+                  <span className="mt-0.5 block text-micro text-faint">
+                    {scorecard.feeCount > 0 ? `${scorecard.feeCount} kesinti/faiz kaydı` : 'Kesinti tespit edilmedi'}
+                  </span>
+                </div>
+
+                <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
+                  <span className="flex items-center justify-between text-label text-muted">
+                    <span>Limit kullanımı</span>
+                    <Gauge size={14} aria-hidden="true" />
+                  </span>
+                  <div className="mt-1 flex items-baseline gap-2">
+                    <strong className="text-figure font-semibold text-ink num">
+                      {scorecard.utilizationPct !== null ? `%${scorecard.utilizationPct}` : '—'}
+                    </strong>
+                    {scorecard.utilizationPct !== null && (
+                      <Badge
+                        tone={
+                          scorecard.utilizationStatus === 'healthy'
+                            ? 'positive'
+                            : scorecard.utilizationStatus === 'elevated'
+                              ? 'warning'
+                              : 'negative'
+                        }
+                      >
+                        {scorecard.utilizationStatus === 'healthy'
+                          ? 'Sağlıklı (≤%30)'
+                          : scorecard.utilizationStatus === 'elevated'
+                            ? 'Orta (%31–60)'
+                            : 'Yüksek (>%60)'}
+                      </Badge>
+                    )}
+                  </div>
+                  {scorecard.creditLimit !== null && (
+                    <div className="mt-2">
+                      <AnimatedProgress
+                        value={Math.min(100, scorecard.utilizationPct ?? 0)}
+                        max={100}
+                        color={
+                          scorecard.utilizationStatus === 'high'
+                            ? 'var(--negative)'
+                            : scorecard.utilizationStatus === 'elevated'
+                              ? 'var(--warning)'
+                              : 'var(--positive)'
+                        }
+                        height={5}
+                      />
+                      <span className="mt-1 block text-micro text-faint num">
+                        Limit: {money(scorecard.creditLimit)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {minPaySim && scorecard.totalDebt !== null && scorecard.totalDebt > 0 && (
+                <div className="rounded-[var(--radius)] border border-line bg-sunken p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="flex items-center gap-1.5 text-body font-semibold text-ink">
+                        <ShieldAlert size={15} className="text-warning" aria-hidden="true" />
+                        Asgari ödeme faiz simülatörü
+                      </h3>
+                      <p className="text-micro text-muted">
+                        Ekstre akdi faizi %{minPaySim.interestRatePct.toLocaleString('tr-TR')} + %30 yasal vergi (KKDF %15 + BSMV %15)
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {scorecard.minPayment !== null && (
+                        <Button
+                          size="sm"
+                          variant={effectiveSimPayment === scorecard.minPayment ? 'primary' : undefined}
+                          onClick={() => setSimPayment(scorecard.minPayment!)}
+                        >
+                          Asgari ({money(scorecard.minPayment)})
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant={effectiveSimPayment === Math.round(scorecard.totalDebt * 0.5) ? 'primary' : undefined}
+                        onClick={() => setSimPayment(Math.round(scorecard.totalDebt! * 0.5))}
+                      >
+                        %50 Öde
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant={effectiveSimPayment === scorecard.totalDebt ? 'primary' : undefined}
+                        onClick={() => setSimPayment(scorecard.totalDebt!)}
+                      >
+                        Tamamını Öde
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between text-label">
+                      <label htmlFor="card-minpay-range" className="text-muted">Yapacağın ödeme</label>
+                      <strong className="num text-ink">{money2(minPaySim.paymentAmount)}</strong>
+                    </div>
+                    <input
+                      id="card-minpay-range"
+                      type="range"
+                      className="mt-1.5 w-full min-h-[44px] accent-[var(--accent)]"
+                      min={0}
+                      max={scorecard.totalDebt}
+                      step={Math.max(10_000, Math.round(scorecard.totalDebt / 40))}
+                      value={minPaySim.paymentAmount}
+                      aria-valuetext={money2(minPaySim.paymentAmount)}
+                      onChange={(e) => setSimPayment(Number(e.target.value))}
+                    />
+                  </div>
+
+                  <div className="grid gap-2 text-label sm:grid-cols-3">
+                    <div className="rounded-[var(--radius-sm)] bg-raised px-3 py-2">
+                      <span className="text-micro text-muted">Devreden borç</span>
+                      <strong className="mt-0.5 block num text-ink">{money2(minPaySim.unpaidBalance)}</strong>
+                    </div>
+                    <div className="rounded-[var(--radius-sm)] bg-raised px-3 py-2">
+                      <span className="text-micro text-muted">Tahmini 1 aylık faiz + vergi</span>
+                      <strong className={`mt-0.5 block num ${minPaySim.totalExtraCost > 0 ? 'text-negative' : 'text-positive'}`}>
+                        {minPaySim.totalExtraCost > 0 ? `+${money2(minPaySim.totalExtraCost)}` : '₺0,00'}
+                      </strong>
+                    </div>
+                    <div className="rounded-[var(--radius-sm)] bg-raised px-3 py-2">
+                      <span className="text-micro text-muted">Sonraki aya devir</span>
+                      <strong className="mt-0.5 block num text-ink">{money2(minPaySim.nextMonthCarryover)}</strong>
+                    </div>
+                  </div>
+                  <p className="text-micro text-faint">
+                    Bilgilendirme amaçlı tahmindir; yatırım veya mali tavsiye değildir. Kesin faiz bankanın gün bazlı hesabına göre değişir.
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
 
           {period.statements.length > 0 && (
             <section className="card-detail-documents">
