@@ -45,7 +45,7 @@ capture() {
   xcrun simctl bootstatus "$device" -b
   xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi \
     --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 \
-    --batteryState unplugged --batteryLevel 100
+    --batteryState charged --batteryLevel 100
   xcrun simctl install "$device" "$app"
   "$scratch/maestro/bin/maestro" --device "$device" test "$media_dir/ios-sample.yaml"
   xcrun simctl io "$device" screenshot "$scratch/screenshot.png"
@@ -58,6 +58,7 @@ capture() {
   fi
   sips -s format jpeg -s formatOptions best "$scratch/screenshot.png" \
     --out "$output/$stem/01-ornek-butce.jpg" >/dev/null
+  printf 'Captured %s at %sx%s from the sample budget flow.\n' "$stem" "$width" "$height"
   xcrun simctl shutdown "$device"
   xcrun simctl delete "$device"
   device=''
