@@ -1,4 +1,39 @@
-# Mizan sürüm teslimi
+# Neta sürüm teslimi
+
+## Neta 4.0.0 (42) · Aralık 2026
+
+Üretim derlemesinin kaynak revizyonu `87342e4f920ab24602ac0b9d798d07b3cd0ebaf4`, dalı `feature/tokyo-4.0`. Android ve iOS ana uygulamanın kimliği `com.faraday.followfinance`, iOS paylaşım uzantısının kimliği `com.faraday.followfinance.share`. Android yükleme anahtarı yerel makinede kullanıldı. Mevcut sertifikanın SHA-256 parmak izi `cd8aa14a4ef80b19f8568640adf41ccc0e7bdf43473381b363f41f942e6e8015` ile eşleşti.
+
+### Google Play
+
+- **Paket ve inceleme.** Yerelde imzalanan 4.0.0 (42) AAB işlendi ve Alpha kapalı testi için incelemede. Önceki 4.0.0 (41) mağaza incelemesinden geçti ve Türkiye’de yetkili test kullanıcılarına açıldı. 42’nin onayı ve Alpha erişimi ayrıca doğrulanacak. [Yayın panosu](https://play.google.com/console/u/1/developers/7645506570390696530/app/4972243356468454840/publishing) · [Alpha kanalı](https://play.google.com/console/u/1/developers/7645506570390696530/app/4972243356468454840/tracks/4700611529950448874?tab=releases)
+- **Üretim.** Play kişisel hesap için en az 12 testçinin 14 gün kesintisiz kayıtlı kalmasını ve ardından üretim erişimi başvurusunu istiyor. Alpha’da mevcut `arkadaşlar` listesi seçili, listede 22 yetkili kişi var. Üretim erişimi ve genel indirme bekliyor. [Katılım bağlantısı](https://play.google.com/apps/testing/com.faraday.followfinance) · [Resmî mağaza kaydı](https://play.google.com/store/apps/details?id=com.faraday.followfinance) · [Google kapalı test gereksinimleri](https://support.google.com/googleplay/android-developer/answer/14151465)
+- **Dosyalar.** `artifacts/my-finance-4.0.0-android-release.aab` SHA-256 `68379e6dd89017cf1b8560096c43dea74dd28104b98f3bf49e74fb5a15b175e7`. `artifacts/my-finance-4.0.0-android-release.apk` SHA-256 `a07c4b6757fb2d9a1275a49ce694e5f452abcc16e3f144b70f72565007e16199`. `minSdk 24`, `targetSdk 36`. APK 16 KiB hizalama denetimini geçti, 97 gömülü web dosyası derlemeyle eşleşti. Play önizlemesi cihaz desteğinde azalma göstermedi. [APK doğrulaması](artifacts/my-finance-4.0.0-android-release.apk.verification.json)
+- **Play Integrity.** Kullanıcının onayıyla `my-finance-webapp-fd` projesi bağlandı ve Play Integrity API etkinleştirildi. Firebase App Check izleme modunda. Play üzerinden yüklenmiş cihazda doğrulama bekliyor.
+- **Veri güvenliği.** İsteğe bağlı Crashlytics günlükleri ve hesabı silmeden bulut kayıtlarını kaldırma bağlantısı panelde kaydedildi ve önizlemede doğrulandı. Listeleme görselleriyle birlikte gönderime hazır. [Veri silme adımları](https://my-finance-webapp-fd.web.app/hesap-silme#bulut-verileri)
+
+### App Store ve TestFlight
+
+- **4.0.0 (42).** GitHub Actions imzaladı ve Apple paketi işledi. Build üretim taslağına bağlandı. TestFlight, 41 hâlâ Beta App Review aşamasında olduğu için 42’nin dış test gönderimini bekletiyor. Simülatör ekran görüntüsü işi ayrı çalışıyor. İlk çekimde iPhone görüntüsü alındı ve iPad XCTest sürücüsü zaman aşımına uğradı. `7a8dd25` sürücünün başlama süresini artırdı ve bir cihaz başarılı olursa görselini saklıyor. Her iki revizyon aynı iOS uygulama kodunu derliyor. [İmzalı derleme ve TestFlight yüklemesi](https://github.com/FurkanEmircanDursun/my-finance/actions/runs/47699934632) · [Mağaza çekimi yeniden çalıştırması](https://github.com/FurkanEmircanDursun/my-finance/actions/runs/47701321696)
+- **4.0.0 (41).** App Store Connect paketi işledi ve mevcut dış test grubuna eklenen build Beta App Review’a gönderildi. Dış test kullanıma açıldığında katılım bağlantısının gerçek yükleme durumunu kontrol etmek gerekiyor. [TestFlight](https://appstoreconnect.apple.com/teams/ee7af116-2ddf-4aa6-b87d-782e59792a27/apps/6838442964/testflight) · [41 imzalama işi](https://github.com/FurkanEmircanDursun/my-finance/actions/runs/47696052108)
+- **Üretim.** App Store Connect’te 4.0.0 (42) taslağı, Türkçe listeleme, inceleme erişimi ve sentetik PDF örneği hazırlandı. Gizlilik etiketine Crash Data eklendi, mevcut 4+ derecelendirmesi doğrulandı ve içerik hakları beyanı hesap sahibinin onayıyla kaydedildi. Mevcut dağıtım bölgesi Türkiye. Mağaza görselleri bağlanınca App Review gönderimi yapılacak. [4.0.0 taslağı](https://appstoreconnect.apple.com/apps/6838442964/distribution/ios/version/inflight) · [İçerik hakları beyanı](https://appstoreconnect.apple.com/apps/6838442964/distribution/info) · [Resmî mağaza kaydı](https://apps.apple.com/tr/app/id6838442964)
+
+### Uygulama ve yükseltme testleri
+
+- 973 frontend testi ve 9 Android Java testi geçti. Firestore senkronizasyon taşıma testi ayrı emülatörde geçti. Firestore ve Storage için 29 kural testi, Functions için 20 test geçti.
+- Android’de 3.2.1 (38) → 41 → 42 uygulama kaldırılmadan yüklendi. Oturum, yerel sentetik kayıtlar ve eski yedek korundu. Temiz kurulum ve çevrimdışı örnek bütçe açıldı. Sentetik PDF’deki iki işlem toplam ₺300 olarak içe aktarıldı. Üretim Firestore üzerinden web ve Android arasında her iki yönde sentetik hareket senkronizasyonu gözlendi.
+- 42’de Android’in dosya seçicisiyle JSON ve CSV gerçekte Downloads’a yazıldı. İptalde dosya ve başarı bildirimi oluşmadı. JSON altı işlem ile bir ekstre içerdi ve aynı dosyayı geri yükleme yinelenen kayıt üretmedi. Fiziksel iOS cihazında aynı yedek akışı doğrulanmadı. [Android test kanıtı](output/neta-android-qa/signed-42-backup-roundtrip.png)
+- Yeni otomatik USD/EUR döviz kurları, ECB’nin aynı tarihli referans verisiyle hesaplanıyor ve kaynak uygulamada belirtiliyor. Altın ve gümüş değerini kullanıcı giriyor. Tarihî kullanıcı kayıtları korunuyor. [İçerik hakları ve veri kaynakları](docs/MIZAN_CONTENT_RIGHTS.md)
+
+### Mağaza görselleri ve canlı site
+
+- Google Play telefon seti imzalı 42’nin sentetik örnek bütçesinden çekilmiş dört adet 1080 × 1920 PNG içeriyor. İkon ve 1024 × 500 özellik grafiği hazır. Son telefon seti Play listeleme önizlemesinde doğrulandı ve kaydedildi. 42’nin paket incelemesi tamamlanınca ekran görüntüsü değişikliği gönderilecek. iPhone ve iPad için simülatör üzerinden gerçek ekran yakalama kullanılıyor. [Görseller ve kaynak bilgisi](store_release/MEDIA.md)
+- Firebase Hosting’e 42’nin web derlemesi yayımlandı. `/neta`, beş yasal sayfa ve sitemap canlıda HTTP 200 döndü. Canlı tanıtım sayfası mobil ve masaüstü Chromium ve WebKit’te kontrol edildi. [Tanıtım sitesi](https://my-finance-webapp-fd.web.app/neta) · [Gizlilik politikası](https://my-finance-webapp-fd.web.app/gizlilik-politikasi) · [Destek](https://my-finance-webapp-fd.web.app/destek)
+
+### Zorunlu güncelleme
+
+- Firebase Remote Config üretim şablonu v5’te iOS ve Android eşikleri bağımsız. İki platformun etkinleştirme anahtarları `false`, eşikleri `0`. Politika 41 ve üzerindeki istemcilerde çalışıyor. Altındakiler bu kontrolü içermiyor.
+- Sayısal karşılaştırma, düşük/eşit/güncel build, geçersiz ayar, çevrimdışı varsayılan, son geçerli değer, tekrar deneme, mağaza hedefi ve uzaktan kapatma sınandı. Hedef sürüm ilgili mağaza bölgelerinde indirilebilir olduğunda dağıtım kapsamı doğrulanarak eşik açılabilir. [Uygulama ve kanıt](docs/FIREBASE_UPDATE_POLICY.md)
 
 ## 3.2.2 (39) • 6 Aralık 2026 (Hazırlık Taslağı — Push/Yükleme Onayı Bekliyor)
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Hesabını uygulama içinden veya web üzerinden silebilirsin.">
+  <meta name="description" content="Neta hesabını veya hesabını açık tutarak bulut kayıtlarını nasıl silebileceğini öğren.">
   <title>Neta hesabını ve verilerini sil · Neta</title>
   <link rel="icon" href="/favicon.svg">
   <link rel="canonical" href="https://my-finance-webapp-fd.web.app/hesap-silme">
@@ -32,9 +32,17 @@
       </ol>
       <p><a class="action" href="/?delete-account">Hesap silme ekranını aç</a></p>
     </section>
+    <section id="bulut-verileri">
+      <h2>Hesabını açık tutarak bulut kayıtlarını sil</h2>
+      <ol>
+        <li>Uygulamada veya <a href="/">Neta web uygulamasında</a> hesabına giriş yap.</li>
+        <li>Hesap ve senkron → Veri ve hesap → <strong>Bulut verilerimi sil</strong> yolunu aç.</li>
+        <li><strong>Buluttakini sil</strong> seçeneğini onayla. İşlemler, ekstreler, kategori kuralları, kartlar ve ayarlar silinir ve oturumun kapanır. Mevcut hesabınla tekrar giriş yapabilirsin.</li>
+      </ol>
+    </section>
     <section>
       <h2>Silinen kayıtlar</h2>
-      <p>Silme tamamlandığında Firebase giriş hesabın ve hesabına bağlı etkin Firestore kayıtları kaldırılır. Bu kapsamda işlemler, ekstre özetleri, ayarlar, yasal belge onay kaydı, bildirim kayıtları ve Firebase Storage’da bulunan ekstre tanılamaları silinir. İşlemi yaptığın cihazdaki Neta önbelleği temizlenir.</p>
+      <p>Hesap silme tamamlandığında Firebase giriş hesabın ve hesabına bağlı etkin Firestore kayıtları kaldırılır. Bu kapsamda işlemler, ekstre özetleri, ayarlar, yasal belge onay kaydı, bildirim kayıtları ve Firebase Storage’da bulunan ekstre tanılamaları silinir. İşlemi yaptığın cihazdaki Neta önbelleği temizlenir.</p>
       <p>Diğer cihazlardaki açık oturumların bulut kayıtlarını yeniden oluşturmasını önlemek için geçici bir hesap kaydı tutulur. Bu kayıt, oturumların süresi dolduktan sonra günlük temizleme göreviyle kaldırılır.</p>
       <p>Kendi indirdiğin dosyaları ve başka çevrimdışı cihazlardaki yerel kopyaları o cihazlardan silebilirsin. Cloud Storage nesneleri etkin alandan kaldırıldıktan sonra 7 günlük sağlayıcı kurtarma süresi uygulanır. Teknik günlükler sağlayıcının saklama sürelerine tabi olabilir.</p>
     </section>

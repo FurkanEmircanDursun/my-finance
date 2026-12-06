@@ -11,7 +11,7 @@ Türkçe setler uygulamanın giriş gerektirmeyen, etkileşimli örnek bütçesi
 ## Google Play
 
 - Telefon ekran görüntüleri için en az iki dosya gerekir. Mağaza önerilerine uygun geniş set dört adet 1080 × 1920 görsel kullanır. Ekran görüntüsü ve özellik grafiği alfa kanalı olmadan, uygulama simgesi alfa kanallı PNG olarak kaydedilir. [Google Play görsel özellikleri](https://support.google.com/googleplay/android-developer/answer/9866151)
-- [Telefon seti](google-play/tr-TR/images/phoneScreenshots/) imzalı Neta 4.0.0 (41) APK'sından, Android 14 Pixel 2 profilinde yerel çözünürlükte çekildi. APK SHA-256 değeri `fd52bb08fa68d2700801ce0d5a8e23f14c2f8137da01caf1559dcc28661b0d6f`. Dört dosya 1080 × 1920, sRGB, 24 bit PNG. Neta'nın hesap gerektirmeyen örnek bütçe ve nakit akışı ekranları incelenerek değerlerin sentetik olduğu doğrulandı.
+- [Telefon seti](google-play/tr-TR/images/phoneScreenshots/) imzalı Neta 4.0.0 (42) APK'sından, Android 14 Pixel 2 profilinde yerel çözünürlükte çekildi. APK SHA-256 değeri `a07c4b6757fb2d9a1275a49ce694e5f452abcc16e3f144b70f72565007e16199`. Dört dosya 1080 × 1920, sRGB, 24 bit PNG. Neta'nın hesap gerektirmeyen örnek bütçe ve nakit akışı ekranları incelenerek değerlerin sentetik olduğu doğrulandı.
 - [Mağaza simgesi](google-play/tr-TR/images/icon.png), uygulamada kullanılan [özgün Neta işaretinin](../frontend/public/mizan-assets.provenance.json) tam taşmalı Google Play uyarlamasıdır. [Özellik grafiği](google-play/tr-TR/images/featureGraphic.png), 1024 × 500 boyutundadır. ImageGen ile üretilen yazı ve arka planın üzerine çalışan Neta'nın Türkçe, sentetik örnek bütçe görünümü yerleştirildi.
 
 | Görsel | Türkçe alternatif metin |

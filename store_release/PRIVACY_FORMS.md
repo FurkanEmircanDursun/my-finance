@@ -9,6 +9,7 @@ iOS SwiftPM paket varsayılanları Google girişinin yanında isteğe bağlı Fa
 - Uygulama listelenen kullanıcı veri türlerinden topluyor mu? **Evet**.
 - Aktarım sırasında şifreli mi? **Evet**. Finansal kayıtlar ve hesap işlemleri üretimde HTTPS ile Firebase'e gider. Statik PDF/OCR işlemesi cihaz içinde çalışır.
 - Kullanıcı veri silme isteği gönderebilir mi? **Evet**. Hesap içindeki silme işlemi ve [web hesap silme sayfası](https://my-finance-webapp-fd.web.app/hesap-silme).
+- Kullanıcı hesabını açık tutarak veri silebilir mi? **Evet**. Hesap ve senkron → Veri ve hesap → Bulut verilerimi sil. [Web veri silme adımları](https://my-finance-webapp-fd.web.app/hesap-silme#bulut-verileri).
 - Hesap oluşturma yöntemleri **kullanıcı adı/e-posta ve parola**, **OAuth** (Google, desteklenen platformda Apple).
 - Reklam, reklam kimliği ve uygulamalar arası izleme **Hayır**. Google'ın Firebase ve Analytics bileşenleri hizmet sağlayıcı olarak işleme yapar. Google Ads/veri paylaşımı etkinse ilgili öncelik ve paylaşım beyanını tekrar değerlendir.
 - Aşağıdaki kalıcı veri türlerinde **Geçici olarak işleniyor: Hayır**. İşlev kararı için her veri türünün birden fazla amacı varsa formda ilgili tüm seçenekleri seç.
