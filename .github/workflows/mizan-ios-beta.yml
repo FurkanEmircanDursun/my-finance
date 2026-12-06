@@ -119,6 +119,13 @@ jobs:
           name: neta-app-store-screenshots-tr-partial
           path: ${{ runner.temp }}/neta-app-store/**/*.jpg
           if-no-files-found: ignore
+      - name: Preserve simulator failure diagnostics
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.screenshots.outcome == 'failure' }}
+        with:
+          name: neta-ios-simulator-diagnostics
+          path: ${{ runner.temp }}/neta-app-store/diagnostics/
+          if-no-files-found: ignore
 
   testflight:
     name: Sign iOS distribution build

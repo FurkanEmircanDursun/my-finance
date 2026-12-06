@@ -36,6 +36,7 @@ runtime=$(xcrun simctl list -j runtimes | node -e '
 
 capture() {
   local model_pattern=$1 stem=$2 expected_width=$3 expected_height=$4 type
+  local test_output="$scratch/maestro-$stem"
   type=$(xcrun simctl list -j devicetypes | node -e '
     const { devicetypes } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
     const model = devicetypes.find(item => new RegExp(process.argv[1]).test(item.name));
@@ -49,7 +50,20 @@ capture() {
     --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 \
     --batteryState charged --batteryLevel 100
   xcrun simctl install "$device" "$app"
-  "$scratch/maestro/bin/maestro" --device "$device" test "$media_dir/ios-sample.yaml"
+  if ! "$scratch/maestro/bin/maestro" --device "$device" test \
+    --test-output-dir "$test_output" "$media_dir/ios-sample.yaml"; then
+    local diagnostics="$output/diagnostics/$stem"
+    mkdir -p "$diagnostics"
+    if [[ -d "$test_output" ]]; then
+      find "$test_output" -type f \( -name 'commands*.json' -o -name '*.png' \) \
+        -exec cp {} "$diagnostics/" \; || true
+    fi
+    xcrun simctl io "$device" screenshot "$diagnostics/simulator.png" || true
+    xcrun simctl spawn "$device" log show --last 5m --style compact \
+      --predicate 'process == "App" AND (eventMessage CONTAINS[c] "WebContent process" OR eventMessage CONTAINS[c] "JavaScript exception")' \
+      > "$diagnostics/app-runtime.log" || true
+    return 1
+  fi
   xcrun simctl io "$device" screenshot "$scratch/screenshot.png"
   local width height
   width=$(sips -g pixelWidth "$scratch/screenshot.png" | awk '/pixelWidth:/{print $2}')

@@ -1,10 +1,22 @@
 appId: com.faraday.followfinance
 ---
-- launchApp
+- launchApp:
+    permissions:
+      all: deny
 - extendedWaitUntil:
-    visible: 'Geç'
-    timeout: 30000
-- tapOn: 'Geç'
+    visible: '^(Geç|Apple ile devam et|Google ile devam et|Örnek bütçeyi incele|Don.t Allow|Not Now|İzin Verme|Şimdi Değil)$'
+    timeout: 120000
+- runFlow:
+    when:
+      visible: &dismissPrompt '^(Don.t Allow|Not Now|İzin Verme|Şimdi Değil)$'
+    commands:
+      - tapOn: *dismissPrompt
+      - extendedWaitUntil:
+          visible: '^(Geç|Apple ile devam et|Google ile devam et|Örnek bütçeyi incele)$'
+          timeout: 30000
+- tapOn:
+    text: '^Geç$'
+    optional: true
 - scrollUntilVisible:
     element: 'Örnek bütçeyi incele'
     direction: DOWN
