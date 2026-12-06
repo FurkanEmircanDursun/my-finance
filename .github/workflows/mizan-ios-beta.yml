@@ -112,6 +112,13 @@ jobs:
           name: neta-app-store-screenshots-tr
           path: ${{ runner.temp }}/neta-app-store/
           if-no-files-found: error
+      - name: Preserve completed screenshots after capture failure
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.screenshots.outcome == 'failure' }}
+        with:
+          name: neta-app-store-screenshots-tr-partial
+          path: ${{ runner.temp }}/neta-app-store/**/*.jpg
+          if-no-files-found: ignore
 
   testflight:
     name: Sign iOS distribution build

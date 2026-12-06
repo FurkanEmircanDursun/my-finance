@@ -11,7 +11,7 @@ cleanup() {
     xcrun simctl shutdown "$device" || true
     xcrun simctl delete "$device" || true
   fi
-  rm -f "$scratch/maestro.zip" "$scratch/screenshot.png"
+  rm -f "$scratch/maestro.zip" "$scratch/screenshot.png" "$scratch/screenshot.jpg"
 }
 trap cleanup EXIT
 
@@ -23,6 +23,8 @@ curl --fail --silent --show-error --location --retry 2 \
 printf '%s  %s\n' "$maestro_sha" "$scratch/maestro.zip" | shasum -a 256 -c -
 unzip -q "$scratch/maestro.zip" -d "$scratch"
 export MAESTRO_CLI_NO_ANALYTICS=1
+# XCTest may take several minutes to start after a new simulator finishes booting.
+export MAESTRO_DRIVER_STARTUP_TIMEOUT="${MAESTRO_DRIVER_STARTUP_TIMEOUT:-360000}"
 
 runtime=$(xcrun simctl list -j runtimes | node -e '
   const { runtimes } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
@@ -57,7 +59,8 @@ capture() {
     return 1
   fi
   sips -s format jpeg -s formatOptions best "$scratch/screenshot.png" \
-    --out "$output/$stem/01-ornek-butce.jpg" >/dev/null
+    --out "$scratch/screenshot.jpg" >/dev/null
+  mv "$scratch/screenshot.jpg" "$output/$stem/01-ornek-butce.jpg"
   printf 'Captured %s at %sx%s from the sample budget flow.\n' "$stem" "$width" "$height"
   xcrun simctl shutdown "$device"
   xcrun simctl delete "$device"
