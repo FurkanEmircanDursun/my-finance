@@ -1,795 +1,184 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-22T02:39:58+03:00",
-  "title": "Design System: Mizan",
+  "generatedAt": "2026-12-05T20:15:00+03:00",
+  "title": "Design System: Neta 4.0 — Obsidian & Warm Porcelain Equilibrium",
   "extensions": {
     "source": "DESIGN.md",
     "colorMeta": {
-      "bg": {
-        "role": "neutral",
-        "displayName": "Bg",
-        "tonalRamp": [
-          "oklch(15% 0.0012 97.35)",
-          "oklch(26% 0.0028 97.35)",
-          "oklch(38% 0.0046 97.35)",
-          "oklch(50% 0.0059 97.35)",
-          "oklch(62% 0.0059 97.35)",
-          "oklch(74% 0.0045 97.35)",
-          "oklch(85% 0.0029 97.35)",
-          "oklch(95% 0.0011 97.35)"
-        ]
-      },
-      "bg-raised": {
-        "role": "neutral",
-        "displayName": "Bg Raised",
-        "tonalRamp": [
-          "oklch(15% 0.0010 95.10)",
-          "oklch(26% 0.0023 95.10)",
-          "oklch(38% 0.0037 95.10)",
-          "oklch(50% 0.0047 95.10)",
-          "oklch(62% 0.0047 95.10)",
-          "oklch(74% 0.0036 95.10)",
-          "oklch(85% 0.0023 95.10)",
-          "oklch(95% 0.0009 95.10)"
-        ]
-      },
-      "bg-sunken": {
-        "role": "neutral",
-        "displayName": "Bg Sunken",
-        "tonalRamp": [
-          "oklch(15% 0.0017 106.58)",
-          "oklch(26% 0.0039 106.58)",
-          "oklch(38% 0.0063 106.58)",
-          "oklch(50% 0.0082 106.58)",
-          "oklch(62% 0.0082 106.58)",
-          "oklch(74% 0.0062 106.58)",
-          "oklch(85% 0.0040 106.58)",
-          "oklch(95% 0.0016 106.58)"
-        ]
-      },
-      "bg-hover": {
-        "role": "neutral",
-        "displayName": "Bg Hover",
-        "tonalRamp": [
-          "oklch(15% 0.0021 128.60)",
-          "oklch(26% 0.0048 128.60)",
-          "oklch(38% 0.0078 128.60)",
-          "oklch(50% 0.0101 128.60)",
-          "oklch(62% 0.0101 128.60)",
-          "oklch(74% 0.0077 128.60)",
-          "oklch(85% 0.0049 128.60)",
-          "oklch(95% 0.0019 128.60)"
-        ]
-      },
-      "bg-active": {
-        "role": "neutral",
-        "displayName": "Bg Active",
-        "tonalRamp": [
-          "oklch(15% 0.0028 136.08)",
-          "oklch(26% 0.0065 136.08)",
-          "oklch(38% 0.0104 136.08)",
-          "oklch(50% 0.0135 136.08)",
-          "oklch(62% 0.0135 136.08)",
-          "oklch(74% 0.0103 136.08)",
-          "oklch(85% 0.0066 136.08)",
-          "oklch(95% 0.0026 136.08)"
-        ]
-      },
-      "line": {
-        "role": "neutral",
-        "displayName": "Line",
-        "tonalRamp": [
-          "oklch(15% 0.0028 136.08)",
-          "oklch(26% 0.0065 136.08)",
-          "oklch(38% 0.0104 136.08)",
-          "oklch(50% 0.0135 136.08)",
-          "oklch(62% 0.0135 136.08)",
-          "oklch(74% 0.0103 136.08)",
-          "oklch(85% 0.0066 136.08)",
-          "oklch(95% 0.0026 136.08)"
-        ]
-      },
-      "line-strong": {
-        "role": "neutral",
-        "displayName": "Line Strong",
-        "tonalRamp": [
-          "oklch(15% 0.0036 150.42)",
-          "oklch(26% 0.0084 150.42)",
-          "oklch(38% 0.0135 150.42)",
-          "oklch(50% 0.0175 150.42)",
-          "oklch(62% 0.0175 150.42)",
-          "oklch(74% 0.0133 150.42)",
-          "oklch(85% 0.0086 150.42)",
-          "oklch(95% 0.0034 150.42)"
-        ]
-      },
-      "text": {
-        "role": "neutral",
-        "displayName": "Text",
-        "tonalRamp": [
-          "oklch(15% 0.0026 166.52)",
-          "oklch(26% 0.0061 166.52)",
-          "oklch(38% 0.0099 166.52)",
-          "oklch(50% 0.0129 166.52)",
-          "oklch(62% 0.0129 166.52)",
-          "oklch(74% 0.0098 166.52)",
-          "oklch(85% 0.0063 166.52)",
-          "oklch(95% 0.0025 166.52)"
-        ]
-      },
-      "text-muted": {
-        "role": "neutral",
-        "displayName": "Text Muted",
-        "tonalRamp": [
-          "oklch(15% 0.0046 157.81)",
-          "oklch(26% 0.0107 157.81)",
-          "oklch(38% 0.0173 157.81)",
-          "oklch(50% 0.0224 157.81)",
-          "oklch(62% 0.0224 157.81)",
-          "oklch(74% 0.0171 157.81)",
-          "oklch(85% 0.0110 157.81)",
-          "oklch(95% 0.0043 157.81)"
-        ]
-      },
-      "text-faint": {
-        "role": "neutral",
-        "displayName": "Text Faint",
-        "tonalRamp": [
-          "oklch(15% 0.0045 157.89)",
-          "oklch(26% 0.0106 157.89)",
-          "oklch(38% 0.0171 157.89)",
-          "oklch(50% 0.0222 157.89)",
-          "oklch(62% 0.0222 157.89)",
-          "oklch(74% 0.0169 157.89)",
-          "oklch(85% 0.0108 157.89)",
-          "oklch(95% 0.0043 157.89)"
-        ]
-      },
-      "text-inverse": {
-        "role": "neutral",
-        "displayName": "Text Inverse",
-        "tonalRamp": [
-          "oklch(15% 0.0010 95.10)",
-          "oklch(26% 0.0023 95.10)",
-          "oklch(38% 0.0037 95.10)",
-          "oklch(50% 0.0047 95.10)",
-          "oklch(62% 0.0047 95.10)",
-          "oklch(74% 0.0036 95.10)",
-          "oklch(85% 0.0023 95.10)",
-          "oklch(95% 0.0009 95.10)"
-        ]
-      },
-      "accent": {
-        "role": "primary",
-        "displayName": "Accent",
-        "tonalRamp": [
-          "oklch(15% 0.0126 177.16)",
-          "oklch(26% 0.0294 177.16)",
-          "oklch(38% 0.0476 177.16)",
-          "oklch(50% 0.0616 177.16)",
-          "oklch(62% 0.0616 177.16)",
-          "oklch(74% 0.0469 177.16)",
-          "oklch(85% 0.0301 177.16)",
-          "oklch(95% 0.0119 177.16)"
-        ]
-      },
-      "accent-hover": {
-        "role": "primary",
-        "displayName": "Accent Hover",
-        "tonalRamp": [
-          "oklch(15% 0.0108 173.18)",
-          "oklch(26% 0.0252 173.18)",
-          "oklch(38% 0.0407 173.18)",
-          "oklch(50% 0.0527 173.18)",
-          "oklch(62% 0.0527 173.18)",
-          "oklch(74% 0.0401 173.18)",
-          "oklch(85% 0.0258 173.18)",
-          "oklch(95% 0.0102 173.18)"
-        ]
-      },
-      "accent-soft": {
-        "role": "primary",
-        "displayName": "Accent Soft",
-        "tonalRamp": [
-          "oklch(15% 0.0024 159.91)",
-          "oklch(26% 0.0056 159.91)",
-          "oklch(38% 0.0090 159.91)",
-          "oklch(50% 0.0117 159.91)",
-          "oklch(62% 0.0117 159.91)",
-          "oklch(74% 0.0089 159.91)",
-          "oklch(85% 0.0057 159.91)",
-          "oklch(95% 0.0023 159.91)"
-        ]
-      },
-      "accent-text": {
-        "role": "primary",
-        "displayName": "Accent Text",
-        "tonalRamp": [
-          "oklch(15% 0.0118 174.18)",
-          "oklch(26% 0.0276 174.18)",
-          "oklch(38% 0.0447 174.18)",
-          "oklch(50% 0.0578 174.18)",
-          "oklch(62% 0.0578 174.18)",
-          "oklch(74% 0.0440 174.18)",
-          "oklch(85% 0.0282 174.18)",
-          "oklch(95% 0.0112 174.18)"
-        ]
-      },
-      "positive": {
-        "role": "success",
-        "displayName": "Positive",
-        "tonalRamp": [
-          "oklch(15% 0.0143 158.59)",
-          "oklch(26% 0.0334 158.59)",
-          "oklch(38% 0.0540 158.59)",
-          "oklch(50% 0.0699 158.59)",
-          "oklch(62% 0.0699 158.59)",
-          "oklch(74% 0.0532 158.59)",
-          "oklch(85% 0.0342 158.59)",
-          "oklch(95% 0.0135 158.59)"
-        ]
-      },
-      "positive-soft": {
-        "role": "success",
-        "displayName": "Positive Soft",
-        "tonalRamp": [
-          "oklch(15% 0.0027 145.45)",
-          "oklch(26% 0.0064 145.45)",
-          "oklch(38% 0.0104 145.45)",
-          "oklch(50% 0.0134 145.45)",
-          "oklch(62% 0.0134 145.45)",
-          "oklch(74% 0.0102 145.45)",
-          "oklch(85% 0.0066 145.45)",
-          "oklch(95% 0.0026 145.45)"
-        ]
-      },
-      "negative": {
-        "role": "error",
-        "displayName": "Negative",
-        "tonalRamp": [
-          "oklch(15% 0.0261 22.46)",
-          "oklch(26% 0.0610 22.46)",
-          "oklch(38% 0.0987 22.46)",
-          "oklch(50% 0.1278 22.46)",
-          "oklch(62% 0.1278 22.46)",
-          "oklch(74% 0.0973 22.46)",
-          "oklch(85% 0.0624 22.46)",
-          "oklch(95% 0.0247 22.46)"
-        ]
-      },
-      "negative-soft": {
-        "role": "error",
-        "displayName": "Negative Soft",
-        "tonalRamp": [
-          "oklch(15% 0.0031 17.46)",
-          "oklch(26% 0.0073 17.46)",
-          "oklch(38% 0.0118 17.46)",
-          "oklch(50% 0.0153 17.46)",
-          "oklch(62% 0.0153 17.46)",
-          "oklch(74% 0.0117 17.46)",
-          "oklch(85% 0.0075 17.46)",
-          "oklch(95% 0.0030 17.46)"
-        ]
-      },
-      "warning": {
-        "role": "warning",
-        "displayName": "Warning",
-        "tonalRamp": [
-          "oklch(15% 0.0172 68.40)",
-          "oklch(26% 0.0401 68.40)",
-          "oklch(38% 0.0649 68.40)",
-          "oklch(50% 0.0840 68.40)",
-          "oklch(62% 0.0840 68.40)",
-          "oklch(74% 0.0640 68.40)",
-          "oklch(85% 0.0411 68.40)",
-          "oklch(95% 0.0162 68.40)"
-        ]
-      },
-      "warning-soft": {
-        "role": "warning",
-        "displayName": "Warning Soft",
-        "tonalRamp": [
-          "oklch(15% 0.0052 82.60)",
-          "oklch(26% 0.0121 82.60)",
-          "oklch(38% 0.0197 82.60)",
-          "oklch(50% 0.0254 82.60)",
-          "oklch(62% 0.0254 82.60)",
-          "oklch(74% 0.0194 82.60)",
-          "oklch(85% 0.0124 82.60)",
-          "oklch(95% 0.0049 82.60)"
-        ]
-      },
-      "grid": {
-        "role": "neutral",
-        "displayName": "Grid",
-        "tonalRamp": [
-          "oklch(15% 0.0024 130.79)",
-          "oklch(26% 0.0055 130.79)",
-          "oklch(38% 0.0089 130.79)",
-          "oklch(50% 0.0116 130.79)",
-          "oklch(62% 0.0116 130.79)",
-          "oklch(74% 0.0088 130.79)",
-          "oklch(85% 0.0057 130.79)",
-          "oklch(95% 0.0022 130.79)"
-        ]
-      },
-      "dark-bg": {
-        "role": "neutral",
-        "displayName": "Dark Bg",
-        "tonalRamp": [
-          "oklch(15% 0.0025 163.44)",
-          "oklch(26% 0.0059 163.44)",
-          "oklch(38% 0.0095 163.44)",
-          "oklch(50% 0.0123 163.44)",
-          "oklch(62% 0.0123 163.44)",
-          "oklch(74% 0.0094 163.44)",
-          "oklch(85% 0.0060 163.44)",
-          "oklch(95% 0.0024 163.44)"
-        ]
-      },
-      "dark-bg-raised": {
-        "role": "neutral",
-        "displayName": "Dark Bg Raised",
-        "tonalRamp": [
-          "oklch(15% 0.0034 161.03)",
-          "oklch(26% 0.0079 161.03)",
-          "oklch(38% 0.0128 161.03)",
-          "oklch(50% 0.0165 161.03)",
-          "oklch(62% 0.0165 161.03)",
-          "oklch(74% 0.0126 161.03)",
-          "oklch(85% 0.0081 161.03)",
-          "oklch(95% 0.0032 161.03)"
-        ]
-      },
-      "dark-bg-sunken": {
-        "role": "neutral",
-        "displayName": "Dark Bg Sunken",
-        "tonalRamp": [
-          "oklch(15% 0.0037 159.31)",
-          "oklch(26% 0.0086 159.31)",
-          "oklch(38% 0.0140 159.31)",
-          "oklch(50% 0.0181 159.31)",
-          "oklch(62% 0.0181 159.31)",
-          "oklch(74% 0.0138 159.31)",
-          "oklch(85% 0.0088 159.31)",
-          "oklch(95% 0.0035 159.31)"
-        ]
-      },
-      "dark-bg-hover": {
-        "role": "neutral",
-        "displayName": "Dark Bg Hover",
-        "tonalRamp": [
-          "oklch(15% 0.0040 157.90)",
-          "oklch(26% 0.0094 157.90)",
-          "oklch(38% 0.0152 157.90)",
-          "oklch(50% 0.0196 157.90)",
-          "oklch(62% 0.0196 157.90)",
-          "oklch(74% 0.0149 157.90)",
-          "oklch(85% 0.0096 157.90)",
-          "oklch(95% 0.0038 157.90)"
-        ]
-      },
-      "dark-bg-active": {
-        "role": "neutral",
-        "displayName": "Dark Bg Active",
-        "tonalRamp": [
-          "oklch(15% 0.0055 159.17)",
-          "oklch(26% 0.0128 159.17)",
-          "oklch(38% 0.0207 159.17)",
-          "oklch(50% 0.0268 159.17)",
-          "oklch(62% 0.0268 159.17)",
-          "oklch(74% 0.0204 159.17)",
-          "oklch(85% 0.0131 159.17)",
-          "oklch(95% 0.0052 159.17)"
-        ]
-      },
-      "dark-line": {
-        "role": "neutral",
-        "displayName": "Dark Line",
-        "tonalRamp": [
-          "oklch(15% 0.0046 160.35)",
-          "oklch(26% 0.0106 160.35)",
-          "oklch(38% 0.0172 160.35)",
-          "oklch(50% 0.0223 160.35)",
-          "oklch(62% 0.0223 160.35)",
-          "oklch(74% 0.0170 160.35)",
-          "oklch(85% 0.0109 160.35)",
-          "oklch(95% 0.0043 160.35)"
-        ]
-      },
-      "dark-line-strong": {
-        "role": "neutral",
-        "displayName": "Dark Line Strong",
-        "tonalRamp": [
-          "oklch(15% 0.0053 159.06)",
-          "oklch(26% 0.0123 159.06)",
-          "oklch(38% 0.0200 159.06)",
-          "oklch(50% 0.0259 159.06)",
-          "oklch(62% 0.0259 159.06)",
-          "oklch(74% 0.0197 159.06)",
-          "oklch(85% 0.0126 159.06)",
-          "oklch(95% 0.0050 159.06)"
-        ]
-      },
-      "dark-text": {
-        "role": "neutral",
-        "displayName": "Dark Text",
-        "tonalRamp": [
-          "oklch(15% 0.0018 125.68)",
-          "oklch(26% 0.0041 125.68)",
-          "oklch(38% 0.0066 125.68)",
-          "oklch(50% 0.0086 125.68)",
-          "oklch(62% 0.0086 125.68)",
-          "oklch(74% 0.0066 125.68)",
-          "oklch(85% 0.0042 125.68)",
-          "oklch(95% 0.0017 125.68)"
-        ]
-      },
-      "dark-text-muted": {
-        "role": "neutral",
-        "displayName": "Dark Text Muted",
-        "tonalRamp": [
-          "oklch(15% 0.0039 152.12)",
-          "oklch(26% 0.0090 152.12)",
-          "oklch(38% 0.0146 152.12)",
-          "oklch(50% 0.0189 152.12)",
-          "oklch(62% 0.0189 152.12)",
-          "oklch(74% 0.0144 152.12)",
-          "oklch(85% 0.0092 152.12)",
-          "oklch(95% 0.0036 152.12)"
-        ]
-      },
-      "dark-text-faint": {
-        "role": "neutral",
-        "displayName": "Dark Text Faint",
-        "tonalRamp": [
-          "oklch(15% 0.0050 155.80)",
-          "oklch(26% 0.0117 155.80)",
-          "oklch(38% 0.0189 155.80)",
-          "oklch(50% 0.0245 155.80)",
-          "oklch(62% 0.0245 155.80)",
-          "oklch(74% 0.0186 155.80)",
-          "oklch(85% 0.0119 155.80)",
-          "oklch(95% 0.0047 155.80)"
-        ]
-      },
-      "dark-text-inverse": {
-        "role": "neutral",
-        "displayName": "Dark Text Inverse",
-        "tonalRamp": [
-          "oklch(15% 0.0025 163.44)",
-          "oklch(26% 0.0059 163.44)",
-          "oklch(38% 0.0095 163.44)",
-          "oklch(50% 0.0123 163.44)",
-          "oklch(62% 0.0123 163.44)",
-          "oklch(74% 0.0094 163.44)",
-          "oklch(85% 0.0060 163.44)",
-          "oklch(95% 0.0024 163.44)"
-        ]
-      },
-      "dark-accent": {
-        "role": "primary",
-        "displayName": "Dark Accent",
-        "tonalRamp": [
-          "oklch(15% 0.0113 165.96)",
-          "oklch(26% 0.0264 165.96)",
-          "oklch(38% 0.0427 165.96)",
-          "oklch(50% 0.0552 165.96)",
-          "oklch(62% 0.0552 165.96)",
-          "oklch(74% 0.0421 165.96)",
-          "oklch(85% 0.0270 165.96)",
-          "oklch(95% 0.0107 165.96)"
-        ]
-      },
-      "dark-accent-hover": {
-        "role": "primary",
-        "displayName": "Dark Accent Hover",
-        "tonalRamp": [
-          "oklch(15% 0.0108 166.33)",
-          "oklch(26% 0.0251 166.33)",
-          "oklch(38% 0.0406 166.33)",
-          "oklch(50% 0.0526 166.33)",
-          "oklch(62% 0.0526 166.33)",
-          "oklch(74% 0.0400 166.33)",
-          "oklch(85% 0.0257 166.33)",
-          "oklch(95% 0.0102 166.33)"
-        ]
-      },
-      "dark-accent-soft": {
-        "role": "primary",
-        "displayName": "Dark Accent Soft",
-        "tonalRamp": [
-          "oklch(15% 0.0054 165.07)",
-          "oklch(26% 0.0126 165.07)",
-          "oklch(38% 0.0205 165.07)",
-          "oklch(50% 0.0265 165.07)",
-          "oklch(62% 0.0265 165.07)",
-          "oklch(74% 0.0202 165.07)",
-          "oklch(85% 0.0129 165.07)",
-          "oklch(95% 0.0051 165.07)"
-        ]
-      },
-      "dark-accent-text": {
-        "role": "primary",
-        "displayName": "Dark Accent Text",
-        "tonalRamp": [
-          "oklch(15% 0.0081 163.76)",
-          "oklch(26% 0.0189 163.76)",
-          "oklch(38% 0.0305 163.76)",
-          "oklch(50% 0.0395 163.76)",
-          "oklch(62% 0.0395 163.76)",
-          "oklch(74% 0.0301 163.76)",
-          "oklch(85% 0.0193 163.76)",
-          "oklch(95% 0.0076 163.76)"
-        ]
-      },
-      "dark-positive": {
-        "role": "success",
-        "displayName": "Dark Positive",
-        "tonalRamp": [
-          "oklch(15% 0.0134 161.33)",
-          "oklch(26% 0.0313 161.33)",
-          "oklch(38% 0.0507 161.33)",
-          "oklch(50% 0.0656 161.33)",
-          "oklch(62% 0.0656 161.33)",
-          "oklch(74% 0.0499 161.33)",
-          "oklch(85% 0.0320 161.33)",
-          "oklch(95% 0.0127 161.33)"
-        ]
-      },
-      "dark-positive-soft": {
-        "role": "success",
-        "displayName": "Dark Positive Soft",
-        "tonalRamp": [
-          "oklch(15% 0.0063 162.98)",
-          "oklch(26% 0.0147 162.98)",
-          "oklch(38% 0.0239 162.98)",
-          "oklch(50% 0.0309 162.98)",
-          "oklch(62% 0.0309 162.98)",
-          "oklch(74% 0.0235 162.98)",
-          "oklch(85% 0.0151 162.98)",
-          "oklch(95% 0.0060 162.98)"
-        ]
-      },
-      "dark-negative": {
-        "role": "error",
-        "displayName": "Dark Negative",
-        "tonalRamp": [
-          "oklch(15% 0.0198 19.90)",
-          "oklch(26% 0.0461 19.90)",
-          "oklch(38% 0.0747 19.90)",
-          "oklch(50% 0.0967 19.90)",
-          "oklch(62% 0.0967 19.90)",
-          "oklch(74% 0.0736 19.90)",
-          "oklch(85% 0.0472 19.90)",
-          "oklch(95% 0.0187 19.90)"
-        ]
-      },
-      "dark-negative-soft": {
-        "role": "error",
-        "displayName": "Dark Negative Soft",
-        "tonalRamp": [
-          "oklch(15% 0.0068 21.91)",
-          "oklch(26% 0.0158 21.91)",
-          "oklch(38% 0.0255 21.91)",
-          "oklch(50% 0.0330 21.91)",
-          "oklch(62% 0.0330 21.91)",
-          "oklch(74% 0.0251 21.91)",
-          "oklch(85% 0.0161 21.91)",
-          "oklch(95% 0.0064 21.91)"
-        ]
-      },
-      "dark-warning": {
-        "role": "warning",
-        "displayName": "Dark Warning",
-        "tonalRamp": [
-          "oklch(15% 0.0193 77.33)",
-          "oklch(26% 0.0450 77.33)",
-          "oklch(38% 0.0728 77.33)",
-          "oklch(50% 0.0943 77.33)",
-          "oklch(62% 0.0943 77.33)",
-          "oklch(74% 0.0718 77.33)",
-          "oklch(85% 0.0461 77.33)",
-          "oklch(95% 0.0182 77.33)"
-        ]
-      },
-      "dark-warning-soft": {
-        "role": "warning",
-        "displayName": "Dark Warning Soft",
-        "tonalRamp": [
-          "oklch(15% 0.0049 75.82)",
-          "oklch(26% 0.0115 75.82)",
-          "oklch(38% 0.0187 75.82)",
-          "oklch(50% 0.0242 75.82)",
-          "oklch(62% 0.0242 75.82)",
-          "oklch(74% 0.0184 75.82)",
-          "oklch(85% 0.0118 75.82)",
-          "oklch(95% 0.0047 75.82)"
-        ]
-      },
-      "dark-grid": {
-        "role": "neutral",
-        "displayName": "Dark Grid",
-        "tonalRamp": [
-          "oklch(15% 0.0040 157.90)",
-          "oklch(26% 0.0094 157.90)",
-          "oklch(38% 0.0152 157.90)",
-          "oklch(50% 0.0196 157.90)",
-          "oklch(62% 0.0196 157.90)",
-          "oklch(74% 0.0149 157.90)",
-          "oklch(85% 0.0096 157.90)",
-          "oklch(95% 0.0038 157.90)"
-        ]
-      }
+      "bg": { "role": "neutral", "displayName": "Warm Porcelain Bg", "hex": "#F7F6F2" },
+      "bg-raised": { "role": "neutral", "displayName": "Porcelain Surface", "hex": "#FFFFFF" },
+      "bg-sunken": { "role": "neutral", "displayName": "Porcelain Sunken", "hex": "#EFECE5" },
+      "bg-hover": { "role": "neutral", "displayName": "Porcelain Hover", "hex": "#EAE6DE" },
+      "line": { "role": "neutral", "displayName": "Hairline Light", "hex": "rgba(12, 14, 18, 0.085)" },
+      "text": { "role": "neutral", "displayName": "Ink Primary", "hex": "#0C0E12" },
+      "text-muted": { "role": "neutral", "displayName": "Ink Muted", "hex": "#555C68" },
+      "cta": { "role": "primary", "displayName": "Monochrome CTA Light", "hex": "#0C0E12" },
+      "accent": { "role": "success", "displayName": "Mizan Emerald Light", "hex": "#057A55" },
+      "positive": { "role": "success", "displayName": "Positive Light", "hex": "#057A55" },
+      "negative": { "role": "error", "displayName": "Negative Light", "hex": "#BE123C" },
+      "warning": { "role": "warning", "displayName": "Warning Light", "hex": "#B45309" },
+      "gold": { "role": "warning", "displayName": "Warm Brass Light", "hex": "#9A6B1A" },
+      "dark-bg": { "role": "neutral", "displayName": "OLED Obsidian Bg", "hex": "#060709" },
+      "dark-bg-raised": { "role": "neutral", "displayName": "Obsidian Surface", "hex": "#0E1014" },
+      "dark-bg-sunken": { "role": "neutral", "displayName": "Obsidian Sunken", "hex": "#14171D" },
+      "dark-bg-hover": { "role": "neutral", "displayName": "Obsidian Hover", "hex": "#1B1F27" },
+      "dark-line": { "role": "neutral", "displayName": "Hairline Dark", "hex": "rgba(255, 255, 255, 0.08)" },
+      "dark-text": { "role": "neutral", "displayName": "Chalk Primary", "hex": "#F5F7FA" },
+      "dark-text-muted": { "role": "neutral", "displayName": "Slate Muted", "hex": "#9BA3B0" },
+      "dark-cta": { "role": "primary", "displayName": "Monochrome CTA Dark", "hex": "#F5F7FA" },
+      "dark-accent": { "role": "success", "displayName": "Mizan Emerald Dark", "hex": "#34D399" },
+      "dark-positive": { "role": "success", "displayName": "Positive Dark", "hex": "#34D399" },
+      "dark-negative": { "role": "error", "displayName": "Negative Dark", "hex": "#FB7185" },
+      "dark-warning": { "role": "warning", "displayName": "Warning Dark", "hex": "#F59E0B" },
+      "dark-gold": { "role": "warning", "displayName": "Warm Brass Dark", "hex": "#D4AF6A" }
     },
     "typographyMeta": {
+      "font-sans": {
+        "displayName": "Geist Variable",
+        "purpose": "Primary Swiss geometric neo-grotesk with crisp Turkish glyphs (₺, ğ, ş, İ) and tight tabular numerals"
+      },
+      "display": {
+        "displayName": "Display Hero",
+        "purpose": "Pre-login headlines and hero net balance figures"
+      },
       "page-title": {
         "displayName": "Page Title",
-        "purpose": "Masaüstü sayfa başlığı"
+        "purpose": "Primary route headers across Web Command Center and Mobile Cockpit"
       },
-      "phone-title": {
-        "displayName": "Phone Title",
-        "purpose": "Telefon sayfa başlığı"
-      },
-      "section-title": {
-        "displayName": "Section Title",
-        "purpose": "Bölüm başlığı"
-      },
-      "amount": {
-        "displayName": "Amount",
-        "purpose": "Ana para tutarı"
+      "figure": {
+        "displayName": "Financial Figure",
+        "purpose": "Tabular currency metrics and Sankey totals"
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Form ve satır metni"
+        "purpose": "Transaction rows, descriptions, and form controls"
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Metrik ve alan etiketi"
+        "purpose": "Sentence-case metric captions and form field labels (no uppercase micro-kickers)"
       }
     },
     "shadows": [
       {
-        "name": "overlay-light",
-        "value": "0 16px 40px -12px rgb(0 0 0 / 0.22), 0 2px 8px -2px rgb(0 0 0 / 0.08)",
-        "purpose": "Light-theme sheets and feedback."
+        "name": "shadow-card",
+        "value": "none",
+        "purpose": "Resting cards are strictly flat with 1px hairlines."
       },
       {
-        "name": "overlay-dark",
-        "value": "0 16px 40px -12px rgb(0 0 0 / 0.6), 0 2px 8px -2px rgb(0 0 0 / 0.4)",
-        "purpose": "Dark-theme sheets and feedback."
+        "name": "shadow-overlay-light",
+        "value": "0 20px 52px -16px rgba(12, 14, 18, 0.24), 0 2px 8px -2px rgba(12, 14, 18, 0.08)",
+        "purpose": "Floating dialogs, Command Palette, popovers, and mobile sheets in Light mode."
+      },
+      {
+        "name": "shadow-overlay-dark",
+        "value": "0 24px 64px -16px rgba(0, 0, 0, 0.78), 0 2px 10px -2px rgba(0, 0, 0, 0.55)",
+        "purpose": "Floating dialogs, Command Palette, popovers, and mobile sheets in Dark mode."
       }
     ],
     "motion": [
       {
-        "name": "motion-press",
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Primary UI deceleration curve (Emil Kowalski discipline, zero bounce/overshoot)"
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "On-screen spatial state morphs"
+      },
+      {
+        "name": "ease-ios",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Native iOS bottom sheet slide and velocity-aware drag settle"
+      },
+      {
+        "name": "dur-press",
         "value": "120ms",
-        "purpose": "Basma geri bildirimi"
+        "purpose": "Tactile button/card press scale(0.97)"
       },
       {
-        "name": "motion-reveal",
+        "name": "dur-micro",
         "value": "160ms",
-        "purpose": "Güncellenen ay verileri ve kart bağlamı"
+        "purpose": "Hover rims, tab switches, row highlight"
       },
       {
-        "name": "motion-sheet",
-        "value": "220ms",
-        "purpose": "Diyalog girişleri ve kayıt geri bildirimi"
+        "name": "dur-sheet",
+        "value": "300ms",
+        "purpose": "Sheet slide and modal fade-scale entrance"
       },
       {
-        "name": "ease-out-quick",
-        "value": "cubic-bezier(.23,1,.32,1)",
-        "purpose": "Hızlı başlayan durum geçişi"
-      },
-      {
-        "name": "reduced-motion",
-        "value": "none",
-        "purpose": "Aynı sonucu ve odağı doğrudan göster"
+        "name": "command-palette",
+        "value": "0ms",
+        "purpose": "Zero animation latency on Cmd+K / Ctrl+K utility overlay"
       }
     ],
     "breakpoints": [
-      {
-        "name": "phone-content",
-        "value": "640px"
-      },
-      {
-        "name": "bottom-navigation",
-        "value": "800px"
-      },
-      {
-        "name": "full-size-rail",
-        "value": "1024px"
-      }
+      { "name": "phone-content", "value": "640px" },
+      { "name": "platform-shell-split", "value": "800px" },
+      { "name": "command-center-grid", "value": "1024px" }
     ]
   },
   "components": [
     {
-      "name": "Primary action",
+      "name": "Primary Monochrome CTA",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The shared main record action.",
-      "html": "<button class=\"ds-primary\">İşlem ekle</button>",
-      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:var(--radius);background:var(--accent);color:var(--text-inverse);font: 500 14px/1.5 'DM Sans Variable',system-ui,sans-serif;cursor:pointer;transition:background var(--motion-press,120ms) var(--ease-out-quick,ease-out),color var(--motion-press,120ms) var(--ease-out-quick,ease-out),transform var(--motion-press,120ms) var(--ease-out-quick,ease-out);}.ds-primary:hover{background:var(--accent-hover)}.ds-primary:active{transform:scale(.98)}.ds-primary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}.ds-primary:disabled{opacity:.4;cursor:not-allowed}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}"
+      "description": "High-contrast monochrome primary action (white on OLED dark, ink on warm porcelain).",
+      "html": "<button class=\"primary-button\">İşlem ekle</button>",
+      "css": ".primary-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:var(--radius);background:var(--cta);color:var(--cta-text);font:600 14px/1.4 var(--font-sans);transition:background-color 160ms cubic-bezier(0.23,1,0.32,1),transform 120ms cubic-bezier(0.23,1,0.32,1);}.primary-button:hover{background:var(--cta-hover)}.primary-button:active{transform:scale(0.97)}"
     },
     {
-      "name": "Secondary action",
-      "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "A quieter action with a raised surface and line.",
-      "html": "<button class=\"ds-secondary\">Ekstre yükle</button>",
-      "css": ".ds-secondary{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg-raised);color:var(--text);font: 500 14px/1.5 'DM Sans Variable',system-ui,sans-serif;cursor:pointer;transition:background var(--motion-press,120ms) var(--ease-out-quick,ease-out),color var(--motion-press,120ms) var(--ease-out-quick,ease-out),transform var(--motion-press,120ms) var(--ease-out-quick,ease-out);}.ds-secondary:hover{background:var(--bg-hover)}.ds-secondary:active{transform:scale(.98)}.ds-secondary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}"
+      "name": "CashflowSankey",
+      "kind": "chart",
+      "refersTo": "cashflow-sankey",
+      "description": "Signature SVG cashflow Sankey showing income sources flowing through Mizan equilibrium spine into spending categories and remainder.",
+      "html": "<div class=\"mizan-sankey\"><svg viewBox=\"0 0 640 240\"></svg></div>",
+      "css": ".mizan-sankey{display:grid;gap:12px}.mizan-sankey__value{font-variant-numeric:tabular-nums lining-nums}"
     },
     {
-      "name": "Ghost action",
-      "kind": "button",
-      "refersTo": "button-ghost",
-      "description": "A low-priority reversible action.",
-      "html": "<button class=\"ds-ghost\">Vazgeç</button>",
-      "css": ".ds-ghost{min-height:44px;padding:0 16px;border:0;border-radius:var(--radius);background:transparent;color:var(--text-muted);font: 500 14px/1.5 'DM Sans Variable',system-ui,sans-serif;cursor:pointer;transition:background var(--motion-press,120ms) var(--ease-out-quick,ease-out),color var(--motion-press,120ms) var(--ease-out-quick,ease-out),transform var(--motion-press,120ms) var(--ease-out-quick,ease-out);}.ds-ghost:hover{background:var(--bg-hover);color:var(--text)}.ds-ghost:focus-visible{outline:2px solid var(--accent);outline-offset:4px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}"
-    },
-    {
-      "name": "Labelled amount field",
+      "name": "Command Palette Trigger",
       "kind": "input",
-      "refersTo": "input",
-      "description": "Visible Turkish label and decimal amount guidance.",
-      "html": "<label class=\"ds-field\"><span>Tutar (₺)</span><input inputmode=\"decimal\" placeholder=\"0,00\"><small>Örnek: 1.250,50</small></label>",
-      "css": ".ds-field{display:grid;gap:8px;color:var(--text-muted);font:13px/1.5 'DM Sans Variable',system-ui,sans-serif}.ds-field input{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg-raised);color:var(--text);font:15px/1.5 'DM Sans Variable',system-ui,sans-serif;caret-color:var(--accent)}.ds-field input::placeholder{color:var(--text-faint)}.ds-field input:hover{border-color:var(--line-strong)}.ds-field input:focus-visible{outline:2px solid var(--accent);outline-offset:4px}.ds-field small{font-size:12px}@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}"
-    },
-    {
-      "name": "Ana gezinme",
-      "kind": "nav",
-      "refersTo": "navigation-active",
-      "description": "Ay Özeti, İşlemler, Kartlar ve Analiz.",
-      "html": "<nav class=\"ds-nav\" aria-label=\"Ana gezinme\"><a href=\"#/overview\" aria-current=\"page\">Ay Özeti</a><a href=\"#/transactions\">İşlemler</a><a href=\"#/cards\">Kartlar</a><a href=\"#/analysis\">Analiz</a></nav>",
-      "css": ".ds-nav{display:grid;gap:4px;background:var(--bg-raised,#fffefa);padding:12px;font:550 15px/1.5 system-ui}.ds-nav a{display:flex;align-items:center;min-height:46px;padding:0 12px;border-radius:12px;text-decoration:none;color:var(--text-muted,#4c5c52)}.ds-nav a:hover{background:var(--bg-hover,#e9ede5)}.ds-nav a[aria-current]{background:var(--accent-soft,#e4eee8);color:var(--accent-text,#155244);font-weight:720}.ds-nav a:focus-visible{outline:2px solid var(--accent,#155a4d)}"
-    },
-    {
-      "name": "Gelirden kalan",
-      "kind": "card",
-      "refersTo": "remainder",
-      "description": "Kaydedilmiş aylık gelirden net harcama düşülür.",
-      "html": "<dl class=\"ds-remainder\"><dt>Gelirden kalan</dt><dd>₺38.656,75</dd><dd>Kaydedilen gelir eksi net harcama</dd></dl>",
-      "css": ".ds-remainder{padding:18px 20px;border-radius:16px;background:var(--accent-soft,#e4eee8);color:var(--text,#202925);font:650 14px/1.4 system-ui}.ds-remainder dd{margin:4px 0 0}.ds-remainder dd:first-of-type{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}.ds-remainder dd:last-of-type{font-size:13px;font-weight:450;color:var(--text-muted,#4c5c52)}"
-    },
-    {
-      "name": "Ekstre yeniden yükleme",
-      "kind": "custom",
-      "refersTo": "statement-recovery",
-      "description": "Farkın parasal karşılığı ve dosya seçimi.",
-      "html": "<section class=\"ds-recovery\"><p>Kaydedilen harcama, bankanın ekstrede bildirdiği harcamadan <strong>₺248,50</strong> eksik.</p><button type=\"button\">PDF’yi yeniden yükle</button></section>",
-      "css": ".ds-recovery{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;padding:12px 20px;background:var(--warning-soft,#fbf0dc);color:var(--warning,#7d4f10);font:15px/1.5 system-ui}.ds-recovery p{margin:0}.ds-recovery button{min-height:44px;border:1px solid var(--line,#dce3d9);border-radius:12px;background:var(--bg-raised,#fffefa);color:var(--text,#202925);padding:0 14px;cursor:pointer}.ds-recovery button:hover{background:var(--bg-hover,#e9ede5)}.ds-recovery button:focus-visible{outline:2px solid var(--accent,#155a4d)}"
+      "refersTo": "header-search",
+      "description": "Zero-animation Cmd+K global jump bar on desktop; 44px icon button on mobile.",
+      "html": "<button class=\"cmdk-trigger\"><span>İşlem, kart veya görünüm ara…</span><kbd>⌘K</kbd></button>",
+      "css": ".cmdk-trigger{display:inline-flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg-sunken);color:var(--text-muted)}"
     }
   ],
   "narrative": {
-    "northStar": "Ay merkezli düzen",
-    "overview": "Mizan, kaydedilen ayın durumunu ilk ekranda dört açık tutarla gösterir. Ay Özeti, İşlemler, Kartlar ve Analiz her iki yerleşimde aynı sırada. Varlıklar, Gelecek ve harcama ayrıntıları Analiz’den açılır. Ayarlar masaüstünde yan menünün sonunda, telefonda üst çubukta. Hesap ve senkronizasyon, dönem seçici ve tutarları gizleme ilgili bağlamda üst çubuktan erişilir.\n\nAy merkezli yön ile iş merkezli yön aynı sentetik kayıtlarla masaüstünde ve dar telefonda beş görev için 13’er eylem gerektirdi. Ay merkezli yön, ayın durumunu doğrudan gösterdiği için eşitlik kuralıyla seçildi.",
+    "northStar": "Obsidian & Warm Porcelain Equilibrium — shared tokens, distinct Web Command Center and iOS Mobile Cockpit layouts",
+    "overview": "Neta 4.0 pairs OLED obsidian dark mode and warm porcelain light mode with flat 1px hairlines, Geist Variable typography with crisp Turkish Lira (₺) tabular numerals, an architectural folded-ribbon N brand mark, an on-device trademark-safe MerchantBadge monogram engine, monochrome CTAs, and color strictly reserved for financial signal.",
     "keyCharacteristics": [
-      "Dört günlük gezinme hedefi",
-      "Kaynağı belli dört ay tutarı",
-      "Durum odaklı hareket ve erişilebilir geri bildirim"
+      "Zero resting card shadows, zero card-in-card nesting, zero decorative glow blobs",
+      "Signature interactive CashflowSankey powered by live Mizan Analysis data",
+      "Pure-black 5-step OLED mobile pre-login tour and 50/50 desktop split showcase",
+      "Instant 0ms Cmd+K Command Palette and Emil Kowalski ease-out motion discipline"
     ],
     "rules": [
       {
-        "name": "Finansal kapsam",
-        "body": "Gelirden kalan kaydedilmiş gelir eksi net harcamadır. Bankanın dönem borcu ekstrede yazan tutardır.",
-        "section": "typography"
+        "name": "Hairline Elevation",
+        "body": "Separate resting panels with 1px hairlines and deliberate spacing; reserve drop shadows exclusively for floating overlays.",
+        "section": "elevation"
       },
       {
-        "name": "Durum rengi",
-        "body": "Doğrulama, uyuşmazlık ve belirsizliği renk ve metinle birlikte göster.",
+        "name": "Monochrome Actions, Semantic Data",
+        "body": "Primary buttons stay high-contrast monochrome; emerald, crimson, amber, and warm brass appear strictly for data and status meaning.",
         "section": "colors"
       },
       {
-        "name": "Okuma yüzeyi",
-        "body": "İçeriği mümkün olduğunca satır, boşluk ve çizgilerle grupla.",
-        "section": "elevation"
+        "name": "Untouched Financial Core",
+        "body": "Keep 100% on-device PDF parsing, penny reconciliation, micro-precision assets, and Firestore v3 sync intact.",
+        "section": "architecture"
       }
     ],
     "dos": [
-      "Sentetik örnekleri açıkça işaretle.",
-      "İçeriği klavye ile gezinilebilir tut.",
-      "Telefon çubuklarında güvenli alanları kullan."
+      "Use Geist Variable with tabular-nums on every financial readout.",
+      "Label all synthetic showcase figures clearly as Örnek veri.",
+      "Enforce 44x44px touch targets and edge-to-edge safe areas on mobile."
     ],
-    "donts": []
+    "donts": [
+      "Never use transition: all, bounce/overshoot curves, or scale(0) entrances.",
+      "Never animate high-frequency keyboard utilities like Cmd+K.",
+      "Never add fake ratings, fake reviews, or unverified claims."
+    ]
   }
 }

@@ -102,7 +102,7 @@ export function LockScreen({ hash, salt, onUnlock, onForgotPin, resetError }: {
     : checking ? 'PIN doğrulanıyor…' : 'Uygulamayı açmak için 4 haneli PIN’ini gir.'
 
   return (
-    <AccessScreen title="Mizan kilitli" headingRef={heading}>
+    <AccessScreen title="Neta kilitli" headingRef={heading}>
       {confirmingReset ? (
         <div className="space-y-4">
           <h2 ref={resetHeading} className="text-title font-semibold" tabIndex={-1}>PIN’ini mi unuttun?</h2>

@@ -1,41 +1,97 @@
 {
-  "version": 1,
   "skills": {
+    "animate": {
+      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "computedHash": "c622e29fa956aea703dc4e2b8726d9a017d438beb284a60bc3fdb2540c602102",
+      "skillPath": "skills/animate/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
     "capacitor-app-store": {
-      "source": "Cap-go/capgo-skills",
-      "sourceType": "github",
+      "computedHash": "875dc82c465072e05adc342af532d6906e8e51cb5b395a6806c66a855c88f10c",
       "skillPath": "skills/capacitor-app-store/SKILL.md",
-      "computedHash": "875dc82c465072e05adc342af532d6906e8e51cb5b395a6806c66a855c88f10c"
+      "source": "Cap-go/capgo-skills",
+      "sourceType": "github"
     },
     "capacitor-apple-review-preflight": {
-      "source": "Cap-go/capgo-skills",
-      "sourceType": "github",
+      "computedHash": "fbf0ebf0274891ce61f976cd13519c522a15312c55ce2253f01357b2e91ea099",
       "skillPath": "skills/capacitor-apple-review-preflight/SKILL.md",
-      "computedHash": "fbf0ebf0274891ce61f976cd13519c522a15312c55ce2253f01357b2e91ea099"
+      "source": "Cap-go/capgo-skills",
+      "sourceType": "github"
     },
     "capacitor-ci-cd": {
-      "source": "Cap-go/capgo-skills",
-      "sourceType": "github",
+      "computedHash": "9a7d1ef707c08a3b1c4a09c527e05c57e50096a9777c82f2885e73e8fe1d696c",
       "skillPath": "skills/capacitor-ci-cd/SKILL.md",
-      "computedHash": "9a7d1ef707c08a3b1c4a09c527e05c57e50096a9777c82f2885e73e8fe1d696c"
+      "source": "Cap-go/capgo-skills",
+      "sourceType": "github"
+    },
+    "emil-design-eng": {
+      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "computedHash": "e1b377ccde1d32743d1d3f7d8626629deb8055c9114d180c184697928cc66cc6",
+      "skillPath": "skills/emil-design-eng/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "fix-layout-shift": {
+      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "computedHash": "793dcba8da9e496154aafad4619f16bb1aeedf563e8c0491de1574f97ca8e3ea",
+      "skillPath": "skills/fix-layout-shift/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "goldie": {
+      "commit": "699578cefe908141433489125599d12a29a9f8db",
+      "computedHash": "da317f8e7e454fa9345f487459e520689668c53e6791e8c038a5d7fe6944c00f",
+      "skillPath": "skills/goldie/SKILL.md",
+      "source": "software-mansion-labs/goldie",
+      "sourceType": "github"
     },
     "greenlight": {
-      "source": "RevylAI/greenlight",
-      "sourceType": "github",
+      "computedHash": "e3a06422e16f5e523ee89eb73672d429a110ef03f8494f2852d5b14298cb21ba",
       "skillPath": "skills/greenlight/SKILL.md",
-      "computedHash": "e3a06422e16f5e523ee89eb73672d429a110ef03f8494f2852d5b14298cb21ba"
+      "source": "RevylAI/greenlight",
+      "sourceType": "github"
+    },
+    "impeccable": {
+      "commit": "fd00b34ef636a3b69b82e500b18370664dc9274e",
+      "computedHash": "aa961604eb0ff06cbb77a93957b8cdf3d250a9effcd76ef034f8504ef668a340",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
     },
     "mobile-screenshots": {
-      "source": "realhasanshoaib/mobile-skills",
-      "sourceType": "github",
+      "computedHash": "a993b92b6063eaa00f65a3cd05ad14646fcad26b0c1fd2dcaa69f1d0f52565d4",
       "skillPath": "mobile-screenshots/SKILL.md",
-      "computedHash": "a993b92b6063eaa00f65a3cd05ad14646fcad26b0c1fd2dcaa69f1d0f52565d4"
+      "source": "realhasanshoaib/mobile-skills",
+      "sourceType": "github"
     },
     "mobile-submission": {
-      "source": "realhasanshoaib/mobile-skills",
-      "sourceType": "github",
+      "computedHash": "12d7602c026fc612e232c156b406cd9c1b0ec2eea0f088f7657ad4851376a4e8",
       "skillPath": "mobile-submission/SKILL.md",
-      "computedHash": "12d7602c026fc612e232c156b406cd9c1b0ec2eea0f088f7657ad4851376a4e8"
+      "source": "realhasanshoaib/mobile-skills",
+      "sourceType": "github"
+    },
+    "ux": {
+      "commit": "a892b36ceb74a752504572bb91fb80c786e86ff6",
+      "computedHash": "e4f23c2a491b468bb130ff63539710bcd80841e72d27936b21cfe98444cf94b5",
+      "skillPath": ".agents/skills/ux/SKILL.md",
+      "source": "lobehub/lobehub",
+      "sourceType": "github"
+    },
+    "ux-audit": {
+      "commit": "6aa6d8b2ef4e9ecb03b483efbd72db86a717bbfc",
+      "computedHash": "4efca6f1a4cdea9374edfa770c23f863d7df1e306dce543b2bda262af21db557",
+      "skillPath": ".agents/skills/ux-audit/SKILL.md",
+      "source": "lobehub/lobehub",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

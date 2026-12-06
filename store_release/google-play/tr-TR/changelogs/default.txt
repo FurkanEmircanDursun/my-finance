@@ -1,1 +1,1 @@
-Kokpit, seçili ayın gelirini, net harcamasını ve bütçe durumunu tek ekranda sunar. İşlem listesi ile takvim arasında filtreler ve seçili gün korunur. Kart, ekstre ve bütçe akışları sadeleştirildi; form hata mesajları, geri alma seçenekleri ve iOS dağıtım kararlılığı iyileştirildi.
+Neta 4.0 ile giriş sonrası tüm ekranlar mobil-öncelikli native fintech ve masaüstü komuta merkezi standardında yenilendi: sade Kokpit ve Nakit Akışı Sankey, gün gruplu İşlemler ve Takvim, yatay kaydırmalı Kart cüzdanı, tek çatı Plan, birleşik Analiz & Varlıklar ve gruplu Ayarlar deneyimi.

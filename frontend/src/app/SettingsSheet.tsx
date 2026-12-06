@@ -66,21 +66,22 @@ export function SettingsPage({ onClose, onShowOnboarding }: {
           <ArrowLeft size={19} aria-hidden="true" />
         </button>
         <div>
-          <h1 className="max-[799px]:sr-only">Ayarlar</h1>
-          <p>Hesabını, finans planını ve uygulama tercihlerini yönet.</p>
+          <h1 className="max-md:sr-only">Ayarlar</h1>
+          <p className="max-md:hidden">Hesabını, finans planını ve uygulama tercihlerini yönet.</p>
         </div>
       </header>
 
-      <div className="settings-grid">
-        <div className="settings-account">
+      <div className="settings-layout">
+        <div className="settings-area-account">
           <AccountPanel onOpen={openAccount} />
         </div>
 
         <Block
+          className="settings-area-appearance"
           icon={<Palette size={17} />}
           title="Görünüm"
         >
-          <div className="grid grid-cols-3 gap-2 sm:gap-2.5" role="group" aria-label="Tema">
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Tema">
             {(
               [
                 { value: 'system', label: 'Sistem', icon: Monitor },
@@ -98,11 +99,11 @@ export function SettingsPage({ onClose, onShowOnboarding }: {
                   className={clsx(
                     'settings-theme-option',
                     active
-                      ? 'border-accent-border bg-accent-soft text-accent-text shadow-card'
+                      ? 'border-accent-border bg-accent-soft text-accent-text'
                       : 'border-line bg-sunken text-muted hover:border-line-strong hover:text-ink',
                   )}
                 >
-                  <Icon size={18} aria-hidden="true" />
+                  <Icon size={17} aria-hidden="true" />
                   <span className="text-label font-medium">{label}</span>
                 </button>
               )
@@ -111,6 +112,7 @@ export function SettingsPage({ onClose, onShowOnboarding }: {
         </Block>
 
         <Block
+          className="settings-area-money"
           icon={<Wallet size={17} />}
           title="Para ve hedefler"
           note="Bütçe göstergesi, nakit akışı tahmini ve tasarruf hedefin için referanslar."
@@ -146,121 +148,124 @@ export function SettingsPage({ onClose, onShowOnboarding }: {
           </div>
         </Block>
 
-        <Disclosure icon={<CreditCard size={17} />} title="Bildirimler ve hatırlatmalar">
-          <NotificationSettings />
-        </Disclosure>
+        <div className="settings-area-prefs settings-group" aria-label="Tercihler ve veri">
+          <Disclosure icon={<CreditCard size={17} />} title="Bildirimler ve hatırlatmalar">
+            <NotificationSettings />
+          </Disclosure>
 
-        <Disclosure
-          icon={<Lock size={17} />}
-          title="Uygulama kilidi"
-          note="Bu oturum için PIN belirle."
-        >
-          <AppLock />
-        </Disclosure>
+          <Disclosure
+            icon={<Lock size={17} />}
+            title="Uygulama kilidi"
+            note="Bu oturum için PIN belirle."
+          >
+            <AppLock />
+          </Disclosure>
 
-        <Disclosure
-          icon={<Database size={17} />}
-          title="Veri ve yedekler"
-          note="Dışa aktarma, dönem geçmişi ve geri yükleme."
-        >
-          <p className="num text-body font-medium text-ink">
-            {historyReady && `${count(transactions.length)} işlem · `}{count(statements.length)} ekstre
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={openArchive}>
-              <History size={16} aria-hidden="true" />
-              Geçmişi ve yedekleri aç
-            </Button>
-          </div>
-        </Disclosure>
-
-        <Disclosure icon={<SlidersHorizontal size={17} />} title="Bulut hizmetleri ve tanılama">
-          <div className="space-y-5">
-            <CloudServicesSettings />
-            <div className="border-t border-line pt-5">
-              <DiagnosticsSettings />
+          <Disclosure
+            icon={<Database size={17} />}
+            title="Veri ve yedekler"
+            note="Dışa aktarma, dönem geçmişi ve geri yükleme."
+          >
+            <p className="num text-body font-medium text-ink">
+              {historyReady && `${count(transactions.length)} işlem · `}{count(statements.length)} ekstre
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button onClick={openArchive}>
+                <History size={16} aria-hidden="true" />
+                Geçmişi ve yedekleri aç
+              </Button>
             </div>
-          </div>
-        </Disclosure>
+          </Disclosure>
 
-        <Disclosure
-          icon={<FileText size={17} />}
-          title="Gizlilik, KVKK ve yasal"
-          note="6698 sayılı KVKK hakların, yasal metinler ve veri taşınabilirliği."
-        >
-          <PrivacyPolicyLink />
-          <p className="text-label leading-relaxed text-faint">
-            Mizan kişisel bütçe takip aracıdır; yatırım, vergi veya finansal danışmanlık sunmaz ve resmî banka kaydı
-            yerine geçmez.
-          </p>
-        </Disclosure>
+          <Disclosure icon={<SlidersHorizontal size={17} />} title="Bulut hizmetleri ve tanılama">
+            <div className="space-y-5">
+              <CloudServicesSettings />
+              <div className="border-t border-line pt-5">
+                <DiagnosticsSettings />
+              </div>
+            </div>
+          </Disclosure>
 
-        <Disclosure
-          icon={<Compass size={17} />}
-          title="Mizan’ı keşfet"
-          note="Ekstre, harcama, bütçe ve gizlilik özelliklerini örnek verilerle dene."
-        >
-          <Button onClick={onShowOnboarding}>Tanıtımı yeniden izle</Button>
-        </Disclosure>
+          <Disclosure
+            icon={<FileText size={17} />}
+            title="Gizlilik, KVKK ve yasal"
+            note="6698 sayılı KVKK hakların, yasal metinler ve veri taşınabilirliği."
+          >
+            <PrivacyPolicyLink />
+            <p className="mt-2 text-label leading-relaxed text-faint">
+              Neta kişisel bütçe takip aracıdır; yatırım, vergi veya finansal danışmanlık sunmaz ve resmî banka kaydı
+              yerine geçmez.
+            </p>
+          </Disclosure>
 
-        <Disclosure icon={<SlidersHorizontal size={17} />} title="Gelişmiş">
-          <div className="space-y-6">
-            <div>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-body text-muted">
-                <input
-                  type="checkbox"
-                  name="useLocalOcr"
-                  checked={settings.useLocalOcr}
-                  onChange={(e) =>
-                    dispatch({ type: 'setSettings', settings: { useLocalOcr: e.target.checked } })
-                  }
-                  className="h-4 w-4 shrink-0 accent-[var(--accent)]"
-                />
-                Taranmış PDF&apos;ler için yerel OCR servisini kullan
-              </label>
-              {settings.useLocalOcr && (
-                <div className="mt-3">
-                  <Field
-                    label="Servis adresi"
-                    hint="Güvenlik gereği yalnızca localhost / 127.0.0.1 adresleri kabul edilir; bu oturum için geçerlidir."
+          <Disclosure
+            icon={<Compass size={17} />}
+            title="Neta’yı keşfet"
+            note="Ekstre, harcama, bütçe ve gizlilik özelliklerini örnek verilerle dene."
+          >
+            <Button onClick={onShowOnboarding}>Tanıtımı yeniden izle</Button>
+          </Disclosure>
+
+          <Disclosure icon={<SlidersHorizontal size={17} />} title="Gelişmiş">
+            <div className="space-y-6">
+              <div>
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-body text-muted">
+                  <input
+                    type="checkbox"
+                    name="useLocalOcr"
+                    checked={settings.useLocalOcr}
+                    onChange={(e) =>
+                      dispatch({ type: 'setSettings', settings: { useLocalOcr: e.target.checked } })
+                    }
+                    className="h-4 w-4 shrink-0 accent-[var(--accent)]"
+                  />
+                  Taranmış PDF&apos;ler için yerel OCR servisini kullan
+                </label>
+                {settings.useLocalOcr && (
+                  <div className="mt-3">
+                    <Field
+                      label="Servis adresi"
+                      hint="Güvenlik gereği yalnızca localhost / 127.0.0.1 adresleri kabul edilir; bu oturum için geçerlidir."
+                    >
+                      <TextInput
+                        name="ocrEndpoint"
+                        type="url"
+                        inputMode="url"
+                        autoComplete="off"
+                        spellCheck={false}
+                        value={settings.ocrEndpoint}
+                        aria-invalid={Boolean(settings.ocrEndpoint.trim() && !isSafeLocalOcrEndpoint(settings.ocrEndpoint))}
+                        onChange={(e) =>
+                          dispatch({ type: 'setSettings', settings: { ocrEndpoint: e.target.value } })
+                        }
+                      />
+                    </Field>
+                    {settings.ocrEndpoint.trim() && !isSafeLocalOcrEndpoint(settings.ocrEndpoint) && (
+                      <p role="alert" className="mt-1.5 text-label text-negative">
+                        Ekstre dosyaları dış sunuculara gönderilemez. Yalnızca yerel adres kullan (örn. http://127.0.0.1:8005/api/ocr).
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {rules.length > 0 && (
+                <div className="border-t border-line pt-4">
+                  <p className="mb-2.5 text-body text-muted">
+                    {count(rules.length)} işyeri için kategori öğrenildi.
+                  </p>
+                  <Button
+                    variant="danger"
+                    onClick={() => setConfirmResetRules(true)}
                   >
-                    <TextInput
-                      name="ocrEndpoint"
-                      type="url"
-                      inputMode="url"
-                      autoComplete="off"
-                      spellCheck={false}
-                      value={settings.ocrEndpoint}
-                      aria-invalid={Boolean(settings.ocrEndpoint.trim() && !isSafeLocalOcrEndpoint(settings.ocrEndpoint))}
-                      onChange={(e) =>
-                        dispatch({ type: 'setSettings', settings: { ocrEndpoint: e.target.value } })
-                      }
-                    />
-                  </Field>
-                  {settings.ocrEndpoint.trim() && !isSafeLocalOcrEndpoint(settings.ocrEndpoint) && (
-                    <p role="alert" className="mt-1.5 text-label text-negative">
-                      Ekstre dosyaları dış sunuculara gönderilemez. Yalnızca yerel adres kullan (örn. http://127.0.0.1:8005/api/ocr).
-                    </p>
-                  )}
+                    Öğrenilenleri sıfırla
+                  </Button>
                 </div>
               )}
             </div>
+          </Disclosure>
+        </div>
 
-            {rules.length > 0 && (
-              <div className="border-t border-line pt-4">
-                <p className="mb-2.5 text-body text-muted">
-                  {count(rules.length)} işyeri için kategori öğrenildi.
-                </p>
-                <Button
-                  variant="danger"
-                  onClick={() => setConfirmResetRules(true)}
-                >
-                  Öğrenilenleri sıfırla
-                </Button>
-              </div>
-            )}
-          </div>
-        </Disclosure>
         <ConfirmDialog
           open={confirmResetRules}
           title="Kategori kurallarını sıfırla"
@@ -275,8 +280,8 @@ export function SettingsPage({ onClose, onShowOnboarding }: {
           }}
         />
 
-        <p className="pt-2 text-center text-label text-faint">
-          Mizan {__APP_VERSION__}
+        <p className="settings-version pt-2 text-center text-label text-faint">
+          Neta {__APP_VERSION__}
         </p>
       </div>
     </div>
@@ -287,15 +292,17 @@ function Block({
   icon,
   title,
   note,
+  className,
   children,
 }: {
   icon?: ReactNode
   title: string
   note?: string
+  className?: string
   children: ReactNode
 }) {
   return (
-    <section className="settings-block space-y-4">
+    <section className={clsx('settings-block space-y-4', className)}>
       <div className="flex items-start gap-3">
         {icon && (
           <span className="settings-section-icon" aria-hidden="true">
@@ -324,12 +331,12 @@ function Disclosure({
   children: ReactNode
 }) {
   return (
-    <details className="settings-block settings-disclosure">
+    <details className="settings-disclosure">
       <summary>
         <h2 className="settings-disclosure-heading">
           {icon && <span className="settings-section-icon" aria-hidden="true">{icon}</span>}
           <span className="min-w-0 flex-1">
-            <span className="block text-title font-semibold text-ink">{title}</span>
+            <span className="block text-body font-medium text-ink">{title}</span>
             {note && <span className="block text-label font-normal text-muted">{note}</span>}
           </span>
           <ChevronDown size={17} className="settings-disclosure-chevron" aria-hidden="true" />

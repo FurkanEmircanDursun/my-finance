@@ -1,6 +1,6 @@
 import { Cloud, CircleCheck, CloudOff, RefreshCw, ChevronRight, UserRound } from 'lucide-react'
 import { clsx } from 'clsx'
-import { useStore } from '../store/AppStore'
+import { useAuthSync } from '../store/AppStore'
 import { describeSync } from '../sync/present'
 import { Button, Skeleton } from '../ui/primitives'
 import { GoogleConnectButton } from './GoogleConnectButton'
@@ -10,7 +10,7 @@ import './account.css'
 
 /** Visible, truthful account status; Google and Apple are direct actions, not hidden settings. */
 export function AccountPanel({ onOpen, compact = false }: { onOpen: () => void; compact?: boolean }) {
-  const { cloudAvailable, authReady, authError, retryAuth, authUser, sync, syncNow } = useStore()
+  const { cloudAvailable, authReady, authError, retryAuth, authUser, sync, syncNow } = useAuthSync()
   const now = useNow()
   const signedIn = authUser && !authUser.isAnonymous
   const view = describeSync(sync, now)

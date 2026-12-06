@@ -62,7 +62,7 @@ export function Row({
 }) {
   const shared = clsx(
     'flex min-h-[44px] w-full items-center gap-3 rounded-[var(--radius)] px-3 py-2.5 text-left',
-    'transition-colors duration-200',
+    'transition-colors duration-150',
     active && 'bg-hover',
     className,
   )
@@ -82,11 +82,11 @@ type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 type ButtonSize = 'sm' | 'md'
 
 const BUTTON_BASE =
-  'inline-flex select-none items-center justify-center gap-2 rounded-[var(--radius)] font-medium whitespace-nowrap transition-all duration-200 active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100'
+  'inline-flex select-none items-center justify-center gap-2 rounded-[var(--radius)] font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100'
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'bg-accent text-inverse hover:bg-accent-hover border border-transparent shadow-glow disabled:bg-active disabled:text-faint disabled:border-line disabled:shadow-none',
+    'bg-cta text-cta-text hover:bg-cta-hover border border-transparent disabled:bg-active disabled:text-faint disabled:border-line',
   secondary:
     'bg-raised text-ink border border-line hover:bg-hover hover:border-line-strong disabled:bg-sunken disabled:text-faint disabled:opacity-70',
   ghost:
@@ -127,7 +127,7 @@ export function IconButton({
       title={label}
       className={clsx(
         'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted',
-        'transition-[background-color,color,transform] duration-200 hover:bg-hover hover:text-ink active:scale-95',
+        'transition-[background-color,color,transform] duration-150 hover:bg-hover hover:text-ink active:scale-95',
         className,
       )}
       {...props}
@@ -201,13 +201,13 @@ export function Stat({
     </>
   )
 
-  if (!onClick) return <div className="bento-card">{body}</div>
+  if (!onClick) return <div className="neta-surface p-4">{body}</div>
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className="bento-card bento-card--interactive text-left"
+      className="neta-surface p-4 text-left transition-[background-color,border-color,transform] duration-150 hover:border-line-strong hover:bg-hover active:scale-[0.98]"
     >
       {body}
     </button>
@@ -262,7 +262,7 @@ export function Segmented<T extends string>({
   className?: string
 }) {
   return (
-    <div className={clsx('inline-flex max-w-full min-h-[44px] items-center overflow-x-auto scrollbar-none rounded-[var(--radius)] border border-line bg-sunken p-1', className)}>
+    <div className={clsx('inline-flex max-w-full min-h-[44px] items-center overflow-x-auto scrollbar-none rounded-[var(--radius)] border border-line bg-sunken p-0.5', className)}>
       {options.map((option) => (
         <button
           key={option.value}
@@ -270,10 +270,10 @@ export function Segmented<T extends string>({
           onClick={() => onChange(option.value)}
           aria-pressed={value === option.value}
           className={clsx(
-            'inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[9px] px-3.5 py-1.5 text-label font-medium whitespace-nowrap transition-colors duration-200',
+            'inline-flex min-h-[44px] md:min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-[7px] px-3.5 text-label font-medium whitespace-nowrap transition-[background-color,color,border-color] duration-150',
             value === option.value
-              ? 'bg-raised text-ink shadow-card'
-              : 'text-muted hover:text-ink',
+              ? 'border border-line-strong bg-raised text-ink'
+              : 'border border-transparent text-muted hover:text-ink',
           )}
         >
           {option.label}
@@ -298,9 +298,9 @@ export function Chip({
       onClick={onClick}
       aria-pressed={selected}
       className={clsx(
-        'inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-label font-medium transition-[background-color,border-color,color,transform] duration-200 active:scale-95',
+        'inline-flex min-h-[44px] md:min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-label font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-95',
         selected
-          ? 'border-accent-border bg-accent-soft text-accent-text'
+          ? 'border-transparent bg-cta text-cta-text'
           : 'border-line bg-raised text-ink hover:bg-hover hover:border-line-strong',
       )}
     >
@@ -314,8 +314,8 @@ export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
     <input
       ref={ref}
       className={clsx(
-        'h-11 w-full min-w-0 rounded-[var(--radius)] border border-line bg-sunken px-3.5 text-body text-ink transition-colors duration-200',
-        'placeholder:text-faint hover:border-line-strong focus:border-accent focus:bg-raised focus-visible:ring-2 focus-visible:ring-accent aria-[invalid=true]:border-negative',
+        'h-11 w-full min-w-0 rounded-[var(--radius)] border border-line bg-sunken px-3.5 text-body text-ink transition-[border-color,background-color] duration-150',
+        'placeholder:text-faint hover:border-line-strong focus:border-line-strong focus:bg-raised focus-visible:ring-2 focus-visible:ring-accent aria-[invalid=true]:border-negative',
         className,
       )}
       {...props}
@@ -359,12 +359,12 @@ export function Empty({
   return (
     <div
       className={clsx(
-        'flex flex-col items-center justify-center gap-3.5 rounded-[var(--radius-lg)] border border-dashed border-line-strong bg-sunken/50 px-5 text-center sm:px-6',
+        'flex flex-col items-center justify-center gap-3 rounded-[var(--radius-lg)] border border-dashed border-line-strong bg-sunken/40 px-5 text-center sm:px-6',
         compact ? 'py-8' : 'py-12 sm:py-14',
       )}
     >
       {icon && (
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-raised text-accent-text shadow-card">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-raised text-ink">
           {icon}
         </div>
       )}

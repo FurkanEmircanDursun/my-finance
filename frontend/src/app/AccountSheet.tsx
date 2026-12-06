@@ -235,6 +235,8 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
           {busy === 'apple' ? 'Apple bekleniyor…' : 'Apple ile devam et'}
         </Button>
 
+        <div className="account-auth-divider">veya şununla devam et</div>
+
         <Button className="google-connect-button w-full" onClick={() => void signInWithProvider('google')} disabled={busy !== null} aria-busy={busy === 'google'}>
           <GoogleMark />
           {busy === 'google' ? 'Google bekleniyor…' : 'Google ile devam et'}
@@ -548,7 +550,7 @@ function DeleteAccountForm({ user, onClose, onDeleted }: { user: AuthUser; onClo
   return (
       <form onSubmit={submit} className="space-y-4">
         <p className="text-body text-muted" ref={introduction} tabIndex={-1}>
-          Mizan hesabın ve hesabındaki finans kayıtları kalıcı olarak silinir. İndirdiğin dosyaları cihazından ayrıca silebilirsin.
+          Neta hesabın ve hesabındaki finans kayıtları kalıcı olarak silinir. İndirdiğin dosyaları cihazından ayrıca silebilirsin.
         </p>
         {usesPassword ? (
           <Field label="Şifren" hint="Devam etmek için kimliğini doğrula.">

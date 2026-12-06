@@ -1,12 +1,12 @@
 import { useCallback } from 'react'
-import { useStore } from '../store/AppStore'
+import { useStoreDispatch } from '../store/AppStore'
 import type { Transaction } from '../domain/types'
 import { useFeedback } from './Feedback'
 import { hapticTap } from '../platform/haptics'
 
 /** Restore the original row, including its statement/card identity, on Undo. */
 export function useTransactionDelete() {
-  const { dispatch } = useStore()
+  const { dispatch } = useStoreDispatch()
   const feedback = useFeedback()
   return useCallback((transaction: Transaction) => {
     dispatch({ type: 'deleteTransactions', ids: [transaction.id] })

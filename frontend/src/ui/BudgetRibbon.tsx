@@ -21,12 +21,12 @@ export function BudgetRibbon({
 
   return (
     <section
-      className={`bento-card mizan-budget-card ${over ? 'mizan-budget-card--over' : ''}`}
+      className={`neta-surface p-5 mizan-budget-card ${over ? 'mizan-budget-card--over' : ''}`}
       aria-labelledby="budget-title"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <span className="text-micro font-medium uppercase text-faint">Bütçe Kapasitesi</span>
+          <span className="text-micro font-medium text-faint">Bütçe kapasitesi</span>
           <h2 id="budget-title" className="mt-0.5 text-title font-semibold text-ink">
             Aylık harcama alanın
           </h2>

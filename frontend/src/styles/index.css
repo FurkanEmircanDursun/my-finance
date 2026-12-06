@@ -8,6 +8,11 @@
     border-color: var(--line);
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   html,
   body,
   #root {
@@ -15,19 +20,23 @@
     overflow-x: clip;
   }
 
+  html,
+  body {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   body {
     margin: 0;
     background-color: var(--bg);
-    background-image: var(--mesh-bg);
-    background-attachment: fixed;
     color: var(--text);
-    font-family: 'DM Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-sans);
     font-size: 15px;
-    line-height: 1.55;
+    line-height: 1.52;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    font-feature-settings: 'cv05' 1, 'ss01' 1;
     overscroll-behavior-y: contain;
     -webkit-tap-highlight-color: transparent;
   }
@@ -40,21 +49,24 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  button,
-  a,
-  summary,
-  label,
-  nav,
-  [role='tab'],
-  [role='tablist'],
+  input,
+  textarea,
+  [contenteditable='true'],
+  [data-selectable='true'] {
+    user-select: text;
+    -webkit-user-select: text;
+    -webkit-touch-callout: default;
+  }
+
   input[type='range'],
-  .workspace-rail,
-  .workspace-toolbar,
-  .workspace-bottom-nav,
-  .foryou-strip,
-  .physical-card {
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='button'],
+  input[type='submit'],
+  input[type='reset'] {
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
 
   button,
@@ -85,13 +97,19 @@
 
   :focus-visible {
     outline: 2px solid var(--accent);
-    outline-offset: 3px;
+    outline-offset: 2px;
     border-radius: 6px;
   }
 
+  /* Programmatic screen-reader landmarks (e.g. route/gate h1) should not flash a focus box on load */
+  h1[tabindex='-1']:focus,
+  h1[tabindex='-1']:focus-visible {
+    outline: none;
+  }
+
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
@@ -109,55 +127,52 @@
 }
 
 @layer components {
-  .surface {
-    background-color: var(--bg-raised);
-    background-image: var(--surface-sheen);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-card);
-  }
-
-  .bento-card {
+  /* Single-layer flat hairline surfaces — zero bento slop or nested boxes */
+  .surface,
+  .neta-surface {
     position: relative;
     min-width: 0;
     background-color: var(--bg-raised);
-    background-image: var(--surface-sheen);
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-card);
-    padding: 22px 24px;
-    transition: border-color var(--dur-micro) var(--ease-smooth), box-shadow var(--dur-micro) var(--ease-smooth), transform var(--dur-micro) var(--ease-smooth);
   }
 
-  .bento-card--interactive:hover {
-    border-color: var(--line-strong);
-    box-shadow: var(--shadow-elevated);
-  }
-
-  .bento-hero {
-    position: relative;
+  .neta-list {
+    min-width: 0;
+    background-color: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
     overflow: hidden;
+  }
+
+  .neta-strip {
+    display: grid;
     min-width: 0;
-    background: var(--hero-surface);
-    color: var(--hero-surface-text);
-    border: 1px solid var(--hero-surface-line);
-    border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-elevated);
-    padding: 26px 28px;
+    background-color: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
   }
 
-  .bento-hero::before {
-    content: '';
-    position: absolute;
-    inset: -40% -20% auto auto;
-    width: 340px;
-    height: 340px;
-    background: radial-gradient(circle, rgba(43, 212, 155, 0.22) 0%, rgba(43, 212, 155, 0) 70%);
-    pointer-events: none;
+  .neta-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
   }
 
-  .bento-hero--gold::before {
-    background: radial-gradient(circle, rgba(226, 194, 125, 0.24) 0%, rgba(226, 194, 125, 0) 70%);
+  .neta-section-head h2 {
+    font-size: 0.9375rem;
+    font-weight: 620;
+    letter-spacing: -0.016em;
+    color: var(--text);
+  }
+
+  .neta-section-head__meta {
+    font-size: 0.8125rem;
+    color: var(--text-muted);
   }
 
   .divider {
@@ -169,11 +184,12 @@
   :root[data-private='on'] .recharts-wrapper,
   :root[data-private='on'] .spending-pulse,
   :root[data-private='on'] .analysis-chart,
-  :root[data-private='on'] .assets-distribution {
+  :root[data-private='on'] .assets-distribution,
+  :root[data-private='on'] .mizan-sankey__value {
     filter: blur(8px);
     user-select: none;
     pointer-events: none;
-    transition: filter var(--dur-micro) var(--ease-smooth);
+    transition: filter var(--dur-micro) var(--ease-out);
   }
 
   :root[data-private='on'] .money-value__accessible {
@@ -215,7 +231,7 @@
 .recharts-pie-sector:focus-within .recharts-sector,
 .recharts-sector:focus {
   stroke: var(--accent);
-  stroke-width: 2.5px;
+  stroke-width: 2px;
   stroke-linejoin: round;
 }
 
@@ -228,20 +244,15 @@
   }
 
   .fade-in {
-    animation: mizan-fade-in var(--dur-reveal) var(--ease-smooth) both;
+    animation: mizan-fade-in var(--dur-reveal) var(--ease-out) both;
   }
 
   .rise-in {
-    animation: mizan-rise-in var(--dur-reveal) var(--ease-smooth) both;
-  }
-
-  .stagger-item {
-    animation: mizan-rise-in var(--dur-reveal) var(--ease-smooth) both;
-    animation-delay: min(calc(var(--stagger-i, 0) * 45ms), 270ms);
+    animation: mizan-rise-in var(--dur-reveal) var(--ease-out) both;
   }
 
   .sheet-in {
-    animation: mizan-sheet-in var(--dur-sheet) var(--ease-smooth) both;
+    animation: mizan-sheet-in var(--dur-sheet) var(--ease-out) both;
   }
 }
 
@@ -249,7 +260,7 @@
 .mizan-brand {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
 }
 
 .mizan-brand__text {
@@ -259,33 +270,33 @@
 }
 
 .mizan-wordmark {
-  font-size: 1.45rem;
-  font-weight: 680;
-  letter-spacing: -0.042em;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.032em;
   color: var(--text);
 }
 
 .mizan-brand__subtitle {
   margin-top: 3px;
-  font-size: 0.6875rem;
-  font-weight: 560;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 500;
   color: var(--text-faint);
 }
 
 .mizan-mark--animated .mizan-mark__beam {
-  stroke-dasharray: 120;
-  stroke-dashoffset: 120;
-  animation: mizan-beam-draw 580ms var(--ease-smooth) 60ms forwards;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  transform: scale(0.92);
+  animation: mizan-fulcrum-pop 380ms var(--ease-out) 120ms forwards;
 }
 
 .mizan-mark--animated .mizan-mark__fulcrum {
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
-  transform: scale(0.3);
-  animation: mizan-fulcrum-pop 420ms var(--ease-spring) 280ms forwards;
+  transform: scale(0.85);
+  animation: mizan-fulcrum-pop 340ms var(--ease-out) 260ms forwards;
 }
 
 /* Shimmer Skeleton */
@@ -305,19 +316,19 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.065) 45%,
-    rgba(255, 255, 255, 0.12) 50%,
-    rgba(255, 255, 255, 0.065) 55%,
+    rgba(255, 255, 255, 0.05) 45%,
+    rgba(255, 255, 255, 0.10) 50%,
+    rgba(255, 255, 255, 0.05) 55%,
     transparent 100%
   );
-  animation: mizan-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: mizan-shimmer 1.5s linear infinite;
 }
 
 :root[data-theme='light'] .mizan-skeleton::after {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.55) 50%,
+    rgba(255, 255, 255, 0.65) 50%,
     transparent 100%
   );
 }
@@ -331,7 +342,7 @@
 @keyframes mizan-rise-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -342,7 +353,7 @@
 @keyframes mizan-sheet-in {
   from {
     opacity: 0;
-    transform: translateY(20px) scale(0.985);
+    transform: translateY(14px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -357,11 +368,11 @@
 @keyframes mizan-fulcrum-pop {
   from {
     opacity: 0;
-    transform: scale(0.3) rotate(-12deg);
+    transform: scale(0.85);
   }
   to {
     opacity: 1;
-    transform: scale(1) rotate(0deg);
+    transform: scale(1);
   }
 }
 
@@ -371,10 +382,10 @@
 
 @keyframes mizan-shake {
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-8px); }
-  40% { transform: translateX(7px); }
-  60% { transform: translateX(-5px); }
-  80% { transform: translateX(4px); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
 }
 
 @keyframes mizan-check-draw {
@@ -384,7 +395,7 @@
 
 @keyframes mizan-pulse-dot {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(0.82); }
+  50% { opacity: 0.45; transform: scale(0.9); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -405,31 +416,28 @@
   }
 }
 
-@media (max-width: 799px) {
+@media (max-width: 767px) {
   body :where(button, [role='button'], nav a, summary) {
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }
 }
 
-@media (max-width: 799px), (pointer: coarse) {
+@media (max-width: 767px), (pointer: coarse) {
   body :where(button, [role='button'], nav a, input:not([type='checkbox'], [type='radio']), textarea) {
     min-block-size: var(--hit-target);
     min-inline-size: var(--hit-target);
   }
 }
 
-@media (max-width: 799px) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
   :where(.finance-app, [data-flow-screen]) :where(button, nav a):not(:disabled):active {
     scale: 0.97;
   }
 }
 
-/* iOS WebKit can zoom the viewport when a text field smaller than 16px receives focus. */
-@media (max-width: 799px), (hover: none) and (pointer: coarse) {
+/* Prevent iOS WebKit viewport auto-zoom on focused form controls < 16px */
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
   body :is(
     input:not(:where(
       [type='button'], [type='checkbox'], [type='color'], [type='file'], [type='hidden'],

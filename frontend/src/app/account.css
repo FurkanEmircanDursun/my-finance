@@ -1,15 +1,29 @@
 .account-panel {
-  padding: 24px;
+  padding: 22px;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background-color: var(--bg-raised);
-  background-image: var(--surface-sheen);
-  box-shadow: var(--shadow-card);
-  transition: border-color var(--dur-micro) var(--ease-smooth);
+  transition: border-color var(--dur-micro) var(--ease-out);
 }
 
 .account-panel--connected {
-  border-color: var(--accent-border);
+  border-color: var(--line-strong);
+}
+
+.account-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.78rem;
+  color: var(--text-faint);
+}
+
+.account-auth-divider::before,
+.account-auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
 }
 
 .account-email-options {
@@ -171,25 +185,26 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 14px;
+  min-height: 40px;
+  padding: 0 13px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--bg-raised);
   color: var(--text);
   font-size: 0.8125rem;
-  font-weight: 500;
-  box-shadow: var(--inset-specular);
-  transition: all var(--dur-micro) var(--ease-smooth);
+  font-weight: 520;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 
-.account-pill:hover {
-  background: var(--bg-hover);
-  border-color: var(--line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .account-pill:hover {
+    background: var(--bg-hover);
+    border-color: var(--line-strong);
+  }
 }
 
 .account-pill:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .account-pill--warning {
@@ -212,8 +227,8 @@
 .account-tone-accent { color: var(--accent); }
 .account-tone-neutral { color: var(--text-muted); }
 
-@media (max-width: 420px) {
-  .account-panel { padding: 18px; }
+@media (max-width: 767px) {
+  .account-panel { padding: 16px; }
   .account-panel__actions > div { flex-basis: 100%; }
   .account-panel__actions > button { width: 100%; }
 }

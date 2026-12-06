@@ -202,7 +202,7 @@ function MonthEntries({
                 setCategory(quick.category)
               }}
               className={clsx(
-                'min-h-[44px] rounded-[var(--radius)] px-3 text-label font-medium transition-colors duration-200 sm:min-h-[38px]',
+                'min-h-[44px] rounded-[var(--radius)] px-3 text-label font-medium transition-colors duration-200 md:min-h-[38px]',
                 label === quick.label ? 'bg-accent-soft text-accent-text' : 'bg-sunken text-muted hover:text-ink',
               )}
             >
@@ -239,7 +239,7 @@ function MonthEntries({
                 type="button"
                 onClick={() => setCategory(def.id)}
                 className={clsx(
-                  'flex min-h-[44px] items-center gap-2 rounded-[var(--radius)] px-3 text-label font-medium transition-colors duration-200 sm:min-h-[38px]',
+                  'flex min-h-[44px] items-center gap-2 rounded-[var(--radius)] px-3 text-label font-medium transition-colors duration-200 md:min-h-[38px]',
                   category === def.id ? 'bg-accent-soft text-accent-text' : 'bg-sunken text-muted hover:text-ink',
                 )}
               >
@@ -252,12 +252,12 @@ function MonthEntries({
       )}
 
       {laterMonths.length > 0 && (
-        <label className="flex cursor-pointer items-start gap-2.5 text-body text-muted">
+        <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-body text-muted">
           <input
             type="checkbox"
             checked={repeat}
             onChange={(e) => setRepeat(e.target.checked)}
-            className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]"
+            className="h-4 w-4 shrink-0 accent-[var(--accent)]"
           />
           Sonraki {laterMonths.length} aya da uygula
         </label>

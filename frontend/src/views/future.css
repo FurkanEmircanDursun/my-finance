@@ -1,12 +1,90 @@
+/* Neta — Plan (Budget, Payments & Scenario) */
+
+.future-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+.future-page > * {
+  min-width: 0;
+}
+
+.future-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.future-page-head h1 {
+  font-size: 1.5rem;
+  font-weight: 680;
+  letter-spacing: -0.028em;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.future-page-head__switch {
+  display: flex;
+}
+
 .future-section-switch {
-  min-width: min(100%, 20rem);
+  min-width: min(100%, 19rem);
 }
 
 .future-section-switch > button {
   flex: 1 0 auto;
 }
 
-.future-section-heading,
+.future-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+.future-stack[hidden] {
+  display: none;
+}
+
+/* ── Top Budget Strip ──────────────────────────────────────────────────────── */
+.future-budget-strip {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  overflow: hidden;
+}
+
+.future-budget-strip__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.future-budget-strip__title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.future-budget-strip__title h2 {
+  font-size: 0.96rem;
+  font-weight: 640;
+  color: var(--text);
+}
+
+.future-budget-strip__title span {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
 .future-section-actions {
   display: flex;
   flex-wrap: wrap;
@@ -14,43 +92,193 @@
   gap: 8px;
 }
 
-.future-section-heading {
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.future-section-heading h2 {
-  color: var(--text);
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-
-.future-section-heading p {
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  margin-block-start: 2px;
-}
-
 .future-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  border-block-start: 1px solid var(--line);
-  margin-block-start: 16px;
-  padding-block-start: 16px;
+  margin: 0;
+}
+
+.future-metrics > div {
+  padding: 16px 20px;
+  min-width: 0;
+}
+
+.future-metrics > div + div {
+  border-inline-start: 1px solid var(--line);
 }
 
 .future-metrics dt {
   color: var(--text-muted);
-  font-size: 0.8125rem;
-  line-height: 1.35;
+  font-size: 0.78rem;
+  font-weight: 500;
 }
 
 .future-metrics dd {
   color: var(--text);
-  font-size: clamp(0.9375rem, 2vw, 1.5rem);
-  font-weight: 600;
+  font-size: clamp(1.05rem, 1.8vw, 1.4rem);
+  font-weight: 660;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.024em;
   margin-block-start: 4px;
   overflow-wrap: anywhere;
+}
+
+.future-metrics dd.is-positive {
+  color: var(--positive);
+}
+
+.future-metrics dd.is-negative {
+  color: var(--negative);
+}
+
+.future-budget-bar {
+  padding: 0 20px 16px;
+}
+
+/* ── 12-Col Budget Grid (50/30/20 + Flat Category Limit Rows) ──────────────── */
+.future-budget-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.future-budget-rule {
+  grid-column: span 5;
+  padding: 18px 20px;
+}
+
+.future-budget-cats {
+  grid-column: span 7;
+  padding: 18px 20px;
+}
+
+.future-cat-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.future-cat-list > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.future-cat-row {
+  display: grid;
+  gap: 8px;
+  width: calc(100% + 12px);
+  padding: 12px 6px;
+  margin-inline: -6px;
+  border-radius: var(--radius-xs);
+  text-align: left;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .future-cat-row:hover {
+    background: var(--bg-hover);
+  }
+}
+
+.future-cat-row__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.future-cat-row__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 560;
+  color: var(--text);
+}
+
+.future-cat-row__name > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.future-cat-row__name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.future-cat-row__nums {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* ── Tablet & Mobile Breakpoints ───────────────────────────────────────────── */
+@media (max-width: 1099px) {
+  .future-budget-rule,
+  .future-budget-cats {
+    grid-column: span 12;
+  }
+}
+
+@media (max-width: 767px) {
+  .future-page {
+    gap: 12px;
+  }
+
+  .future-page-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .future-page-head h1 {
+    font-size: 1.25rem;
+  }
+
+  .future-page-head__switch,
+  .future-section-switch {
+    width: 100%;
+  }
+
+  .future-budget-strip__top {
+    padding: 14px 16px;
+  }
+
+  .future-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .future-metrics > div {
+    padding: 12px 14px;
+  }
+
+  .future-metrics > div:nth-child(3) {
+    grid-column: 1 / -1;
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .future-metrics > div:nth-child(3) dd {
+    margin-block-start: 0;
+  }
+
+  .future-budget-bar {
+    padding: 0 14px 14px;
+  }
+
+  .future-budget-rule,
+  .future-budget-cats {
+    padding: 16px;
+  }
 }

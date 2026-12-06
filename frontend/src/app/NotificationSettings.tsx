@@ -37,7 +37,7 @@ export function NotificationSettings() {
     setBusy(true); setError(''); setMessage('')
     try {
       if (!await requestReminderPermission()) {
-        setError('Bildirim izni verilmedi. Telefonunun Ayarlar > Uygulamalar > Mizan > Bildirimler bölümünden açabilirsin.')
+        setError('Bildirim izni verilmedi. Telefonunun Ayarlar > Uygulamalar > Neta > Bildirimler bölümünden açabilirsin.')
         setStatus(await getReminderStatus())
         return
       }

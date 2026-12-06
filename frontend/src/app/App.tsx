@@ -10,7 +10,12 @@ import {
   useState,
 } from 'react'
 import { ArrowLeft, Info, X } from 'lucide-react'
-import { useStore } from '../store/AppStore'
+import {
+  StoreActivityBoundary,
+  useAuthSync,
+  useFinancialData,
+  usePeriodStore,
+} from '../store/AppStore'
 import { useTheme } from './useTheme'
 import { useNativeTheme } from './useNativeTheme'
 import { usePrivacy } from './usePrivacy'
@@ -19,7 +24,8 @@ import {
   hideSplashScreen,
   initNativeShell,
   onAppBackground,
-  setRouteBackFallback,
+  onKeyboardChange,
+  setNavigationBackHandler,
 } from '../platform/native'
 import { hapticTap } from '../platform/haptics'
 import { LockScreen } from './LockScreen'
@@ -31,7 +37,7 @@ import { FeedbackProvider } from '../ui/Feedback'
 import { useCloudServices } from './useCloudServices'
 import { ANALYTICS_UPDATED, trackScreen } from '../platform/analytics'
 import {
-  clearNavigationFocus, forgetNavigationFocus, getNavigationSnapshot, goBack, isPrimaryView, navigateTo,
+  clearNavigationFocus, forgetNavigationFocus, getNavigationSnapshot, goBack, handleHardwareBack, isPrimaryView, navigateTo,
   restoredNavigationFocus, routeFallback, useNavigationEntry, type AppRoute, type ViewId,
 } from './navigation'
 import {
@@ -51,6 +57,7 @@ import { ReleaseTour } from './ReleaseTour'
 import { WebLanding } from './WebLanding'
 import { AccountLegalGate } from './AccountLegalGate'
 import { AccessScreen } from './AccessScreen'
+import { PreLoginShowcase } from './PreLoginShowcase'
 import { PrivacyPolicyLink } from './legalLinks'
 import './workspace-shell.css'
 
@@ -75,7 +82,8 @@ const AccountSignInForm = lazy(() => import('./AccountSheet').then((m) => ({ def
 const AccountSheet = lazy(() => import('./AccountSheet').then((m) => ({ default: m.AccountSheet })))
 
 export default function App() {
-  const { state, authReady, authUser, sessionBusy, dataEpoch } = useStore()
+  const { authReady, authUser, sessionBusy, dataEpoch } = useAuthSync()
+  const { hydrated, settings } = useFinancialData()
   const [deletionRequested, setDeletionRequested] = useState(() =>
     new URLSearchParams(window.location.search).has('delete-account'),
   )
@@ -86,8 +94,8 @@ export default function App() {
     setDeletionRequested(false)
   }, [])
 
-  useTheme(state.settings.theme)
-  useNativeTheme(state.settings.theme)
+  useTheme(settings.theme)
+  useNativeTheme(settings.theme)
   useReminderSync()
   useCloudServices()
   useEffect(() => initializeDiagnostics(), [])
@@ -114,13 +122,13 @@ export default function App() {
       <SplashScreen ready={authReady} />
       <UpdateGate>
         <ReleaseEntryGate deletionRequested={deletionRequested}>
-          {!authReady || !authUser || !state.hydrated || sessionBusy ? (
+          {!authReady || !authUser || !hydrated || sessionBusy ? (
             <WorkspaceAccess key={dataEpoch} onCancelDeletion={deletionRequested ? dismissDeletionRequest : undefined} />
           ) : (
             <Locked key={dataEpoch}>
               {deletionRequested ? (
                 <AccessScreen title="Hesap silme">
-                  <Button onClick={dismissDeletionRequest}>Mizan’a dön</Button>
+                  <Button onClick={dismissDeletionRequest}>Neta’ya dön</Button>
                   <FeedbackProvider>
                     <Suspense fallback={<p role="status">Hesap işlemleri yükleniyor…</p>}>
                       <AccountSheet open startDeletion onClose={dismissDeletionRequest} />
@@ -164,12 +172,13 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
     migrateLegacy,
     sessionBusy,
     sessionError,
-  } = useStore()
+  } = useAuthSync()
   const [pin, setPin] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [demoPreview, setDemoPreview] = useState(false)
   const [showSignIn, setShowSignIn] = useState(() => isNative() || Boolean(onCancelDeletion))
+  const [tourPreview, setTourPreview] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const retry = sync.status === 'offline' || sync.status === 'error' || !!sessionError
 
@@ -177,7 +186,7 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
     if (authReady && !sessionBusy) {
       heading.current?.focus()
     }
-  }, [authReady, sessionBusy, authUser, demoPreview])
+  }, [authReady, sessionBusy, authUser, demoPreview, tourPreview, showSignIn])
 
   async function run(operation: () => Promise<void>) {
     setBusy(true)
@@ -203,6 +212,17 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
     )
   }
 
+  if (tourPreview && !authUser && authReady && !sessionBusy) {
+    return (
+      <ReleaseTour
+        replay
+        doneLabel="Giriş ekranına dön"
+        onDone={() => setTourPreview(false)}
+        legalLinks={<PrivacyPolicyLink />}
+      />
+    )
+  }
+
   if (demoPreview && !authUser && authReady && !sessionBusy) {
     return (
       <AccessScreen title="Örnek bütçe" headingRef={heading} wide>
@@ -215,9 +235,19 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
     )
   }
 
+  const showSplitPreLogin = !authUser && !onCancelDeletion
+
   return (
     <AccessScreen
-      title={authUser ? 'Hesabın hazırlanıyor' : onCancelDeletion ? 'Hesap silmek için giriş yap' : 'Mizan’a giriş yap'}
+      split={showSplitPreLogin}
+      showcase={showSplitPreLogin ? <PreLoginShowcase /> : undefined}
+      title={
+        authUser
+          ? 'Hesabın hazırlanıyor'
+          : onCancelDeletion
+            ? 'Hesap silmek için giriş yap'
+            : 'Tüm finansal dengen. Tek yerde.'
+      }
       headingRef={heading}
     >
       {(error || sessionError || authError) && (
@@ -243,7 +273,7 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
       ) : legacyMigration ? (
         <>
           <p className="text-body text-muted">
-            Bu cihazda eski Mizan kayıtları var. Bunları açık hesabına aktarabilir veya daha sonra aktarabilirsin.
+            Bu cihazda önceki uygulama sürümünden yerel kayıtlar var. Bunları açık hesabına aktarabilir veya daha sonra aktarabilirsin.
           </p>
           {legacyMigration.pinRequired && (
             <Field label="Eski uygulama PIN’i">
@@ -288,11 +318,18 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
           {onCancelDeletion ? (
             <Button variant="ghost" onClick={onCancelDeletion}>Neta’ya dön</Button>
           ) : (
-            <div className="flex flex-wrap justify-center gap-2">
+            <div className="access-panel__secondary-row">
               {!isNative() && (
-                <Button variant="ghost" onClick={() => setShowSignIn(false)}>Tanıtım sayfasına dön</Button>
+                <Button variant="ghost" size="sm" onClick={() => setShowSignIn(false)}>
+                  Tanıtım sayfasına dön
+                </Button>
               )}
-              <Button variant="ghost" onClick={() => setDemoPreview(true)}>Örnek bütçeyi incele</Button>
+              <Button variant="ghost" size="sm" onClick={() => setTourPreview(true)}>
+                Tanıtımı izle
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setDemoPreview(true)}>
+                Örnek bütçeyi incele
+              </Button>
             </div>
           )}
           <PrivacyPolicyLink />
@@ -308,8 +345,8 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
 }
 
 function Introduced({ children }: { children: React.ReactNode }) {
-  const { state, dispatch } = useStore()
-  if (state.settings.onboardingSeen) return <>{children}</>
+  const { settings, dispatch } = useFinancialData()
+  if (settings.onboardingSeen) return <>{children}</>
 
   return (
     <Onboarding
@@ -321,8 +358,9 @@ function Introduced({ children }: { children: React.ReactNode }) {
 }
 
 function Locked({ children }: { children: React.ReactNode }) {
-  const { state, logout, sessionError } = useStore()
-  const pinSet = Boolean(state.settings.lockPinHash && state.settings.lockPinSalt)
+  const { settings } = useFinancialData()
+  const { logout, sessionError } = useAuthSync()
+  const pinSet = Boolean(settings.lockPinHash && settings.lockPinSalt)
   const [unlocked, setUnlocked] = useState(!pinSet)
   const unlock = useCallback(() => setUnlocked(true), [])
 
@@ -339,13 +377,23 @@ function Locked({ children }: { children: React.ReactNode }) {
 
   return (
     <LockScreen
-      hash={state.settings.lockPinHash!}
-      salt={state.settings.lockPinSalt!}
+      hash={settings.lockPinHash!}
+      salt={settings.lockPinSalt!}
       onUnlock={unlock}
       resetError={sessionError}
       onForgotPin={logout}
     />
   )
+}
+
+function PeriodGroupingGuard() {
+  const { settings, dispatch } = useFinancialData()
+  useEffect(() => {
+    if (settings.periodGrouping !== 'calendar') {
+      dispatch({ type: 'setSettings', settings: { periodGrouping: 'calendar' } })
+    }
+  }, [settings.periodGrouping, dispatch])
+  return null
 }
 
 interface WorkspaceFrame {
@@ -376,9 +424,20 @@ function routePeriod(route: AppRoute, month: string) {
   }
 }
 
+function isTextInputElement(element: Element | null): element is HTMLElement {
+  if (!(element instanceof HTMLElement)) return false
+  if (element.isContentEditable) return true
+  if (element.tagName === 'TEXTAREA') return !(element as HTMLTextAreaElement).readOnly
+  if (element.tagName !== 'INPUT') return false
+  const input = element as HTMLInputElement
+  if (input.readOnly) return false
+  return !['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit'].includes(input.type)
+}
+
 function Shell() {
   const { stopExplore } = useExplore()
-  const { state, dispatch, authUser, requestPeriod, historyReady, loadedPeriods } = useStore()
+  const { authUser } = useAuthSync()
+  const { filters, requestPeriod, historyReady, loadedPeriods } = usePeriodStore()
   const { openImport, openCards, openCardDetail } = useSheets()
   const entry = useNavigationEntry()
   const route = entry.route
@@ -388,6 +447,7 @@ function Shell() {
   const routeDetail = !isPrimaryView(view)
   const primaryCovered = mobile && (routeDetail || mobileFlow)
   const [privateMode, togglePrivate] = usePrivacy()
+  const [keyboardOpen, setKeyboardOpen] = useState(false)
   const [showTour, setShowTour] = useState(false)
   const tourOrigin = useRef<{ element: HTMLElement; scrollTop: number } | null>(null)
   const workspace = useRef<HTMLDivElement>(null)
@@ -416,7 +476,7 @@ function Shell() {
     })
   }
 
-  const period = routePeriod(route, state.filters.month)
+  const period = routePeriod(route, filters.month)
   useEffect(() => {
     if (period && !historyReady && !loadedPeriods.has(period)) requestPeriod(period)
   }, [period, historyReady, loadedPeriods, requestPeriod])
@@ -460,12 +520,6 @@ function Shell() {
   }, [authUser?.uid, openCards, openCardDetail])
 
   useEffect(() => {
-    if (state.settings.periodGrouping !== 'calendar') {
-      dispatch({ type: 'setSettings', settings: { periodGrouping: 'calendar' } })
-    }
-  }, [state.settings.periodGrouping, dispatch])
-
-  useEffect(() => {
     const onDragEnter = (event: DragEvent) => {
       if (event.dataTransfer?.types.includes('Files')) openImport()
     }
@@ -483,32 +537,89 @@ function Shell() {
   }, [])
 
   useEffect(() => {
-    setRouteBackFallback(() => {
-      const current = getNavigationSnapshot()
-      if (isPrimaryView(current.route.view) && !current.flowIds.length) return false
-      goBack(routeFallback(current.route.view))
-      return true
-    })
-    return () => setRouteBackFallback(null)
+    setNavigationBackHandler(handleHardwareBack)
+    return () => setNavigationBackHandler(null)
   }, [])
 
   useLayoutEffect(() => {
     const element = workspace.current
-    const viewport = window.visualViewport
-    if (!element || !viewport || !mobile) return
-    const measure = () => {
-      if (Math.abs(viewport.scale - 1) > 0.01) return
-      element.style.setProperty('--workspace-visible-height', `${viewport.height}px`)
-      element.style.setProperty('--workspace-visible-top', `${viewport.offsetTop}px`)
+    if (!element || !mobile) {
+      setKeyboardOpen(false)
+      document.documentElement.removeAttribute('data-keyboard-open')
+      return
     }
-    measure()
-    viewport.addEventListener('resize', measure)
-    viewport.addEventListener('scroll', measure)
+    const viewport = window.visualViewport
+    let nativeKeyboardOpen: boolean | null = null
+    let baselineWidth = viewport?.width ?? window.innerWidth
+    let baselineHeight = Math.max(window.innerHeight, viewport?.height ?? window.innerHeight)
+    let wasKeyboardOpen = false
+    let scrollFrame = 0
+
+    const applyMetrics = () => {
+      const zoomed = viewport ? Math.abs(viewport.scale - 1) > 0.01 : false
+      const visibleWidth = viewport ? viewport.width : window.innerWidth
+      const visibleHeight = Math.round(viewport && !zoomed ? viewport.height : window.innerHeight)
+      const visibleTop = Math.round(viewport && !zoomed ? viewport.offsetTop : 0)
+
+      if (Math.abs(visibleWidth - baselineWidth) > 40) {
+        baselineWidth = visibleWidth
+        baselineHeight = Math.max(window.innerHeight, visibleHeight)
+      } else {
+        baselineHeight = Math.max(baselineHeight, window.innerHeight, visibleHeight)
+      }
+
+      const webKeyboardOpen = isTextInputElement(document.activeElement) && baselineHeight - visibleHeight > 120
+      const nextKeyboardOpen = nativeKeyboardOpen ?? webKeyboardOpen
+
+      element.style.setProperty('--workspace-visible-height', `${visibleHeight}px`)
+      element.style.setProperty('--workspace-visible-top', `${visibleTop}px`)
+      element.toggleAttribute('data-keyboard-open', nextKeyboardOpen)
+      document.documentElement.toggleAttribute('data-keyboard-open', nextKeyboardOpen)
+      setKeyboardOpen(nextKeyboardOpen)
+
+      if (nextKeyboardOpen && !wasKeyboardOpen && isTextInputElement(document.activeElement)) {
+        const active = document.activeElement
+        window.cancelAnimationFrame(scrollFrame)
+        scrollFrame = window.requestAnimationFrame(() => {
+          if (document.activeElement === active) {
+            active.scrollIntoView({ block: 'nearest' })
+          }
+        })
+      }
+      wasKeyboardOpen = nextKeyboardOpen
+    }
+
+    let disposed = false
+    let cleanupNativeKeyboard: (() => void) | undefined
+    void onKeyboardChange((open) => {
+      if (disposed) return
+      nativeKeyboardOpen = open
+      applyMetrics()
+    }).then((fn) => {
+      if (disposed) fn()
+      else cleanupNativeKeyboard = fn
+    })
+
+    applyMetrics()
+    viewport?.addEventListener('resize', applyMetrics)
+    viewport?.addEventListener('scroll', applyMetrics)
+    window.addEventListener('resize', applyMetrics)
+    document.addEventListener('focusin', applyMetrics)
+    document.addEventListener('focusout', applyMetrics)
     return () => {
-      viewport.removeEventListener('resize', measure)
-      viewport.removeEventListener('scroll', measure)
+      disposed = true
+      window.cancelAnimationFrame(scrollFrame)
+      cleanupNativeKeyboard?.()
+      viewport?.removeEventListener('resize', applyMetrics)
+      viewport?.removeEventListener('scroll', applyMetrics)
+      window.removeEventListener('resize', applyMetrics)
+      document.removeEventListener('focusin', applyMetrics)
+      document.removeEventListener('focusout', applyMetrics)
       element.style.removeProperty('--workspace-visible-height')
       element.style.removeProperty('--workspace-visible-top')
+      element.removeAttribute('data-keyboard-open')
+      document.documentElement.removeAttribute('data-keyboard-open')
+      setKeyboardOpen(false)
     }
   }, [mobile])
 
@@ -544,6 +655,7 @@ function Shell() {
 
   return (
     <>
+      <PeriodGroupingGuard />
       {showTour && (isNative() ? (
         <ReleaseTour replay onDone={closeTour} legalLinks={<PrivacyPolicyLink />} />
       ) : (
@@ -590,7 +702,7 @@ function Shell() {
               />
             ))}
           </div>
-          <BottomNav view={entry.root} onSelect={setView} inactive={primaryCovered} />
+          <BottomNav view={entry.root} onSelect={setView} inactive={primaryCovered || keyboardOpen} />
         </div>
         <ResponsiveFlowHost />
       </div>
@@ -599,9 +711,10 @@ function Shell() {
 }
 
 function WorkspaceMessages({ covered }: { covered: boolean }) {
-  const { state, dispatch, sync, syncNow, sessionError } = useStore()
+  const { notices, dispatch } = useFinancialData()
+  const { sync, syncNow, sessionError } = useAuthSync()
   const connectionIssue = sync.status === 'offline' || sync.status === 'error'
-  if (!sessionError && !connectionIssue && state.notices.length === 0) return null
+  if (!sessionError && !connectionIssue && notices.length === 0) return null
   return (
     <div
       className="workspace-messages"
@@ -615,12 +728,12 @@ function WorkspaceMessages({ covered }: { covered: boolean }) {
         <aside className="workspace-sync-notice" aria-live="polite">
           <p>
             {sync.error || 'Bağlantı kesildi.'}{' '}
-            {sync.pending > 0 && 'Bekleyen değişiklikler kaydedilene kadar Mizan’ı açık tut.'}
+            {sync.pending > 0 && 'Bekleyen değişiklikler kaydedilene kadar Neta’yı açık tut.'}
           </p>
           <Button size="sm" onClick={syncNow}>Yeniden eşitle</Button>
         </aside>
       )}
-      {state.notices.length > 0 && (
+      {notices.length > 0 && (
         <div className="mx-auto w-full max-w-app px-4 pt-4">
           <div
             className="flex gap-3 rounded-[var(--radius-lg)] border border-accent-border bg-accent-soft px-4 py-3.5"
@@ -629,7 +742,7 @@ function WorkspaceMessages({ covered }: { covered: boolean }) {
             <Info size={16} className="mt-0.5 shrink-0 text-accent" />
             <div className="min-w-0 flex-1 space-y-1">
               <p className="text-body font-medium text-accent-text">Veri yapısı güncellendi</p>
-              {state.notices.map((note) => (
+              {notices.map((note) => (
                 <p key={note} className="text-label leading-relaxed text-accent-text">{note}</p>
               ))}
             </div>
@@ -648,6 +761,19 @@ function WorkspaceMessages({ covered }: { covered: boolean }) {
   )
 }
 
+function PeriodLoadingFallback({ layout }: { layout: 'cards' | 'list' | 'summary' }) {
+  const { sync, syncNow } = useAuthSync()
+  if (sync.status === 'error' || sync.status === 'offline') {
+    return (
+      <div className="workspace-sync-notice" role="status">
+        <p>Dönem kayıtları yüklenemedi.</p>
+        <Button size="sm" onClick={syncNow}>Yeniden dene</Button>
+      </div>
+    )
+  }
+  return <ScreenSkeleton layout={layout} />
+}
+
 interface WorkspaceRouteFrameProps {
   frame: WorkspaceFrame
   active: boolean
@@ -661,11 +787,11 @@ interface WorkspaceRouteFrameProps {
 const WorkspaceRouteFrame = memo(function WorkspaceRouteFrame({
   frame, active, underlying, blocked, privateMode, onNavigate, onShowTour,
 }: WorkspaceRouteFrameProps) {
-  const { state, historyReady, loadedPeriods, sync, syncNow } = useStore()
+  const { filters, historyReady, loadedPeriods } = usePeriodStore()
   const { openCardDetail } = useSheets()
   const route = frame.route
   const view = route.view
-  const period = routePeriod(route, state.filters.month)
+  const period = routePeriod(route, filters.month)
   const ready = !period || historyReady || loadedPeriods.has(period)
   const rendered = useRef(false)
   rendered.current ||= ready
@@ -710,39 +836,29 @@ const WorkspaceRouteFrame = memo(function WorkspaceRouteFrame({
       )}
       <div className="workspace-route-scroll">
         <div className="workspace-content">
-          {!ready && (
-            sync.status === 'error' || sync.status === 'offline' ? (
-              <div className="workspace-sync-notice" role="status">
-                <p>Dönem kayıtları yüklenemedi.</p>
-                <Button size="sm" onClick={syncNow}>Yeniden dene</Button>
-              </div>
-            ) : <ScreenSkeleton layout={loadingLayout} />
-          )}
+          {!ready && <PeriodLoadingFallback layout={loadingLayout} />}
           {rendered.current && (
             <div hidden={!ready} className="workspace-route-content">
-              <Suspense fallback={<ScreenSkeleton layout={loadingLayout} />}>
-                {active && ready && <ScreenPaintMeasurement startedAt={enteredAt} />}
-                {view === 'overview' && <Cockpit onNavigate={onNavigate} privateMode={privateMode} />}
-                {view === 'overview-detail' && (
-                  <>
-                    <button type="button" className="card-back-button workspace-report-back" onClick={close}>
-                      <ArrowLeft size={17} aria-hidden="true" /> Geri dön
-                    </button>
+              <StoreActivityBoundary active={active}>
+                <Suspense fallback={<ScreenSkeleton layout={loadingLayout} />}>
+                  {active && ready && <ScreenPaintMeasurement startedAt={enteredAt} />}
+                  {view === 'overview' && <Cockpit onNavigate={onNavigate} privateMode={privateMode} />}
+                  {view === 'overview-detail' && (
                     <MonthAnalysisView onNavigate={onNavigate} privateMode={privateMode} />
-                  </>
-                )}
-                {view === 'transactions' && <TransactionsView privateMode={privateMode} />}
-                {view === 'spending' && <SpendingView onNavigate={onNavigate} onBack={close} privateMode={privateMode} />}
-                {view === 'analysis' && <AnalysisView onNavigate={onNavigate} />}
-                {view === 'future' && <FutureView />}
-                {view === 'cards' && <CardsView onOpenCard={openCardDetail} />}
-                {view === 'card-detail' && route.cardId && <CardDetailView cardId={route.cardId} onBack={close} />}
-                {view === 'statement' && route.statementId && (
-                  <StatementView statementId={route.statementId} onBack={close} />
-                )}
-                {view === 'assets' && <AssetsView />}
-                {view === 'settings' && <SettingsPage onClose={close} onShowOnboarding={onShowTour} />}
-              </Suspense>
+                  )}
+                  {view === 'transactions' && <TransactionsView privateMode={privateMode} />}
+                  {view === 'spending' && <SpendingView onNavigate={onNavigate} onBack={close} privateMode={privateMode} />}
+                  {view === 'analysis' && <AnalysisView onNavigate={onNavigate} />}
+                  {view === 'future' && <FutureView />}
+                  {view === 'cards' && <CardsView onOpenCard={openCardDetail} />}
+                  {view === 'card-detail' && route.cardId && <CardDetailView cardId={route.cardId} onBack={close} />}
+                  {view === 'statement' && route.statementId && (
+                    <StatementView statementId={route.statementId} onBack={close} />
+                  )}
+                  {view === 'assets' && <AssetsView onNavigate={onNavigate} />}
+                  {view === 'settings' && <SettingsPage onClose={close} onShowOnboarding={onShowTour} />}
+                </Suspense>
+              </StoreActivityBoundary>
             </div>
           )}
         </div>

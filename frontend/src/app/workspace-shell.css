@@ -12,7 +12,7 @@
   display: none;
 }
 
-@media (max-width: 799px) {
+@media (max-width: 767px) {
   :root {
     overscroll-behavior: none;
   }
@@ -26,6 +26,7 @@
     --workspace-viewport-fallback: 100vh;
     block-size: var(--workspace-visible-height, var(--workspace-viewport-fallback));
     min-block-size: 0;
+    overflow: hidden;
     background: var(--bg);
   }
 
@@ -39,6 +40,7 @@
     display: flex;
     flex-direction: column;
     block-size: 100%;
+    min-block-size: 0;
   }
 
   .workspace-toolbar,
@@ -47,13 +49,46 @@
     flex: none;
   }
 
-  .workspace-toolbar,
-  .workspace-bottom-nav {
-    position: static;
-    background: var(--bg-raised);
+  .workspace-toolbar {
+    position: relative;
+    z-index: 30;
+    background: var(--bg-glass);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+  }
+
+  /* Single authoritative iOS-translucent mobile tab bar: docked inside flex shell, hidden while keyboard is open. */
+  .workspace-bottom-nav {
+    position: relative;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    justify-items: stretch;
+    min-height: calc(var(--tabbar-height) + var(--safe-bottom));
+    padding: 4px max(6px, var(--safe-right)) calc(4px + var(--safe-bottom)) max(6px, var(--safe-left));
+    background: var(--bg-glass);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border-top: 1px solid var(--line);
+    box-shadow: none;
+  }
+
+  .finance-app[data-keyboard-open] .workspace-bottom-nav {
+    display: none;
+  }
+
+  :root[data-keyboard-open] .save-feedback:not(.save-feedback-inline) {
+    bottom: 14px;
+  }
+
+  :root[data-keyboard-open] .mizan-flow-body {
+    padding-bottom: var(--space-4);
+  }
+
+  :root[data-keyboard-open] .mizan-flow-footer {
+    padding-bottom: var(--space-3);
   }
 
   .workspace-messages {
@@ -68,6 +103,7 @@
     flex: 1 1 auto;
     min-block-size: 0;
     min-inline-size: 0;
+    overflow: hidden;
   }
 
   .workspace-route-frame,
@@ -98,7 +134,7 @@
 
   .workspace-route-frame[data-detail] {
     position: fixed;
-    inset-block: var(--workspace-visible-top, 0px) auto;
+    inset: var(--workspace-visible-top, 0px) 0 auto;
     block-size: var(--workspace-visible-height, var(--workspace-viewport-fallback));
     z-index: 46;
     grid-template-rows: auto minmax(0, 1fr);
@@ -114,17 +150,22 @@
     min-inline-size: 0;
     overflow-x: hidden;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
-    scroll-padding-block: var(--space-3) max(var(--space-4), var(--safe-bottom));
+    scroll-padding-block: var(--space-3) var(--space-5);
   }
 
   .workspace-route-scroll > .workspace-content {
     min-block-size: 100%;
-    padding: 16px max(16px, var(--safe-right)) 20px max(16px, var(--safe-left));
+    padding: 16px max(var(--workspace-gutter), var(--safe-right)) 24px max(var(--workspace-gutter), var(--safe-left));
   }
 
   .workspace-route-frame[data-detail] .workspace-content {
     padding-block-end: max(24px, var(--safe-bottom));
+  }
+
+  .finance-app[data-keyboard-open] .workspace-route-frame[data-detail] .workspace-content {
+    padding-block-end: 20px;
   }
 
   .workspace-route-header {
@@ -152,11 +193,20 @@
     transform: scale(.97);
   }
 
+  .workspace-route-header .period-trigger {
+    min-height: 44px;
+    padding-inline: 11px;
+    font-size: 0.8125rem;
+  }
+
   .workspace-route-title {
-    font-size: 1.5rem;
+    font-size: 1.0625rem;
     font-weight: 650;
-    line-height: 1.15;
-    overflow-wrap: anywhere;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .workspace-route-frame[data-detail] .workspace-content .card-back-button,
@@ -173,11 +223,16 @@
     inset: var(--workspace-visible-top, 0px) 0 auto;
     block-size: var(--workspace-visible-height, var(--workspace-viewport-fallback));
     z-index: 51;
-    display: grid;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-top: max(12px, var(--safe-top));
     min-inline-size: 0;
     min-block-size: 0;
     overflow: hidden;
-    background: var(--bg);
+    background: rgba(13, 18, 24, 0.56);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     visibility: hidden;
   }
 
@@ -186,7 +241,11 @@
   }
 
   .workspace-flow-layer[data-enter] {
-    animation: workspace-stack-push 240ms var(--ease-smooth);
+    animation: workspace-sheet-backdrop-in 200ms ease-out;
+  }
+
+  .workspace-flow-layer[data-enter] > .mizan-flow-screen {
+    animation: workspace-sheet-rise var(--dur-sheet) var(--ease-ios);
   }
 }
 
@@ -195,10 +254,21 @@
   to { transform: translateX(0); }
 }
 
+@keyframes workspace-sheet-rise {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes workspace-sheet-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .workspace-route-frame[data-enter],
-  .workspace-flow-layer[data-enter] {
-    animation: none;
+  .workspace-flow-layer[data-enter],
+  .workspace-flow-layer[data-enter] > .mizan-flow-screen {
+    animation: workspace-sheet-backdrop-in 160ms ease;
   }
 
   .workspace-route-back:active,

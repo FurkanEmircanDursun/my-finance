@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg p-6">
-        <div className="bento-card w-full max-w-md space-y-4">
+        <div className="neta-surface w-full max-w-md space-y-4 p-6">
           <div className="flex items-center gap-3">
             <BrandMark size={38} />
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-negative-soft text-negative">

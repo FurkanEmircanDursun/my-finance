@@ -98,7 +98,7 @@ export function OverviewDaily({
   }
 
   return (
-    <section className="bento-card overview-daily" aria-labelledby={headingId}>
+    <section className="neta-surface overview-daily p-5" aria-labelledby={headingId}>
       <header className="overview-panel-heading">
         <div>
           <h2 id={headingId}>Günlük harcamalar</h2>

@@ -69,7 +69,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
 
   if (isMaintenance && policy) {
     return (
-      <AccessScreen title="Mizan kısa süreli bakımda" headingRef={heading}>
+      <AccessScreen title="Neta kısa süreli bakımda" headingRef={heading}>
         <p className="text-body text-muted">
           {policy.maintenanceMessage || 'Planlı bakım devam ediyor. Birazdan yeniden kontrol edebilirsin.'}
         </p>
@@ -111,8 +111,8 @@ export function UpdateGate({ children }: { children: ReactNode }) {
 
   if (isHard) {
     return (
-      <AccessScreen title="Devam etmek için Mizan’ı güncelle" headingRef={heading}>
-        <p className="text-body text-muted">{policy.message || 'Hesabına erişmek için Mizan’ın güncel sürümünü yükle.'}</p>
+      <AccessScreen title="Devam etmek için Neta’yı güncelle" headingRef={heading}>
+        <p className="text-body text-muted">{policy.message || 'Hesabına erişmek için Neta’nın güncel sürümünü yükle.'}</p>
         {versionInfo}
         {updateAction}
         {retryAction()}
@@ -126,7 +126,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
-      <Modal open onClose={postpone} size="sm" title="Mizan’ın yeni sürümü hazır"
+      <Modal open onClose={postpone} size="sm" title="Neta’nın yeni sürümü hazır"
         description={policy.message || 'Yeni sürümü şimdi yükleyebilir veya daha sonra hatırlatılmasını seçebilirsin.'}
         footer={<><Button onClick={postpone}>Daha sonra</Button>{updateAction}</>}
       >
