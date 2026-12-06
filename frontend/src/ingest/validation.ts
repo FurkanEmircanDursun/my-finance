@@ -16,7 +16,7 @@ const COPY: Record<StatementValidationCode, [string, string]> = {
   unreadable_pdf: ['PDF okunamadı.', 'Dosyanın açılabildiğini kontrol edin veya bankanızdan yeniden indirin.'],
   unreadable_text: ['Ekstre metni okunamadı.', 'Daha net bir PDF yükleyin. Taranmış ekstreler için Ayarlar’dan yerel OCR servisini kullanabilirsiniz.'],
   not_statement: ['Bu belge bir kredi kartı ekstresi olarak doğrulanamadı.', 'Dekont, fatura veya başka bir belge yerine bankanızın dönemlik kredi kartı ekstresini yükleyin.'],
-  unsupported_bank: ['Bu bankanın PDF ekstre formatı henüz desteklenmiyor.', 'PDF için Akbank/Axess, Garanti BBVA/Bonus, İş Bankası/Maximum, QNB, Dünya Katılım/Paraf ve Halkbank/Paraf ekstreleri destekleniyor. Diğer bankalar için CSV dışa aktarımını kullanabilirsiniz.'],
+  unsupported_bank: ['Bu bankanın PDF ekstre formatı henüz desteklenmiyor.', 'PDF için Akbank/Axess, Garanti BBVA/Bonus, İş Bankası/Maximum, QNB, Enpara, VakıfBank/World, Albaraka Türk, TOM Bank/Hadi, Dünya Katılım/Paraf ve Halkbank/Paraf ekstreleri destekleniyor. Diğer bankalar için CSV dışa aktarımını kullanabilirsiniz.'],
   ambiguous_bank: ['Belgede birden fazla bankaya ait ekstre bilgisi bulundu.', 'Her bankanın ekstresini ayrı bir dosya olarak yükleyin.'],
 }
 
@@ -69,7 +69,7 @@ export function hasReadableText(text: string): boolean {
 
 const DATE = String.raw`(?:\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{1,2}\s+(?:OCAK|SUBAT|MART|NISAN|MAYIS|HAZIRAN|TEMMUZ|AGUSTOS|EYLUL|EKIM|KASIM|ARALIK)\s+\d{4})`
 const ROW_START = new RegExp(String.raw`^(?:BOSLUK\s+)?${DATE}\s+`, 'i')
-const OTHER_ISSUER = /\b(?:YAPI\s*KREDI|ZIRAAT|VAKIFBANK|DENIZBANK|TEB|ING\s+BANK|HSBC|KUVEYT\s*TURK|ALBARAKA|ENPARA|ODEABANK|SEKERBANK)\b/
+const OTHER_ISSUER = /\b(?:YAPI\s*KREDI|ZIRAAT|DENIZBANK|TEB|ING\s+BANK|HSBC|KUVEYT\s*TURK|ODEABANK|SEKERBANK)\b/
 
 /**
  * Proves the issuer and statement structure before any bank transaction parser runs.
@@ -103,9 +103,9 @@ export function validateStatementText(text: string, options: { allowCsv: boolean
   // Only known cover labels may intervene: a random later transaction date is
   // not evidence for a heading that has lost its own value.
   const coverLabels = String.raw`(?:(?:SON ODEME TARIHI|DONEM BORCU(?:NUZ)?|MIN\.? ODEME TUTAR(?:I|INIZ)|EN AZ ODEME TUTARI)[\s:]*){0,4}`
-  const cycleDate = new RegExp(String.raw`(?<!SONRAKI )(?:HESAP\s+(?:KESIM|OZETI)\s+TARIHI|EKSTRE\s+DONEMI)[\s:]*${coverLabels}${DATE}`).test(compact)
+  const cycleDate = new RegExp(String.raw`(?<!SONRAKI )(?:HESAP\s+(?:KESIM|OZETI)\s+TARIHI|EKSTRE\s+(?:KESIM\s+)?TARIHI|EKSTRE\s+DONEMI)[\s:]*${coverLabels}${DATE}`).test(compact)
   const dueDate = new RegExp(String.raw`(?<!SONRAKI )SON\s+ODEME\s+TARIHI[\s:]*${DATE}`).test(compact)
-  const balance = /\b(?:DONEM\s+BORCU(?:NUZ)?|HESAP\s+OZETI\s+BORCU|HESAP\s+BAKIYESI)\s*:?\s*[\d.,]+/.test(compact)
+  const balance = /\b(?:DONEM\s+BORCU(?:NUZ)?|EKSTRE\s+BORCU|HESAP\s+OZETI\s+BORCU|HESAP\s+BAKIYESI)(?:\s*\(TL\))?\s*:?\s*-?[\d.,]+/.test(compact)
   const table = /\bISLEM\s+TARIHI\b/.test(compact) && /\b(?:DONEM\s+ICI\s+ISLEMLER|TUTAR)\b/.test(compact)
   // Text exporters can separate the cut-date value from its heading by the
   // card/customer columns. A dated due date plus the bank's transaction-table
@@ -142,6 +142,22 @@ export function validateStatementText(text: string, options: { allowCsv: boolean
   const halkbank = /(?:^|\n)(?:TURKIYE\s+)?HALK\s+BANKASI\b|(?:^|\n)HALKBANK\b/.test(nonRowText)
     || /\bHALKBANK\.COM\.TR\b|\bPARAF\.COM\.TR\b/.test(nonRowText)
   if (halkbank) matchedIds.push('halkbank')
+
+  const enpara = /(?:^|\n)ENPARA(?:\s+BANK|\b)/.test(nonRowText)
+    || /\bENPARA\s+BANK\s+A\.?S\.?\b|\bENPARA\.COM\b/.test(nonRowText)
+  if (enpara) matchedIds.push('enpara')
+
+  const vakifbank = /(?:^|\n)(?:TURKIYE\s+)?VAKIF(?:BANK|LAR\s+BANKASI)\b/.test(nonRowText)
+    || /\bVAKIFKART\.COM\.TR\b|\bVAKIFBANK\s+(?:MOBIL|MUSTERI|UYE)\b|\bTURKIYE\s+VAKIFLAR\s+BANKASI\b/.test(nonRowText)
+  if (vakifbank) matchedIds.push('vakifbank')
+
+  const albaraka = /(?:^|\n)ALBARAKA\b/.test(nonRowText)
+    || /\bALBARAKA\.COM\.TR\b|\bALBARAKA\s+TURK\b|\bALO\s+ALBARAKA\b/.test(nonRowText)
+  if (albaraka) matchedIds.push('albaraka')
+
+  const tombank = /(?:^|\n)(?:T\.?O\.?M\.?\s*(?:BANK|KATILIM\s+BANKASI)|TOM\s*[•·-]?\s*BANK)\b/.test(nonRowText)
+    || /\bHADITOMBANK\.COM\b|\bT\.?O\.?M\.?\s+KATILIM\s+BANKASI\b|\bHADI\s+BLACK\s+KREDI\s+KARTI\b/.test(nonRowText)
+  if (tombank) matchedIds.push('tombank')
 
   // Some unsupported banks also issue Bonus/Paraf cards. Their own issuer heading
   // takes precedence over a shared product name or payment-bank mention.

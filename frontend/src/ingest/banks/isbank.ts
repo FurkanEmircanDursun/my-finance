@@ -1,4 +1,4 @@
-import { parseTrAmount, type Money } from '../../core/money'
+import { parseAmountAuto, parseTrAmount, type Money } from '../../core/money'
 import { parseSlashDate, type DayKey } from '../../core/date'
 import { fold } from '../../core/text'
 import { splitBilledTag, splitRewardTags, stripBilledTag } from '../columns'
@@ -56,7 +56,7 @@ function detect(text: string): number {
   if (/\bISBANK\.COM\.TR\b|\bTURKIYE\s+IS\s+BANKASI\b|\bIS\s+BANKASI\b/.test(folded)) score += 0.35
   if (/\bMAXIMUM(?:GENC)?\.COM\.TR\b|\bMAXIPUAN\b/.test(folded)) score += 0.25
   if (/\bHESAP\s+OZETI\s+BORCU\b/.test(folded)) score += 0.15
-  if (/\bBIR\s+ONCEKI\s+HESAP\s+OZETI\s+BAKIYENIZ\b/.test(folded)) score += 0.1
+  if (/\bBIR\s*ONCEKI\s*HESAP\s*OZETI\s*BAKIYENIZ\b/.test(folded)) score += 0.1
   return Math.min(1, score)
 }
 
@@ -75,8 +75,10 @@ function readSummary(text: string): StatementSummary {
   }
 
   summary.totalDebt = money(new RegExp(String.raw`HESAP\s+OZETI\s+BORCU\s*:?\s*${AMOUNT}`))
-  summary.previousBalance = money(new RegExp(String.raw`BIR\s+ONCEKI\s+HESAP\s+OZETI\s+BAKIYENIZ[^\d-]*${AMOUNT}`))
-  summary.minPayment = money(new RegExp(String.raw`ODENMESI\s+GEREKEN\s+ASGARI\s+TUTAR\s*:?\s*${AMOUNT}`))
+  const prevMatch = /BIR\s*ONCEKI\s*HESAP\s*OZETI\s*BAKIYENIZ[^\d-]*(-?(?:\d{1,3}(?:[.,]\d{3})*|\d+)[.,]\d{2})/.exec(folded)
+  summary.previousBalance = prevMatch ? parseAmountAuto(prevMatch[1]) : null
+  // İş Bankası PDFs sometimes mask leading padding on small amounts as "*.467,88 TL".
+  summary.minPayment = money(new RegExp(String.raw`ODENMESI\s+GEREKEN\s+ASGARI\s+TUTAR\s*:?\s*(?:\*\.?\s*)?${AMOUNT}`))
   summary.creditLimit =
     money(new RegExp(String.raw`TOPLAM\s+KART\s+LIMITI\s*:?\s*${AMOUNT}`)) ??
     money(new RegExp(String.raw`MUSTERI\s+LIMITI\s*:?\s*${AMOUNT}`))
@@ -102,7 +104,7 @@ function readSummary(text: string): StatementSummary {
 
   // First statement with no prior balance omits the "BİR ÖNCEKİ HESAP ÖZETİ BAKİYENİZ" line.
   if (summary.previousBalance === null && summary.totalDebt !== null) {
-    const hasPriorLabel = /\bONCEKI\s+HESAP\s+OZETI\b/.test(folded)
+    const hasPriorLabel = /\bONCEKI\s*HESAP\s*OZETI\b/.test(folded)
     const tableTotal = new RegExp(String.raw`^TOPLAM\s+${AMOUNT}\s*TL`, 'm').exec(folded)
     if (!hasPriorLabel && tableTotal && parseTrAmount(tableTotal[1]) === summary.totalDebt) {
       summary.previousBalance = 0

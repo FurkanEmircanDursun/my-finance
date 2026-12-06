@@ -113,6 +113,16 @@ const BOILERPLATE_WORDS = new Set([
   'OGRENCI',
   'GENC',
   'MUSTERIMIZ',
+  'VAKIFBANK',
+  'VAKIFLAR',
+  'ALBARAKA',
+  'ENPARA',
+  'TOMBANK',
+  'HADI',
+  'WORLD',
+  'BLACK',
+  'EKSTRENIZ',
+  'BANK',
 ])
 
 const TRAILING_CUT_RE =
@@ -206,9 +216,10 @@ export function extractCardholderName(text: string): string | undefined {
       }
     }
 
-    // Pattern 2: "KART HAMILI : ...", "KART SAHIBI : ...", "MUSTERI ADI SOYADI : ...", "AD SOYAD : ..."
+    // Pattern 2: "KART HAMILI : ...", "KART SAHIBI : ...", "MUSTERI ADI SOYADI : ...",
+    // "AD SOYAD : ...", "MUSTERI BILGILERI", or Albaraka's "KREDI KARTI EKSTRENIZ" cover heading.
     const labelMatch =
-      /^(?:KART\s+(?:HAMILI|SAHIBI)(?:\s+ADI(?:\s+SOYADI)?)?|MUSTERI\s+ADI(?:\s+SOYADI)?|HESAP\s+SAHIBI|ADI?\s+SOYADI)\s*[:\-]?\s*(.*)$/.exec(
+      /^(?:KART\s+(?:HAMILI|SAHIBI)(?:\s+ADI(?:\s+SOYADI)?)?|MUSTERI\s+ADI(?:\s+SOYADI)?|MUSTERI\s+BILGILERI|HESAP\s+SAHIBI|ADI?\s+SOYADI?|KREDI\s+KARTI\s+EKSTRENIZ)\s*[:\-]?\s*(.*)$/.exec(
         folded,
       )
     if (labelMatch) {

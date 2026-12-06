@@ -127,7 +127,7 @@ function rowWords(row: TextGeom[], decode: (text: string) => string): Word[] {
  * and it only counts beside a "Tutar" header in the first place.
  */
 function isRewardHeader(text: string): boolean {
-  return text.length <= 28 && /(Bonus|Chip-?para|MaxiPuan|ParafPara|ParaPuan)/i.test(text)
+  return text.length <= 28 && /(Bonus|Chip-?para|MaxiPuan|ParafPara|ParaPuan|Worldpuan)/i.test(text)
 }
 
 /**

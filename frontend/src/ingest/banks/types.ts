@@ -53,6 +53,10 @@ const FOREIGN_NOTE_RE =
 /** QNB prints "(USD 5.00)" or "(EUR 12.99)" beside the merchant name. */
 const PAREN_CURRENCY_RE = /\(\s*(USD|EUR|GBP)\s+(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*\)/i
 
+/** Enpara prints "(83,95 USD)" or "(1.250,00 EUR)" beside the merchant name. */
+const PAREN_AMOUNT_CURRENCY_RE =
+  /\(\s*(\d{1,3}(?:\.\d{3})*,\d{1,2}|\d{1,3}(?:,\d{3})*\.\d{1,2}|\d+[.,]\d{1,2})\s*(USD|EUR|GBP)\s*\)/i
+
 export function readForeignAmount(description: string): ForeignAmount | undefined {
   const match = FOREIGN_NOTE_RE.exec(description)
   if (match) {
@@ -71,14 +75,29 @@ export function readForeignAmount(description: string): ForeignAmount | undefine
     }
   }
 
+  const amountFirst = PAREN_AMOUNT_CURRENCY_RE.exec(description)
+  if (amountFirst) {
+    const rawNum = amountFirst[1]
+    const lastComma = rawNum.lastIndexOf(',')
+    const lastDot = rawNum.lastIndexOf('.')
+    const normalized = lastComma > lastDot
+      ? rawNum.replace(/\./g, '').replace(',', '.')
+      : rawNum.replace(/,/g, '')
+    const value = Number.parseFloat(normalized)
+    if (Number.isFinite(value) && value > 0) {
+      return { amount: Math.round(value * 100), currency: amountFirst[2].toUpperCase() }
+    }
+  }
+
   return undefined
 }
 
-/** Removes foreign-currency notes such as "(orjinal tutar …)" or "(USD 5.00)". */
+/** Removes foreign-currency notes such as "(orjinal tutar …)", "(USD 5.00)", or "(83,95 USD)". */
 export function stripForeignNote(description: string): string {
   return description
     .replace(FOREIGN_NOTE_RE, ' ')
     .replace(PAREN_CURRENCY_RE, ' ')
+    .replace(PAREN_AMOUNT_CURRENCY_RE, ' ')
     .replace(/\s{2,}/g, ' ')
     .trim()
 }
@@ -153,7 +172,7 @@ export function resolvePeriodStart({
  * Treated as `payment` so they never distort spend totals.
  */
 export const PAYMENT_PATTERNS =
-  /(ÖDEMENİZ|ODEMENIZ|TEŞEKKÜR|TESEKKUR|TAHSİLAT|TAHSILAT|KREDİ KARTI ÖDEME|KREDI KARTI ODEME|HESAPTAN ÖDEME|HESAPTAN ODEME|HESAPTAN AKTARIM|PAYMENT RECEIVED|BORÇ ÖDEME|BORC ODEME|OTOMATİK ÖDEME TALİMATI|OTOMATIK ODEME TALIMATI|OTOMAT[İI]K TAHS[İI]LAT)/i
+  /(^ODEME\s*-|ÖDEMENİZ|ODEMENIZ|TEŞEKKÜR|TESEKKUR|TAHSİLAT|TAHSILAT|KREDİ KARTI ÖDEME|KREDI KARTI ODEME|HESAPTAN ÖDEME|HESAPTAN ODEME|HESAPTAN AKTARIM|PAYMENT RECEIVED|BORÇ ÖDEME|BORC ODEME|OTOMATİK ÖDEME TALİMATI|OTOMATIK ODEME TALIMATI|OTOMAT[İI]K TAHS[İI]LAT)/i
 
 /**
  * Loyalty currency that never touched real money.

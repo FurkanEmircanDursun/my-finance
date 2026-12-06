@@ -55,6 +55,14 @@ const BANK_FOILS: Record<CardBank, BankFoilTheme> = {
     foil: 'linear-gradient(135deg, #0891B2 0%, #0E7490 54%, #155E75 100%)',
     glow: 'rgba(34, 211, 238, 0.36)',
   },
+  albaraka: {
+    foil: 'linear-gradient(135deg, #EA580C 0%, #C2410C 54%, #7C2D12 100%)',
+    glow: 'rgba(251, 146, 60, 0.38)',
+  },
+  tombank: {
+    foil: 'linear-gradient(135deg, #27272A 0%, #18181B 54%, #09090B 100%)',
+    glow: 'rgba(249, 115, 22, 0.36)',
+  },
   halkbank: {
     foil: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 54%, #1E3A8A 100%)',
     glow: 'rgba(96, 165, 250, 0.36)',

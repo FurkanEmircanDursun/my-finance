@@ -52,12 +52,12 @@ export interface CategoryDef {
 export const CATEGORIES: CategoryDef[] = [
   {
     id: 'market', label: 'Market', nature: 'mixed', color: '#2f9e5e',
-    tokens: ['MIGROS', 'MIGROSONE', 'MJET', 'A101', 'BIM', 'SOK', 'CARREFOUR', 'CARREFOURSA', 'MACROCENTER', 'MARKET', 'MARKETI', 'MARKT', 'GROSS', 'BAKKAL', 'MANAV', 'KASAP', 'KASABI', 'PEYNIRCIM', 'METRO', 'TARIM', 'GIDA', 'TEKEL', 'MINI', 'YUFKA', 'EKMEK', 'SOMUNCU', 'SARKUTERI', 'CAGRI', 'KOOP'],
-    phrases: ['MIGROS', 'MIGROS HEME', 'CARREFOUR', 'A101', 'SOK MARKET', 'HAPPY CENTER', 'FILE MARKET', 'ONUR MARKET', 'GETIR BUYUK', 'MINI MARKET', 'TARIM KREDI', 'SOMUNCU BABA', 'EKMEK FIRIN', 'CAGRI MARKT'],
+    tokens: ['MIGROS', 'MIGROSONE', 'MJET', 'A101', 'BIM', 'SOK', 'CARREFOUR', 'CARREFOURSA', 'MACROCENTER', 'MARKET', 'MARKETI', 'MARKT', 'GROSS', 'BAKKAL', 'MANAV', 'KASAP', 'KASABI', 'PEYNIRCIM', 'METRO', 'TARIM', 'GIDA', 'TEKEL', 'MINI', 'YUFKA', 'EKMEK', 'SOMUNCU', 'SARKUTERI', 'CAGRI', 'KOOP', 'SAKASU'],
+    phrases: ['MIGROS', 'MIGROS HEME', 'CARREFOUR', 'A101', 'YENI MAGAZACILIK', 'SOK MARKET', 'HAPPY CENTER', 'FILE MARKET', 'ONUR MARKET', 'GETIR BUYUK', 'MINI MARKET', 'TARIM KREDI', 'SOMUNCU BABA', 'EKMEK FIRIN', 'CAGRI MARKT'],
   },
   {
     id: 'dining', label: 'Yeme & İçme', nature: 'want', color: '#e06c2b',
-    tokens: ['RESTORAN', 'RESTORANT', 'RESTORANLARI', 'RESTAURANT', 'REST', 'CAFE', 'KAFE', 'KAFETERYA', 'PIZZA', 'BURGER', 'DONER', 'KEBAP', 'LOKANTA', 'LOKANTASI', 'MUTFAGI', 'MUTFADI', 'DONDURMA', 'PASTANE', 'PASTANESI', 'PASTA', 'FIRIN', 'FIRINI', 'BISTRO', 'STARBUCKS', 'ESPRESSOLAB', 'KAHVE', 'YEMEK', 'BUFE', 'TAVUK', 'POPEYES', 'DOYUYO', 'WAFFLE', 'SIMIT', 'PIDE', 'LAHMACUN', 'DURUMCU', 'CORBA', 'TANTUNI', 'KOFTE', 'KOFTECI', 'BOREK', 'BOREKCISI', 'HELVACISI', 'KURUYEMIS', 'CIKOLATA', 'BAYLAN', 'DESERT', 'BALIK', 'CAJUN'],
+    tokens: ['RESTORAN', 'RESTORANT', 'RESTORANLARI', 'RESTAURANT', 'REST', 'CAFE', 'KAFE', 'KAFETERYA', 'PIZZA', 'BURGER', 'DONER', 'KEBAP', 'LOKANTA', 'LOKANTASI', 'MUTFAGI', 'MUTFADI', 'DONDURMA', 'PASTANE', 'PASTANESI', 'PASTA', 'FIRIN', 'FIRINI', 'BISTRO', 'STARBUCKS', 'ESPRESSOLAB', 'KAHVE', 'YEMEK', 'BUFE', 'TAVUK', 'POPEYES', 'DOYUYO', 'WAFFLE', 'SIMIT', 'PIDE', 'LAHMACUN', 'DURUMCU', 'CORBA', 'TANTUNI', 'KOFTE', 'KOFTECI', 'BOREK', 'BOREKCISI', 'HELVACISI', 'KURUYEMIS', 'CIKOLATA', 'BAYLAN', 'DESERT', 'BALIK', 'CAJUN', 'TATLICILIK', 'GURME'],
     phrases: ['UBER EATS', 'YEMEKSEPETI', 'GETIR YEMEK', 'GETIRYEMEK', 'TRENDYOL GO', 'TRENDYOLGO', 'UBERTRENDYOLGO', 'KAHVE DUNYASI', 'KAHVECISI', 'COFFEE', 'KFC', 'MCDONALD', 'BURGER KING', 'DOMINO', 'YEMEKPAY', 'CAY BAHCES', 'BALIK EVI'],
   },
   {
@@ -90,7 +90,7 @@ export const CATEGORIES: CategoryDef[] = [
   },
   {
     id: 'education', label: 'Eğitim & Kitap', nature: 'need', color: '#12968c',
-    tokens: ['KITAP', 'KITABEVI', 'KITAPEVI', 'KIRTASIYE', 'UDEMY', 'COURSERA', 'DERSHANE', 'KURS', 'YAYINLARI', 'OKUL'],
+    tokens: ['KITAP', 'KITABEVI', 'KITAPEVI', 'KITAPCILIK', 'KIRTASIYE', 'UDEMY', 'COURSERA', 'DERSHANE', 'KURS', 'YAYINLARI', 'OKUL'],
     phrases: ['D&R', 'DR COM TR', 'KITAP YURDU', 'KITAPYURDU', 'IDEFIX'],
   },
   {
@@ -101,7 +101,7 @@ export const CATEGORIES: CategoryDef[] = [
   {
     id: 'clothing', label: 'Giyim & Kozmetik', nature: 'want', color: '#c2557a',
     tokens: ['LCW', 'LCWAIKIKI', 'DEFACTO', 'KOTON', 'MAVI', 'ZARA', 'BERSHKA', 'PULLBEAR', 'STRADIVARIUS', 'HM', 'BOYNER', 'FLO', 'DESA', 'MANGO', 'OCCASION', 'FASHFED', 'SAATVESAAT', 'PAULMARK', 'GRATIS', 'WATSONS', 'ROSSMANN', 'SEPHORA'],
-    phrases: ['LC WAIKIKI', 'PULL BEAR', 'MAC COSMETICS'],
+    phrases: ['LC WAIKIKI', 'PULL BEAR', 'MAC COSMETICS', 'DIRK ROSSM', 'TRENDYOL MILLA'],
   },
   {
     // Rent and dues almost never appear on a card statement, so this category
@@ -123,7 +123,7 @@ export const CATEGORIES: CategoryDef[] = [
   {
     id: 'tax', label: 'Vergi & Resmi', nature: 'need', color: '#6b7f8f',
     tokens: ['VERGI', 'DAIRESI', 'MTV', 'TRAFIK', 'CEZA', 'BELEDIYE', 'NOTER', 'HARC', 'SGK', 'PTT'],
-    phrases: ['VERGI DAIRESI', 'GELIR IDARESI', 'E DEVLET', 'NAKIL VAS'],
+    phrases: ['VERGI DAIRESI', 'GELIR IDARESI', 'E DEVLET', 'NAKIL VAS', ' V D '],
   },
   {
     id: 'insurance', label: 'Sigorta', nature: 'need', color: '#5c7f6b',
@@ -148,8 +148,11 @@ export const CATEGORIES: CategoryDef[] = [
     // it was filed under bills — hiding it from the one category that exists
     // to show what the card costs.
     phrases: [
-      'ISLEM UCRETI', 'UYELIK UCRETI', 'YILLIK UCRET', 'KART UCRETI', 'DONEM FAIZI', 'GECIKME FAIZI',
-      'GEC ODEME FAIZI', 'KREDI FAIZI', 'AKDI FAIZ', 'BSMV FAIZ', 'KKDF BSMV', 'KAMPANYASI UCRETI',
+      'ISLEM UCRETI', 'UYELIK UCRETI', 'YILLIK UCRET', 'YILLIK KART UCRETI', 'KART UCRETI',
+      'KREDIKARTIYILLIKUCRETI', 'YILLIKUCRETI', 'BSMV SI', 'BSMVSI',
+      'DONEM FAIZI', 'GECIKME FAIZI', 'GEC ODEME FAIZI', 'KREDI FAIZI', 'AKDI FAIZ',
+      'AKDI KAR PAYI', 'ENFLASYON FARKI', 'KAR PAYI',
+      'BSMV FAIZ', 'KKDF BSMV', 'KAMPANYASI UCRETI',
       'KAMPANYA UCRETI', 'UCRETI BSMV', 'NAKIT AVANS UCRETI', 'FATURA ISLEM FAIZI',
       'OTOM FATURA ISLEM FAIZI', 'OTOMATIK FATURA ODEME FAIZI', 'FATURA ODEME UCRETI',
       'ISLEM FAIZI', 'TOPLAM DONEM FAIZI',

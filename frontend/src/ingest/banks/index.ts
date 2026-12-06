@@ -4,6 +4,10 @@ import { isbankAdapter } from './isbank'
 import { dunyaKatilimAdapter } from './dunyakatilim'
 import { qnbAdapter } from './qnb'
 import { halkbankAdapter } from './halkbank'
+import { enparaAdapter } from './enpara'
+import { vakifbankAdapter } from './vakifbank'
+import { albarakaAdapter } from './albaraka'
+import { tombankAdapter } from './tombank'
 import { csvAdapter } from './csv'
 import type { BankAdapter } from './types'
 
@@ -18,6 +22,10 @@ export const ADAPTERS: BankAdapter[] = [
   dunyaKatilimAdapter,
   qnbAdapter,
   halkbankAdapter,
+  enparaAdapter,
+  vakifbankAdapter,
+  albarakaAdapter,
+  tombankAdapter,
   csvAdapter,
 ]
 
