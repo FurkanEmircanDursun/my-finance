@@ -35,11 +35,25 @@
       "source": "pbakaus/impeccable",
       "sourceType": "github"
     },
+    "ux": {
+      "commit": "a892b36ceb74a752504572bb91fb80c786e86ff6",
+      "computedHash": "e4f23c2a491b468bb130ff63539710bcd80841e72d27936b21cfe98444cf94b5",
+      "skillPath": ".agents/skills/ux/SKILL.md",
+      "source": "lobehub/lobehub",
+      "sourceType": "github"
+    },
     "ux-audit": {
       "commit": "6aa6d8b2ef4e9ecb03b483efbd72db86a717bbfc",
       "computedHash": "4efca6f1a4cdea9374edfa770c23f863d7df1e306dce543b2bda262af21db557",
       "skillPath": ".agents/skills/ux-audit/SKILL.md",
       "source": "lobehub/lobehub",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
       "sourceType": "github"
     }
   },
