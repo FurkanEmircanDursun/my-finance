@@ -130,7 +130,7 @@ describe('mixed-version device safety', () => {
       return attempted
     })
     const current = await import('./db')
-    await expect(current.dbReadFinancialState()).rejects.toThrow('Diğer Mizan sekmelerini kapatıp yeniden yükle')
+    await expect(current.dbReadFinancialState()).rejects.toThrow('Diğer Neta sekmelerini kapatıp yeniden yükle')
     expect(await rawRead(old, 'state')).toEqual(saved)
     const lateFailure = new Promise<string>(resolve => attempted!.addEventListener('error', () => resolve(attempted!.error!.name), { once: true }))
     old.close()

@@ -70,6 +70,46 @@
       "description": "iOS App Store veya TestFlight bağlantısı (örn. https://apps.apple.com/tr/app/id...). Boşken iOS güncelleme istemi gösterilmez.",
       "valueType": "STRING"
     },
+    "force_update_enabled_android": {
+      "defaultValue": { "value": "false" },
+      "description": "Android zorunlu güncellemesini etkinleştirir. Hedef build etkilenen bölgelerde tüm kullanıcılara dağıtılınca açın. Acil durumda false yapın.",
+      "valueType": "BOOLEAN"
+    },
+    "min_required_build_android": {
+      "defaultValue": { "value": "0" },
+      "description": "Android için zorunlu en düşük versionCode. Kapalı durumda 0 kullanılır.",
+      "valueType": "NUMBER"
+    },
+    "force_update_url_android": {
+      "defaultValue": { "value": "https://play.google.com/store/apps/details?id=com.faraday.followfinance" },
+      "description": "Neta'nın resmî Google Play kaydı. Zorunlu akış yalnızca bu adresi kabul eder.",
+      "valueType": "STRING"
+    },
+    "force_update_message_android": {
+      "defaultValue": { "value": "Neta’yı kullanmaya devam etmek için Google Play’den güncelle." },
+      "description": "Android zorunlu güncelleme ekranındaki Türkçe açıklama. En fazla 500 karakter.",
+      "valueType": "STRING"
+    },
+    "force_update_enabled_ios": {
+      "defaultValue": { "value": "false" },
+      "description": "iOS zorunlu güncellemesini etkinleştirir. Hedef build etkilenen bölgelerde tüm kullanıcılara dağıtılınca açın. Acil durumda false yapın.",
+      "valueType": "BOOLEAN"
+    },
+    "min_required_build_ios": {
+      "defaultValue": { "value": "0" },
+      "description": "iOS için zorunlu en düşük tam sayı CFBundleVersion. Kapalı durumda 0 kullanılır.",
+      "valueType": "NUMBER"
+    },
+    "force_update_url_ios": {
+      "defaultValue": { "value": "https://apps.apple.com/app/id6838442964" },
+      "description": "Neta'nın resmî App Store kaydı. Zorunlu akış yalnızca bu adresi kabul eder.",
+      "valueType": "STRING"
+    },
+    "force_update_message_ios": {
+      "defaultValue": { "value": "Neta’yı kullanmaya devam etmek için App Store’dan güncelle." },
+      "description": "iOS zorunlu güncelleme ekranındaki Türkçe açıklama. En fazla 500 karakter.",
+      "valueType": "STRING"
+    },
     "maintenance_mode": {
       "defaultValue": {
         "value": "false"

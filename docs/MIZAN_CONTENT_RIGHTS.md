@@ -1,4 +1,26 @@
-# Mizan App Store içerik hakları beyanı taslağı
+# Neta App Store içerik hakları dosyası
+
+## Neta 4.0.0 yayın incelemesi · 6 Aralık 2026
+
+### Marka ve mağaza medyası
+
+- Neta işareti projede üretilmiş `frontend/public/favicon.svg` çizimidir. Kaynak kaydı dış görsel kullanılmadığını belirtir. Aynı işaret iOS ve Android uygulama ikonlarına ve açılış varlıklarına dönüştürülür. Bu kayıt, Neta adının tescil durumuna ilişkin bir beyan içermez. [Görsel kaynak kaydı](../frontend/public/mizan-assets.provenance.json) · [Simge üretimi](../frontend/scripts/generate-ios-brand-assets.mjs)
+- Kaynak ağacındaki eski banka SVG'leri 4.0.0 arayüzüne içe aktarılmıyor ve denetlenen web/Android paketinde yer almıyor. Banka adları kart veya desteklenen PDF biçimini tanımlayan metin olarak kullanılıyor. İnceleme PDF'i ve mağaza örnek bütçesi sentetik. Ekran görüntüleri gerçek kullanıcı, banka logosu veya hesap kimliği içermeyen örnek bütçe akışından alınır. [Mağaza görselleri](../store_release/MEDIA.md) · [Sentetik inceleme ekstresi](../store_release/mizan-ornek-ekstre.pdf)
+- Uygulamadaki Geist fontu OFL-1.1 lisanslı bağımlılıktır. [Geist lisansı](https://github.com/vercel/geist-font/blob/main/OFL.txt)
+
+### Kur ve metal verileri
+
+Kod Truncgil'den yerel para birimi cinsinden oranları, Frankfurter'den USD/TRY, EUR, XAU ve XAG oranlarını ve gerektiğinde ExchangeRate-API'den USD/EUR için yedek oranları alır. Varlık değerleme geçmişi sayısal birim fiyatı ve veri sağlayıcısını saklayabilir. Bu alanlar eşitlenen profil ve JSON yedeğine girebilir. İstemcinin herkese açık uç noktaları çağırabilmesi bu akışların lisans kapsamını tek başına doğrulamaz. [Kaynak istemcisi](../frontend/src/platform/rates.ts) · [Değerleme geçmişi](../frontend/src/domain/assetsHistory.ts) · [Yedekleme](../frontend/src/store/backup.ts)
+
+| Kaynak | Doğrulanan koşul | 4.0.0 için gereken kanıt |
+| --- | --- | --- |
+| Truncgil Finans | Ürün ve geliştirici belgeleri açık API erişimini anlatıyor. | Uygulama içinde gösterim, ilgili dağıtım bölgeleri ve kullanıcı yedeği/eşitlemesi kapsamına ilişkin kullanım dayanağı. [Geliştirici planı](https://www.truncgil.com/urun-hizmet/truncgil-finance) |
+| Frankfurter | Yazılım MIT lisanslı. Veri kullanım koşulları ilgili kaynak kuruluşuna bağlı. | Kullanılan döviz ve metal serileri ile bu serilerin gösterim, eşitleme ve dışa aktarma koşulları. [Frankfurter koşulları](https://frankfurter.dev/license/) |
+| ExchangeRate-API | Açık API, atıflı kur dönüşümü ve önbelleğe izin veriyor. Veri yeniden dağıtımını yasaklıyor. | Sayısal oranların geçmiş ve yedek içindeki kullanımı için yazılı kapsam doğrulaması veya bu veri akışını kullanmayan bir derleme. [Açık API](https://www.exchangerate-api.com/docs/free) · [Kullanım şartları](https://www.exchangerate-api.com/terms) |
+
+Doğrudan ECB kaynağı, olası bir döviz verisi alternatifi. ECB doğru veri ve kaynak atfıyla dağıtım ve çoğaltmaya izin veriyor. Hesaplanmış çapraz oran kaynak veriden türetildiği açıklanarak gösterilmeli. Bu koşullar ECB'nin döviz verisiyle ilgili. Altın ve gümüş için ayrı kaynak veya kullanıcı girdisi değerlendirilir. Mevcut 4.0.0 kaynak zinciri ECB'ye taşınmadı. [ECB telif ve kullanım koşulları](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html) · [ECB kur tablosu](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html)
+
+App Store Connect'teki içerik hakkı yanıtı dağıtılacak derleme, dağıtım bölgeleri ve eldeki kullanım hakları üzerinden verilir. Bu denetim mevcut piyasa verisi akışları için beyanın tüm dayanaklarını doğrulamadı. [Apple içerik hakları alanı](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-compliance-information/)
 
 ## Mizan 3.2.1 (38) inceleme kaydı
 

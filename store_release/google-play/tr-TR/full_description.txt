@@ -1,15 +1,15 @@
-Mizan, harcamalarını, kart ekstrelerini ve aylık bütçeni tek yerde takip etmene yardımcı olur.
+Ay sonunda paran nereye gitti? Neta, gelirini, günlük harcamalarını ve kart ekstrelerini aynı ayda görmeni sağlar.
 
 PDF ekstrelerini incele
-Desteklenen kart ekstrelerinde işlem satırlarını ve dönem bilgilerini çıkar. Kaydetmeden önce kartı, dönemi ve tutarları kontrol et. Telefonunun paylaşım menüsünden de PDF gönderebilirsin.
+Desteklenen PDF ekstrelerinden işlem satırlarını ve dönem bilgilerini çıkar. Kaydetmeden önce kartı, dönemi ve tutarları önizlemede kontrol et. Telefonunun PDF paylaşım menüsünden de Neta'ya ekstre gönderebilirsin.
 
 Ay ay bütçeni planla
-Gelir ve giderlerini ekle. Harcamalarını kategoriye, karta ve güne göre karşılaştır. Bütçe hedeflerini, yaklaşan ödemeleri ve taksitlerini ay bazında gör.
+Gelir ve giderlerini ekle, ayın nakit akışını izle. İşlemlerini takvimde bul, harcamalarını kategori ve karta göre karşılaştır. Bütçe hedeflerini, taksitlerini ve yaklaşan ödemelerini planla.
 
 Varlıklarını kaydet
-Altın, gümüş ve döviz miktarlarını gir. Güncel veya son alınan referans fiyatlarla yaklaşık toplam değeri incele.
+Altın, gümüş ve döviz miktarlarını kaydet. Birikimlerini harcamalarından ayrı izle.
 
 Kendi verilerini yönet
-Örnek bütçeyi hesabına kayıt eklemeden incele. Kendi hesabında senkronize kayıtlarına ulaş ve verilerini dışa aktar. Gizlilik tercihleri ve hesap silme seçenekleri Ayarlar'da.
+Giriş yapmadan etkileşimli örnek bütçeyi dene. Kendi hesabında eşitlenen kayıtlarına ulaş ve yedeklerini dışa aktar. Gizlilik ve veri yönetimi seçeneklerini Ayarlar'da bul.
 
-Mizan banka hesabına bağlanmaz, ödeme veya alım satım emri göndermez. Gösterilen sonuçlar bilgilendirme amaçlıdır. Yatırım, hukuki veya mali tavsiye oluşturmaz.
+Neta banka hesabına bağlanmaz, ödeme veya alım satım emri göndermez. Hesaplamalar bilgilendirme amaçlıdır.

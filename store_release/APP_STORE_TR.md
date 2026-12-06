@@ -3,50 +3,50 @@
 Ad
 
 ```text
-Mizan: Bütçe ve Ekstre
+Neta — Bütçe ve Ekstre
 ```
 
 Alt başlık
 
 ```text
-Ekstre ve bütçe takibi
+Harcama ve taksit takibi
 ```
 
 Tanıtım metni
 
 ```text
-Ekstrelerini kaydetmeden önce incele. Aylık bütçeni, kart harcamalarını ve varlıklarını Mizan'da birlikte takip et.
+Ekstreni kaydetmeden önce incele. Neta ile ayın gelir ve giderini, kartlarını ve yaklaşan ödemelerini bir arada gör.
 ```
 
 Anahtar kelimeler
 
 ```text
-bütçe,ekstre,harcama,gelir,gider,kredi kartı,taksit,varlık,döviz,altın,birikim,para yönetimi
+gelir,gider,kart,taksit,varlık,döviz,altın,birikim,para,nakit,plan,PDF,kategori,finans,takvim
 ```
 
 Açıklama
 
 ```text
-Mizan, aylık gelirini, harcamalarını ve kart ekstrelerini takip etmene yardımcı olur.
+Ay sonunda paran nereye gitti? Neta, gelirini, günlük harcamalarını ve kart ekstrelerini aynı ayda görmeni sağlar.
 
 EKSTRELER
-Desteklenen PDF ekstrelerinden dönem bilgilerini ve işlem satırlarını çıkar. Kartı, dönemi ve tutarları önizlemede kontrol edip onayla. iPhone veya iPad'de Dosyalar uygulamasının paylaş menüsünden Mizan'a ekstre gönder.
+Desteklenen PDF ekstrelerinden işlem satırlarını ve dönem bilgilerini çıkar. Kaydetmeden önce kartı, dönemi ve tutarları önizlemede kontrol et. Dosyalar uygulamasının paylaş menüsünden de Neta'ya ekstre gönderebilirsin.
 
 BÜTÇE VE HARCAMALAR
-Gelir ve giderlerini ekle, harcamalarını gün, kart ve kategoriye göre karşılaştır. Bütçe hedeflerini, taksitlerini ve yaklaşan son ödeme tarihlerini aynı ayda gör.
+Gelir ve giderlerini ekle, ayın nakit akışını izle. İşlemlerini takvimde bul, harcamalarını kategori ve karta göre karşılaştır. Bütçe hedeflerini, taksitlerini ve yaklaşan ödemelerini planla.
 
 VARLIKLAR
-Altın, gümüş ve döviz miktarlarını kaydet. Referans fiyatlar üzerinden yaklaşık değerini izle.
+Altın, gümüş ve döviz miktarlarını kaydet. Birikimlerini harcamalarından ayrı izle.
 
 VERİ YÖNETİMİ
-Örnek bütçeyi hesabına yazmadan incele. Kendi hesabında senkronize kayıtlarına ulaş, verilerini dışa aktar ve gizlilik tercihlerini Ayarlar'dan yönet.
+Giriş yapmadan etkileşimli örnek bütçeyi dene. Kendi hesabında eşitlenen kayıtlarına ulaş ve yedeklerini dışa aktar. Gizlilik ve veri yönetimi seçeneklerini Ayarlar'da bul.
 
-Mizan banka hesabına bağlanmaz, ödeme veya alım satım emri göndermez. Gösterilen sonuçlar bilgilendirme amaçlıdır. Yatırım, hukuki veya mali tavsiye oluşturmaz.
+Neta banka hesabına bağlanmaz, ödeme veya alım satım emri göndermez. Hesaplamalar bilgilendirme amaçlıdır.
 ```
 
 Sürüm notu için [Türkçe sürüm metnini](google-play/tr-TR/changelogs/default.txt) kullan.
 
-Kategori Finans. İlk dağıtım bölgesi Türkiye. Ücret ücretsiz. Uygulama geliştirici kayıt adını, gerçek telif sahibini ve yaş derecelendirmesi anketi sonucunu mağaza hesabındaki bilgilerle gir.
+Birincil dil Türkçe, kategori Finans. Mevcut dağıtım bölgelerini, fiyatı, telif sahibini ve yaş derecelendirmesi sonucunu App Store Connect kayıtlarından doğrula.
 
 - [Destek URL](https://my-finance-webapp-fd.web.app/destek)
 - [Ürün URL](https://my-finance-webapp-fd.web.app/)

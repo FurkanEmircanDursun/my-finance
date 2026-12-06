@@ -30,10 +30,11 @@ export function UpdateGate({ children }: { children: ReactNode }) {
   }, [])
 
   const { policy, platform, updateUrl } = state
-  const targetVersion = policy ? resolvePolicyVersions(policy, platform)?.latestVersion ?? policy.latestVersion : null
   const isMaintenance = Boolean(policy && state.decision === 'maintenance')
-  const isHard = Boolean(policy && updateUrl && state.decision === 'hard')
+  const isHard = Boolean(updateUrl && state.decision === 'hard')
   const isBlocking = isMaintenance || isHard
+  const nativeHardPolicy = isHard && state.nativeBuildPolicy?.enabled ? state.nativeBuildPolicy : null
+  const targetVersion = policy ? resolvePolicyVersions(policy, platform)?.latestVersion ?? policy.latestVersion : null
   const softVersion = !isBlocking && updateUrl && state.decision === 'soft' && targetVersion
     && dismissedVersion !== targetVersion && !softUpdateDismissed(localStorage, targetVersion)
     ? targetVersion : null
@@ -78,7 +79,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
     )
   }
 
-  if (!policy || !updateUrl || (!isHard && !softVersion)) return <>{children}</>
+  if (!updateUrl || (!isHard && !softVersion)) return <>{children}</>
 
   const update = () => {
     if (new URL(updateUrl, window.location.href).origin === window.location.origin) window.location.reload()
@@ -90,20 +91,20 @@ export function UpdateGate({ children }: { children: ReactNode }) {
     <Button variant="primary" onClick={update}>{actionLabel}</Button>
   ) : (
     <a className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius)] bg-accent px-4 py-2 text-body font-medium text-[var(--text-inverse)] hover:bg-accent-hover"
-      href={updateUrl} target="_blank" rel="noopener noreferrer">
+      href={updateUrl} target={nativeHardPolicy ? undefined : '_blank'} rel="noopener noreferrer">
       {actionLabel} <ArrowUpRight size={16} aria-hidden="true" />
     </a>
   )
   const versionInfo = (
     <dl className="grid grid-cols-2 gap-4 rounded-[var(--radius)] bg-sunken p-3.5">
       <div>
-        <dt className="text-label text-muted">Yüklü sürüm</dt>
-        <dd className="num text-body">{state.currentVersion}</dd>
+        <dt className="text-label text-muted">{nativeHardPolicy ? 'Yüklü derleme' : 'Yüklü sürüm'}</dt>
+        <dd className="num text-body">{nativeHardPolicy ? state.currentBuild : state.currentVersion}</dd>
       </div>
-      {targetVersion && (
+      {(nativeHardPolicy || targetVersion) && (
         <div>
-          <dt className="text-label text-muted">Yeni sürüm</dt>
-          <dd className="num text-body">{targetVersion}</dd>
+          <dt className="text-label text-muted">{nativeHardPolicy ? 'Gerekli derleme' : 'Yeni sürüm'}</dt>
+          <dd className="num text-body">{nativeHardPolicy?.minimumBuild ?? targetVersion}</dd>
         </div>
       )}
     </dl>
@@ -112,7 +113,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
   if (isHard) {
     return (
       <AccessScreen title="Devam etmek için Neta’yı güncelle" headingRef={heading}>
-        <p className="text-body text-muted">{policy.message || 'Hesabına erişmek için Neta’nın güncel sürümünü yükle.'}</p>
+        <p className="text-body text-muted">{(nativeHardPolicy ? nativeHardPolicy.message : policy?.message) || 'Hesabına erişmek için Neta’nın güncel sürümünü yükle.'}</p>
         {versionInfo}
         {updateAction}
         {retryAction()}
@@ -127,7 +128,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
     <>
       {children}
       <Modal open onClose={postpone} size="sm" title="Neta’nın yeni sürümü hazır"
-        description={policy.message || 'Yeni sürümü şimdi yükleyebilir veya daha sonra hatırlatılmasını seçebilirsin.'}
+        description={policy?.message || 'Yeni sürümü şimdi yükleyebilir veya daha sonra hatırlatılmasını seçebilirsin.'}
         footer={<><Button onClick={postpone}>Daha sonra</Button>{updateAction}</>}
       >
         {versionInfo}

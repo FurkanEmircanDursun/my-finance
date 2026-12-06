@@ -7,6 +7,7 @@ import { useNow } from '../app/useNow'
 import {
   ASSET_INSTRUMENTS,
   formatAssetQuantity,
+  isManualAsset,
   parseAssetQuantity,
   portfolioValue,
   quantityInput,
@@ -19,7 +20,7 @@ import { buildLongitudinalAnalysis } from '../analytics/longitudinal'
 import { assetValuationDay } from '../domain/assetsHistory'
 import { cachedAssetRates, isQuoteAvailable, isQuoteStale, refreshAssetRates, type RateSnapshot } from '../platform/rates'
 import { uid } from '../core/hash'
-import { money2 } from '../core/money'
+import { money2, parseTrAmount } from '../core/money'
 import { Button, Empty, Field, Skeleton, TextInput } from '../ui/primitives'
 import { Select } from '../ui/Select'
 import { FlowScreen } from '../ui/Modal'
@@ -51,8 +52,8 @@ const quoteStamp = (value: AssetQuote) =>
         year: 'numeric',
       })
     : stamp(value.asOf)
-const provider = (value: AssetQuote) =>
-  value.source === 'truncgil' ? 'Truncgil' : value.source === 'frankfurter' ? 'Frankfurter' : 'ExchangeRate-API'
+const currencyInstruments = ASSET_INSTRUMENTS.filter(({ id }) => !isManualAsset(id))
+const unitPriceInput = (value?: number) => value === undefined ? '' : (value / 100).toFixed(2).replace('.', ',')
 
 export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: ViewId) => void }) {
   const { state, dispatch, overall } = useStore()
@@ -156,13 +157,16 @@ export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: Vi
     [distribution],
   )
 
-  const save = (instrument: AssetInstrument, quantityMicros: number, previous: AssetHolding | undefined) => {
+  const save = (instrument: AssetInstrument, quantityMicros: number, previous: AssetHolding | undefined, manualUnitPriceMinor?: number) => {
     const current = latestHoldings.current
     const existing = previous ?? current.find((item) => item.instrument === instrument)
-    const nowTime = Date.now()
-    const nextHolding: AssetHolding = existing
-      ? { ...existing, quantityMicros, updatedAt: nowTime }
-      : { id: uid('asset'), instrument, quantityMicros, updatedAt: nowTime }
+    const nextHolding: AssetHolding = {
+      id: existing?.id ?? uid('asset'),
+      instrument,
+      quantityMicros,
+      updatedAt: Date.now(),
+      ...(manualUnitPriceMinor === undefined ? {} : { manualUnitPriceMinor }),
+    }
     const next = existing
       ? current.map((item) => (item.id === existing.id ? nextHolding : item))
       : [...current, nextHolding]
@@ -199,7 +203,8 @@ export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: Vi
 
   const assetTotalMinor = portfolio.total ?? portfolio.knownValue ?? 0
   const netWorthMinor = assetTotalMinor - liabilities.statementDebt
-  const ratesLoading = !snapshot && !error
+  const hasCurrencyHoldings = holdings.some((holding) => !isManualAsset(holding.instrument))
+  const ratesLoading = hasCurrencyHoldings && !snapshot && !error
   const rateWarning = error || snapshot?.warning ||
     (stale ? 'Bazı fiyatlar güncelliğini yitirdi. Toplam, ekranda belirtilen tarihteki veriye dayanır.' : '')
 
@@ -272,7 +277,7 @@ export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: Vi
 
             <p className="assets-strip__note">
               {ratesLoading
-                ? 'Piyasa fiyatları alınıyor…'
+                ? 'ECB referans kurları alınıyor…'
                 : portfolio.missing
                   ? `${portfolio.missing} varlık için fiyat bulunamadı.`
                   : `${holdings.length} birikim kaleminin tahmini TL karşılığı`}
@@ -303,7 +308,7 @@ export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: Vi
         </section>
       )}
 
-      {holdings.length > 0 && rateWarning && (
+      {hasCurrencyHoldings && rateWarning && (
         <div className="assets-notice" role="status">
           <WifiOff size={17} aria-hidden="true" />
           <p>{rateWarning}</p>
@@ -343,7 +348,10 @@ export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: Vi
                         <strong>{instrument.label}</strong>
                         <small className="num">
                           {formatAssetQuantity(holding.quantityMicros)} {instrument.unit}
-                          {currentQuote ? ` · ${provider(currentQuote)}` : ''}
+                          {currentQuote && ' · ECB'}
+                          {isManualAsset(holding.instrument) && (holding.manualUnitPriceMinor === undefined
+                            ? ' · Birim fiyat gir'
+                            : ` · Manuel fiyat ${money2(holding.manualUnitPriceMinor)}`)}
                         </small>
                       </span>
                       <span className="assets-holding-value num">
@@ -407,7 +415,7 @@ export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: Vi
         <Empty
           icon={<Coins size={26} />}
           title="İlk varlığını ekle"
-          description="Elindeki altın, gümüş veya döviz miktarını kaydet. Güncel TL karşılığını burada görebilirsin."
+          description="Altın ve gümüş için birim fiyatını gir. Döviz için ECB referans kurlarıyla tahmini TL karşılığını gör."
           action={
             <Button variant="primary" onClick={() => setEditor({ holding: null })}>
               <Plus size={16} aria-hidden="true" /> Varlık ekle
@@ -430,11 +438,11 @@ export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: Vi
       <details className="neta-surface assets-converter">
         <summary>
           <ArrowLeftRight size={17} aria-hidden="true" />
-          <span>Altın ve döviz çevirici</span>
+          <span>Döviz çevirici</span>
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
         <div className="border-t border-line pt-4">
-          {holdings.length === 0 && (
+          {!hasCurrencyHoldings && (
             <div className="flex flex-wrap items-center gap-3">
               {refreshButton}
               <p role="status" className="text-label text-muted">
@@ -456,23 +464,16 @@ export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: Vi
         <summary>Fiyatlar nasıl hesaplanıyor?</summary>
         <div>
           <p>
-            Truncgil fiyatlarında alış ve satış ortalaması kullanılır. Kaynak erişilemezse Frankfurter’ın tarihli referans fiyatları, döviz için ayrıca ExchangeRate-API ve cihazdaki son fiyatlar denenir. Fiyatı bulunmayan kayıtlar toplamda sıfır sayılmaz. Bir dakikadan sık kaynak isteği yapılmaz; ekranda arka plan yenilemesi yoktur.
+            Kaynak Avrupa Merkez Bankası (ECB). Euro karşılığı doğrudan ECB referans kurundan alınır.
+            Doların TL karşılığı, aynı tarihli EUR/TRY kurunun EUR/USD kuruna bölünmesiyle hesaplanır.
+            Bağlantı yoksa son tarihli ECB kuru gösterilir.
           </p>
           <p>
-            Gram altın saf / has altın referansıdır. Çeyrek, Darphane’nin 1,754 gram ve 916,6 milyem ziynet standardıyla hesaplanan metal değeridir; kulp, işçilik, prim ve işlem makası dahil değildir. Gümüş saf gram karşılığıdır. Bu hesaplamalar yalnızca bilgilendirme amaçlıdır; alım/bozum teklifi veya yatırım tavsiyesi değildir.
+            Altın ve gümüşün TL karşılığı girdiğin birim fiyatla hesaplanır. Fiyatı eksik kalemler toplam dışında gösterilir.
           </p>
           <div className="assets-source-links">
-            <a href="https://finans.truncgil.com/" target="_blank" rel="noreferrer">
-              Truncgil Finans
-            </a>
-            <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer">
-              Frankfurter
-            </a>
-            <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">
-              Rates By Exchange Rate API
-            </a>
-            <a href="https://www.darphane.gov.tr/cumhuriyet-altini-uretimi" target="_blank" rel="noreferrer">
-              Darphane standardı
+            <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noreferrer">
+              ECB döviz referans kurları
             </a>
           </div>
         </div>
@@ -515,8 +516,8 @@ function LiveRateConverter({ quotes }: { quotes: AssetQuotes }) {
 
   return (
     <div>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Birim fiyatlar">
-        {ASSET_INSTRUMENTS.map((inst) => {
+      <div className="mt-3 grid grid-cols-2 gap-2" aria-label="ECB referans kurları">
+        {currencyInstruments.map((inst) => {
           const q = quotes[inst.id]
           return (
             <div
@@ -555,7 +556,7 @@ function LiveRateConverter({ quotes }: { quotes: AssetQuotes }) {
             onChange={(next) => setSourceUnit(next as 'try' | AssetInstrument)}
             options={[
               { value: 'try', label: 'Türk Lirası (₺)', dot: 'var(--accent)' },
-              ...ASSET_INSTRUMENTS.map((inst) => ({
+              ...currencyInstruments.map((inst) => ({
                 value: inst.id,
                 label: `${inst.label} (${inst.unit})`,
                 dot: inst.color,
@@ -571,14 +572,14 @@ function LiveRateConverter({ quotes }: { quotes: AssetQuotes }) {
         <p className="mt-2 text-label text-muted" role="status">Seçtiğin birimin fiyatı bulunamadı.</p>
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Çeviri sonuçları">
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="Çeviri sonuçları">
         <div className="min-w-0 rounded-[var(--radius)] border border-accent-border bg-accent-soft p-3">
           <span className="block truncate text-xs font-medium text-accent-text">Türk Lirası</span>
           <strong className="num mt-1 block break-words text-body font-semibold text-ink">
             {amountInTry === null ? '—' : money2(Math.round(amountInTry * 100))}
           </strong>
         </div>
-        {ASSET_INSTRUMENTS.map((inst) => {
+        {currencyInstruments.map((inst) => {
           const q = quotes[inst.id]
           const converted = amountInTry !== null && q && q.tryPerUnit > 0 ? amountInTry / q.tryPerUnit : null
           return (
@@ -608,7 +609,7 @@ function AssetEditor({
   holding: AssetHolding | null
   holdings: AssetHolding[]
   quotes: Record<string, AssetQuote>
-  onSave: (instrument: AssetInstrument, quantityMicros: number, previous: AssetHolding | undefined) => void
+  onSave: (instrument: AssetInstrument, quantityMicros: number, previous: AssetHolding | undefined, manualUnitPriceMinor?: number) => void
   onClose: () => void
 }) {
   const [instrument, setInstrument] = useState<AssetInstrument>(
@@ -619,20 +620,27 @@ function AssetEditor({
   )
   const existing = holding ?? holdings.find((row) => row.instrument === instrument)
   const [quantity, setQuantity] = useState(() => (existing ? quantityInput(existing.quantityMicros) : ''))
+  const [priceText, setPriceText] = useState(() => unitPriceInput(existing?.manualUnitPriceMinor))
+  const [priceChecked, setPriceChecked] = useState(false)
   const submitted = useRef(false)
   const definition = ASSET_INSTRUMENTS.find((item) => item.id === instrument)!
   const micros = parseAssetQuantity(quantity)
-  const estimate =
-    micros && quotes[instrument]
-      ? portfolioValue([{ id: 'preview', instrument, quantityMicros: micros, updatedAt: 0 }], quotes).total
-      : null
+  const manual = isManualAsset(instrument)
+  const trimmedPrice = priceText.trim()
+  const parsedPrice = /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(trimmedPrice) ? parseTrAmount(trimmedPrice) : 0
+  const manualUnitPriceMinor = manual && Number.isSafeInteger(parsedPrice) && parsedPrice > 0 && parsedPrice < 100_000_000_000
+    ? parsedPrice : undefined
+  const priceInvalid = manual && Boolean(trimmedPrice) && manualUnitPriceMinor === undefined
+  const estimate = micros === null ? null : portfolioValue([{
+    id: 'preview', instrument, quantityMicros: micros, updatedAt: 0, manualUnitPriceMinor,
+  }], quotes).total
 
   return (
     <FlowScreen
       open
       onClose={onClose}
       title={existing ? 'Varlığını düzenle' : 'Varlık ekle'}
-      description="Yalnızca sahip olduğun miktar kaydedilir."
+      description={manual ? 'Tahmini TL karşılığı için birim fiyat da girebilirsin.' : 'TL karşılığı ECB referans kuruna göre hesaplanır.'}
       size="sm"
     >
       <form
@@ -640,8 +648,14 @@ function AssetEditor({
         onSubmit={(event) => {
           event.preventDefault()
           if (micros === null || submitted.current) return
+          if (priceInvalid) {
+            setPriceChecked(true)
+            const field = event.currentTarget.elements.namedItem('assetUnitPrice')
+            if (field instanceof HTMLInputElement) field.focus()
+            return
+          }
           submitted.current = true
-          onSave(instrument, micros, existing)
+          onSave(instrument, micros, existing, manualUnitPriceMinor)
         }}
       >
         <Field label="Varlık türü">
@@ -654,6 +668,8 @@ function AssetEditor({
               setInstrument(id)
               const row = holdings.find((item) => item.instrument === id)
               setQuantity(row ? quantityInput(row.quantityMicros) : '')
+              setPriceText(unitPriceInput(row?.manualUnitPriceMinor))
+              setPriceChecked(false)
             }}
             options={ASSET_INSTRUMENTS.map((item) => ({
               value: item.id,
@@ -682,20 +698,40 @@ function AssetEditor({
             Sıfırdan büyük geçerli bir miktar yaz. Örnek: 12,5
           </p>
         )}
+        {manual && (
+          <Field
+            label={`Birim fiyat (TL / ${definition.unit})`}
+            hint={priceChecked && priceInvalid
+              ? 'Sıfırdan büyük bir fiyat yaz. Örnek 6.250,50.'
+              : 'İsteğe bağlı. Örnek 6.250,50.'}
+          >
+            <TextInput
+              name="assetUnitPrice"
+              inputMode="decimal"
+              autoComplete="off"
+              enterKeyHint="done"
+              value={priceText}
+              maxLength={22}
+              onBlur={() => setPriceChecked(true)}
+              onChange={(event) => setPriceText(event.target.value)}
+              aria-invalid={priceChecked && priceInvalid}
+            />
+          </Field>
+        )}
         {existing && !holding && (
           <p className="asset-editor-note">
-            Bu varlık zaten kayıtlı. Toplam miktarını güncelleyeceksin.
+            Bu varlık zaten kayıtlı. Mevcut kaydı güncelleyeceksin.
           </p>
         )}
         <div className="asset-editor-estimate">
           <span>Tahmini TL karşılığı</span>
           <strong className="num">
-            {estimate === null ? 'Fiyat bekleniyor' : money2(estimate)}
+            {estimate === null ? manual ? 'Birim fiyat gir' : 'Kur bekleniyor' : money2(estimate)}
           </strong>
           <small>{definition.note}</small>
         </div>
         <Button type="submit" variant="primary" disabled={micros === null}>
-          {existing ? 'Miktarı güncelle' : 'Varlığı kaydet'}
+          {existing ? 'Değişiklikleri kaydet' : 'Varlığı kaydet'}
         </Button>
       </form>
     </FlowScreen>

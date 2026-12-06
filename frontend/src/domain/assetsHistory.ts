@@ -1,5 +1,5 @@
 import type { DayKey, MonthKey } from '../core/date'
-import { ASSET_INSTRUMENTS, isAssetHolding, portfolioValue, type AssetHolding, type AssetInstrument, type AssetQuote, type AssetQuotes } from './assets'
+import { ASSET_INSTRUMENTS, QUANTITY_SCALE, holdingValueMinor, isAssetHolding, isEcbCurrencyQuote, isManualAsset, manualAssetPriceMinor, type AssetHolding, type AssetInstrument, type AssetQuote, type AssetQuotes } from './assets'
 
 export interface AssetValuationRow {
   instrument: AssetInstrument
@@ -7,8 +7,8 @@ export interface AssetValuationRow {
   valueMinor: number
   tryPerUnit: number
   quoteAsOf: number
-  source: AssetQuote['source']
-  kind: AssetQuote['kind']
+  source: AssetQuote['source'] | 'manual'
+  kind: AssetQuote['kind'] | 'manual'
 }
 
 /** A real observation, never a reconstructed investment return. */
@@ -23,7 +23,8 @@ export interface AssetValuationSnapshot {
 
 export const MAX_ASSET_VALUATION_MONTHS = 240
 const MAX_CLOCK_SKEW = 5 * 60 * 1000
-const maxObservationQuoteAge = (kind: AssetQuote['kind']) => kind === 'market' ? 60 * 60 * 1000 : 36 * 60 * 60 * 1000
+const maxObservationQuoteAge = (kind: AssetValuationRow['kind']) => kind === 'market' ? 60 * 60 * 1000 : 36 * 60 * 60 * 1000
+const legacySources = ['truncgil', 'frankfurter', 'exchangerate-api']
 const dayFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' })
 const monthOf = (day: DayKey): MonthKey => day.slice(0, 7)
 const nonNegativeMinor = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
@@ -44,11 +45,17 @@ function validDay(value: unknown): value is DayKey {
 function normalizeRow(value: unknown): AssetValuationRow | null {
   if (!value || typeof value !== 'object') return null
   const row = value as Partial<AssetValuationRow>
-  if (!ASSET_INSTRUMENTS.some(item => item.id === row.instrument) || !Number.isSafeInteger(row.quantityMicros) || Number(row.quantityMicros) <= 0 ||
+  const instrument = row.instrument
+  if (!instrument || !ASSET_INSTRUMENTS.some(item => item.id === instrument) || !Number.isSafeInteger(row.quantityMicros) || Number(row.quantityMicros) <= 0 ||
       !nonNegativeMinor(row.valueMinor) || typeof row.tryPerUnit !== 'number' || !Number.isFinite(row.tryPerUnit) || row.tryPerUnit <= 0 || row.tryPerUnit >= 1_000_000_000 ||
-      !timestamp(row.quoteAsOf) || !['truncgil', 'frankfurter', 'exchangerate-api'].includes(String(row.source)) || !['market', 'reference'].includes(String(row.kind))) return null
-  if (Math.round(Number(row.quantityMicros) / 1_000_000 * row.tryPerUnit * 100) !== row.valueMinor) return null
-  return { instrument: row.instrument!, quantityMicros: row.quantityMicros!, valueMinor: row.valueMinor, tryPerUnit: row.tryPerUnit, quoteAsOf: row.quoteAsOf, source: row.source!, kind: row.kind! }
+      !timestamp(row.quoteAsOf) || !row.source || !row.kind) return null
+  const validSource = row.source === 'manual'
+    ? isManualAsset(instrument) && row.kind === 'manual'
+    : row.source === 'ecb'
+      ? !isManualAsset(instrument) && row.kind === 'reference'
+      : legacySources.includes(row.source) && (row.kind === 'market' || row.kind === 'reference')
+  if (!validSource || Math.round(Number(row.quantityMicros) / QUANTITY_SCALE * row.tryPerUnit * 100) !== row.valueMinor) return null
+  return { instrument, quantityMicros: row.quantityMicros!, valueMinor: row.valueMinor, tryPerUnit: row.tryPerUnit, quoteAsOf: row.quoteAsOf, source: row.source, kind: row.kind }
 }
 
 function normalizeSnapshot(value: unknown): AssetValuationSnapshot | null {
@@ -99,26 +106,39 @@ export function upsertAssetValuation(history: readonly AssetValuationSnapshot[],
   return mergeAssetValuations(history, [candidate])
 }
 
-/** Only complete, freshly fetched, dated quotes can establish a market observation. */
+/** Record complete valuations from recent ECB observations and metal prices entered by the owner. */
 export function createAssetValuation(holdings: readonly AssetHolding[], quotes: AssetQuotes, now = Date.now()): AssetValuationSnapshot | null {
   if (!timestamp(now) || holdings.some(item => !isAssetHolding(item))) return null
-  const quantities = new Map<AssetInstrument, number>()
+  const groups = new Map<AssetInstrument, { quantityMicros: number; metalCost: bigint; priceDate: number }>()
   for (const holding of holdings) {
-    const quantity = (quantities.get(holding.instrument) ?? 0) + holding.quantityMicros
-    if (!Number.isSafeInteger(quantity)) return null
-    quantities.set(holding.instrument, quantity)
+    const group = groups.get(holding.instrument) ?? { quantityMicros: 0, metalCost: 0n, priceDate: Infinity }
+    group.quantityMicros += holding.quantityMicros
+    if (!Number.isSafeInteger(group.quantityMicros)) return null
+    if (isManualAsset(holding.instrument)) {
+      const price = manualAssetPriceMinor(holding)
+      if (price === null) return null
+      group.metalCost += BigInt(holding.quantityMicros) * BigInt(price)
+      group.priceDate = Math.min(group.priceDate, holding.updatedAt)
+    }
+    groups.set(holding.instrument, group)
   }
-  const grouped = [...quantities.entries()].map(([instrument, quantityMicros]) => ({ id: instrument, instrument, quantityMicros, updatedAt: now }))
-  const portfolio = portfolioValue(grouped, quotes)
-  if (portfolio.total === null) return null
   const rows: AssetValuationRow[] = []
-  for (const { holding, value } of portfolio.rows) {
-    const quote = quotes[holding.instrument]
-    if (!quote || quote.cached || !timestamp(quote.asOf) || quote.asOf > now + MAX_CLOCK_SKEW || now - quote.asOf > maxObservationQuoteAge(quote.kind) || value === null) return null
-    rows.push({ instrument: holding.instrument, quantityMicros: holding.quantityMicros, valueMinor: value, tryPerUnit: quote.tryPerUnit, quoteAsOf: quote.asOf, source: quote.source, kind: quote.kind })
+  for (const [instrument, { quantityMicros, metalCost, priceDate }] of groups) {
+    if (isManualAsset(instrument)) {
+      const tryPerUnit = Number(metalCost) / quantityMicros / 100
+      const valueMinor = Math.round(quantityMicros / QUANTITY_SCALE * tryPerUnit * 100)
+      rows.push({ instrument, quantityMicros, valueMinor, tryPerUnit, quoteAsOf: priceDate, source: 'manual', kind: 'manual' })
+      continue
+    }
+    const quote = quotes[instrument]
+    if (!quote || quote.cached || !isEcbCurrencyQuote(quote)) return null
+    const valueMinor = holdingValueMinor({ id: instrument, instrument, quantityMicros, updatedAt: now }, quote)
+    if (valueMinor === null) return null
+    rows.push({ instrument, quantityMicros, valueMinor, tryPerUnit: quote.tryPerUnit, quoteAsOf: quote.asOf, source: quote.source, kind: quote.kind })
   }
   const day = assetValuationDay(now)
-  return normalizeSnapshot({ id: `valuation-${monthOf(day)}`, day, observedAt: now, totalMinor: portfolio.total, origin: 'quotes', rows })
+  const totalMinor = rows.reduce((sum, item) => sum + item.valueMinor, 0)
+  return normalizeSnapshot({ id: `valuation-${monthOf(day)}`, day, observedAt: now, totalMinor, origin: 'quotes', rows })
 }
 
 /** A user's dated total is kept explicitly manual, with no invented quantities or prices. */

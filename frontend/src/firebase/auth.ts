@@ -416,7 +416,7 @@ export async function reauthenticate(password?: string, { revokeApple = false, e
         try {
           const result = await FirebaseAuthentication.signInWithApple({ skipNativeAuth: false })
           if (result.user?.uid !== user.uid) {
-            throw new UserFacingError('Bu Apple hesabı açık Mizan hesabıyla eşleşmiyor.')
+            throw new UserFacingError('Bu Apple hesabı açık Neta hesabıyla eşleşmiyor.')
           }
           const token = result.credential?.authorizationCode ?? result.credential?.accessToken
           if (!token) throw new UserFacingError('Apple erişimi kaldırılamadı. Apple ile tekrar doğrulayarak yeniden dene.')

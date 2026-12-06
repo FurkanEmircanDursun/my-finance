@@ -103,7 +103,7 @@ export function watchSharedPdfs(options: SharedPdfReceiverOptions): { dispose: (
           }
         }
       }
-    })().catch(() => report('Paylaşılan PDF kuyruğu okunamadı. Mizan’ı yeniden açıp dene.')).finally(() => {
+    })().catch(() => report('Paylaşılan PDF kuyruğu okunamadı. Neta’yı yeniden açıp dene.')).finally(() => {
       running = undefined
       // A warm event or retry can arrive after the loop finishes but before this
       // microtask runs. Carry that request into a fresh drain and await it.
@@ -116,7 +116,7 @@ export function watchSharedPdfs(options: SharedPdfReceiverOptions): { dispose: (
     if (disposed) { await handle.remove(); return }
     listener = handle
     await drain()
-  }).catch(() => report('PDF paylaşım bağlantısı kurulamadı. Mizan’ı yeniden açıp dene.')) : Promise.resolve()
+  }).catch(() => report('PDF paylaşım bağlantısı kurulamadı. Neta’yı yeniden açıp dene.')) : Promise.resolve()
 
   return {
     dispose: () => { disposed = true; void listener?.remove() },

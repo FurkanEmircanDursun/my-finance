@@ -79,7 +79,7 @@ export async function clearFirebaseDeviceCache(): Promise<void> {
   persistOnDevice = false
   clearAllLocalBucketRevs()
   try { await clearIndexedDbPersistence(db) } catch {
-    throw new UserFacingError('Cihaz önbelleği temizlenemedi. Diğer Mizan sekmelerini kapatıp yeniden dene; bulut verilerin korunuyor.')
+    throw new UserFacingError('Cihaz önbelleği temizlenemedi. Diğer Neta sekmelerini kapatıp yeniden dene. Bulut verilerin korunuyor.')
   }
   if (isNative()) {
     try { localStorage.removeItem(cacheOwnerKey) } catch { /* Persistence could not be enabled without this key. */ }

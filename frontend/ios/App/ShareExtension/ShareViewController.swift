@@ -16,7 +16,7 @@ final class ShareViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        let title = UILabel(); title.text = "Mizan’a Gönder"; title.font = .preferredFont(forTextStyle: .title2); title.textAlignment = .center
+        let title = UILabel(); title.text = "Neta’ya Gönder"; title.font = .preferredFont(forTextStyle: .title2); title.textAlignment = .center
         status.text = "PDF’ler hazırlanıyor…"; status.numberOfLines = 0; status.textAlignment = .center; status.font = .preferredFont(forTextStyle: .body)
         done.setTitle("Vazgeç", for: .normal); done.addTarget(self, action: #selector(finish), for: .touchUpInside)
         let stack = UIStackView(arrangedSubviews: [title, spinner, status, done]); stack.axis = .vertical; stack.spacing = 24; stack.translatesAutoresizingMaskIntoConstraints = false
@@ -31,7 +31,7 @@ final class ShareViewController: UIViewController {
         let providers = items.flatMap { $0.attachments ?? [] }
         guard !providers.isEmpty, providers.count <= SharedPdfInbox.maxFiles, providers.allSatisfy({ $0.hasItemConformingToTypeIdentifier(UTType.pdf.identifier) }) else { show("Tek seferde en fazla 5 PDF paylaşabilirsin.", success: false); return }
         do { generation = try SharedPdfInbox.shared.currentGeneration() }
-        catch { show("PDF paylaşımı için Mizan uygulama grubu kullanılamıyor.", success: false); return }
+        catch { show("PDF paylaşımı için Neta uygulama grubu kullanılamıyor.", success: false); return }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         do { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]); staging = folder }
         catch { show("Paylaşılan PDF alınamadı. Yeniden dene.", success: false); return }
@@ -45,7 +45,7 @@ final class ShareViewController: UIViewController {
             status.text = "PDF’ler kaydediliyor…"
             worker.async { [weak self] in
                 guard let self, !self.cancelled else { return }
-                do { try SharedPdfInbox.shared.receive(sources, expectedGeneration: generation, isCancelled: { self.cancelled }); DispatchQueue.main.async { self.cleanup(); self.show("PDF’ler Mizan’a hazır. Mizan’ı açtığında içe aktarma başlayacak.", success: true) } }
+                do { try SharedPdfInbox.shared.receive(sources, expectedGeneration: generation, isCancelled: { self.cancelled }); DispatchQueue.main.async { self.cleanup(); self.show("PDF’ler Neta’ya hazır. Neta’yı açtığında içe aktarma başlayacak.", success: true) } }
                 catch { DispatchQueue.main.async { self.cleanup(); self.show((error as? SharedPdfFailure)?.message ?? "Paylaşılan PDF alınamadı. Yeniden dene.", success: false) } }
             }
             return

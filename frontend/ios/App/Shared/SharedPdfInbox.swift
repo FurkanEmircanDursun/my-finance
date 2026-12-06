@@ -30,7 +30,7 @@ final class SharedPdfInbox {
     private func root() throws -> URL {
         let group = Bundle.main.object(forInfoDictionaryKey: "MizanAppGroup") as? String ?? "group.com.faraday.followfinance"
         guard let container = fm.containerURL(forSecurityApplicationGroupIdentifier: group) else {
-            throw SharedPdfFailure(message: "PDF paylaşımı için Mizan uygulama grubu kullanılamıyor.")
+            throw SharedPdfFailure(message: "PDF paylaşımı için Neta uygulama grubu kullanılamıyor.")
         }
         var root = container.appendingPathComponent("shared-pdf-inbox", isDirectory: true)
         try fm.createDirectory(at: root, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])

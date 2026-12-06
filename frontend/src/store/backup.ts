@@ -78,6 +78,7 @@ export interface BackupFile {
     amount: string
     dates: string
     transactionAmount: string
+    assetRateSource?: string
     kinds: Record<TxKind, string>
   }
   scope: {
@@ -257,12 +258,13 @@ export function buildBackup({ state, overall, appVersion, period = 'all', now = 
     format: BACKUP_FORMAT,
     schemaVersion: STATE_VERSION,
     exportedAt: now.toISOString(),
-    app: { name: 'Mizan', version: appVersion },
+    app: { name: 'Neta', version: appVersion },
     currency: 'TRY',
     units: {
       amount: 'kuruş — 1/100 TL, integer. 12345 means ₺123,45',
       dates: 'YYYY-MM-DD (local statement date); months YYYY-MM',
       transactionAmount: 'always positive; the direction is the `kind`',
+      assetRateSource: 'ecb: European Central Bank (https://data.ecb.europa.eu). Neta calculates USD/TRY by dividing the same-date ECB TRY per EUR by USD per EUR. EUR/TRY is the ECB TRY per EUR reference rate.',
       kinds: {
         expense: 'money spent — counts as spending',
         refund: 'merchant refund or card credit — reduces spending',
@@ -322,7 +324,7 @@ export function buildBackup({ state, overall, appVersion, period = 'all', now = 
 }
 
 export function backupFileName(period: MonthKey | 'all', today: DayKey): string {
-  return period === 'all' ? `mizan-yedek-${today}.json` : `mizan-${period}-${today}.json`
+  return period === 'all' ? `neta-yedek-${today}.json` : `neta-${period}-${today}.json`
 }
 
 // ─── Restoring ────────────────────────────────────────────────────────────────
@@ -411,7 +413,7 @@ export function parseBackup(text: string): BackupParseResult {
   const source = (wrapped ? (json.data as Record<string, unknown>) : json) as Record<string, unknown>
 
   if (!Array.isArray(source.transactions)) {
-    return { ok: false, error: 'Dosyada işlem listesi bulunamadı; bu bir Mizan yedeği değil.' }
+    return { ok: false, error: 'Dosyada Neta yedeği için gerekli işlem listesi bulunamadı.' }
   }
 
   // Files from before schema 3 carry no version of their own; they were all v2.

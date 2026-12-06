@@ -9,6 +9,10 @@ on:
         description: Sign and upload to App Store Connect
         type: boolean
         default: false
+      capture_store_media:
+        description: Capture Turkish App Store screenshots from the simulator build
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -67,7 +71,8 @@ jobs:
           swiftc ios/App/Shared/SharedPdfGeneration.swift scripts/test-shared-pdf-generation.swift -o "$RUNNER_TEMP/mizan-share-tests"
           "$RUNNER_TEMP/mizan-share-tests"
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/neta-simulator" \
+            CODE_SIGNING_ALLOWED=NO build
       - name: Verify the unsigned device archive
         if: startsWith(github.ref, 'refs/tags/mizan-ios-qa-v')
         run: |
@@ -90,6 +95,21 @@ jobs:
           test "$(plutil -extract ITSAppUsesNonExemptEncryption raw -o - "$app/Info.plist")" = false
           cmp -s dist/index.html "$app/public/index.html"
           printf 'Verified app and share extension in unsigned iOS %s (%s) archive.\n' "$version" "$build"
+      - name: Capture App Store screenshots
+        id: screenshots
+        if: startsWith(github.ref, 'refs/tags/mizan-ios-v') || inputs.capture_store_media == true
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          bash ../store_release/media/capture-ios.sh \
+            "$RUNNER_TEMP/neta-simulator/Build/Products/Debug-iphonesimulator/App.app" \
+            "$RUNNER_TEMP/neta-app-store"
+      - uses: actions/upload-artifact@v7
+        if: steps.screenshots.outcome == 'success'
+        with:
+          name: neta-app-store-screenshots-tr
+          path: ${{ runner.temp }}/neta-app-store/
+          if-no-files-found: error
 
   testflight:
     name: Sign iOS distribution build

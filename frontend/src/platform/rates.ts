@@ -1,15 +1,12 @@
-import { ASSET_INSTRUMENTS, QUARTER_GOLD_PURE_GRAMS, TROY_OUNCE_GRAMS, type AssetInstrument, type AssetQuote, type AssetQuotes } from '../domain/assets'
+import { isEcbCurrencyQuote, type AssetQuote, type AssetQuotes } from '../domain/assets'
 import { measureOperation } from './diagnostics'
 
 const MAX_QUOTE_AGE = 7 * 24 * 60 * 60 * 1000
 const CACHE_TTL = 5 * 60 * 1000
 const REQUEST_COOLDOWN = 60 * 1000
-export const RATES_STORAGE_KEY = 'mizan:asset-rates.v1'
-const ENDPOINTS = {
-  truncgil: 'https://finans.truncgil.com/v4/today.json',
-  frankfurter: 'https://api.frankfurter.dev/v2/rates?base=USD&quotes=TRY,EUR,XAU,XAG',
-  exchange: 'https://open.er-api.com/v6/latest/USD',
-} as const
+export const RATES_STORAGE_KEY = 'mizan:asset-rates.v2'
+const ECB_ENDPOINT = 'https://data-api.ecb.europa.eu/service/data/EXR/D.USD+TRY.EUR.SP00.A?lastNObservations=2&format=csvdata&detail=dataonly'
+const ECB_HEADER = 'KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE'
 
 export interface RateSnapshot {
   quotes: AssetQuotes
@@ -22,75 +19,32 @@ const record = (value: unknown): JsonObject | null => value !== null && typeof v
 const price = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0 && value < 1_000_000_000
 const usableTime = (value: number, now: number) => Number.isFinite(value) && value > 0 && value <= now + 5 * 60 * 1000 && now - value <= MAX_QUOTE_AGE
 
-function quote(instrument: AssetInstrument, tryPerUnit: number, asOf: number, source: AssetQuote['source'], kind: AssetQuote['kind']): AssetQuote {
-  return { instrument, tryPerUnit, asOf, source, kind, cached: false }
+function quote(instrument: 'usd' | 'eur', tryPerUnit: number, asOf: number, cached = false): AssetQuote {
+  return { instrument, tryPerUnit, asOf, source: 'ecb', kind: 'reference', cached }
 }
 
-/** Truncgil publishes its local timestamp in Turkey time and numeric bid/ask pairs. */
-export function parseTruncgilRates(value: unknown, now = Date.now()): AssetQuotes {
-  const data = record(value)
-  if (!data || typeof data.Update_Date !== 'string' || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(data.Update_Date)) return {}
-  const asOf = Date.parse(`${data.Update_Date.replace(' ', 'T')}+03:00`)
-  if (!usableTime(asOf, now)) return {}
-  if (new Date(asOf + 3 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ') !== data.Update_Date) return {}
-  const midpoint = (key: string): number | null => {
-    const row = record(data[key])
-    if (!row || !price(row.Buying) || !price(row.Selling) || row.Selling < row.Buying) return null
-    return (row.Buying + row.Selling) / 2
+/** Data-only ECB EXR observations quote TRY and USD against EUR. */
+export function parseEcbRates(csv: string, now = Date.now()): AssetQuotes {
+  const [header, ...rows] = csv.trim().split(/\r?\n/)
+  if (header !== ECB_HEADER && !header.startsWith(ECB_HEADER + ',')) return {}
+  const byDate = new Map<number, Partial<Record<'USD' | 'TRY', number>>>()
+  for (const row of rows) {
+    const fields = /^EXR\.D\.(USD|TRY)\.EUR\.SP00\.A,D,\1,EUR,SP00,A,(\d{4}-\d{2}-\d{2}),(\d+(?:\.\d+)?)(?:,|$)/.exec(row)
+    if (!fields) continue
+    const [, currency, date, rawRate] = fields
+    const asOf = Date.parse(date + 'T00:00:00Z')
+    const rate = Number(rawRate)
+    if (!usableTime(asOf, now) || new Date(asOf).toISOString().slice(0, 10) !== date || !price(rate)) continue
+    const pair = byDate.get(asOf) ?? {}
+    pair[currency as 'USD' | 'TRY'] = rate
+    byDate.set(asOf, pair)
   }
-  const result: AssetQuotes = {}
-  const gram = midpoint('HAS')
-  const silver = midpoint('GUMUS')
-  const usd = midpoint('USD')
-  const eur = midpoint('EUR')
-  if (gram !== null) {
-    result['gold-gram'] = quote('gold-gram', gram, asOf, 'truncgil', 'market')
-    result['gold-quarter'] = quote('gold-quarter', gram * QUARTER_GOLD_PURE_GRAMS, asOf, 'truncgil', 'market')
+  for (const [asOf, pair] of [...byDate].sort(([a], [b]) => b - a)) {
+    const { USD, TRY } = pair
+    if (USD === undefined || TRY === undefined || !price(TRY / USD)) continue
+    return { usd: quote('usd', TRY / USD, asOf), eur: quote('eur', TRY, asOf) }
   }
-  if (silver !== null) result['silver-gram'] = quote('silver-gram', silver, asOf, 'truncgil', 'market')
-  if (usd !== null) result.usd = quote('usd', usd, asOf, 'truncgil', 'market')
-  if (eur !== null) result.eur = quote('eur', eur, asOf, 'truncgil', 'market')
-  return result
-}
-
-/** Daily official-source fallback. XAU/XAG quotes are troy ounces per USD. */
-export function parseFrankfurterRates(value: unknown, now = Date.now()): AssetQuotes {
-  if (!Array.isArray(value)) return {}
-  const rates = new Map<string, { rate: number; asOf: number }>()
-  for (const valueRow of value) {
-    const row = record(valueRow)
-    if (!row || row.base !== 'USD' || typeof row.quote !== 'string' || typeof row.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.date) || !price(row.rate)) continue
-    const asOf = Date.parse(`${row.date}T00:00:00Z`)
-    if (!usableTime(asOf, now)) continue
-    if (asOf >= (rates.get(row.quote)?.asOf ?? 0)) rates.set(row.quote, { rate: row.rate, asOf })
-  }
-  const usd = rates.get('TRY')
-  if (!usd) return {}
-  const result: AssetQuotes = { usd: quote('usd', usd.rate, usd.asOf, 'frankfurter', 'reference') }
-  const eur = rates.get('EUR')
-  if (eur) result.eur = quote('eur', usd.rate / eur.rate, Math.min(usd.asOf, eur.asOf), 'frankfurter', 'reference')
-  for (const [symbol, instrument] of [['XAU', 'gold-gram'], ['XAG', 'silver-gram']] as const) {
-    const metal = rates.get(symbol)
-    if (!metal) continue
-    const gram = usd.rate / metal.rate / TROY_OUNCE_GRAMS
-    const asOf = Math.min(usd.asOf, metal.asOf)
-    if (!price(gram)) continue
-    result[instrument] = quote(instrument, gram, asOf, 'frankfurter', 'reference')
-    if (instrument === 'gold-gram') result['gold-quarter'] = quote('gold-quarter', gram * QUARTER_GOLD_PURE_GRAMS, asOf, 'frankfurter', 'reference')
-  }
-  return result
-}
-
-export function parseExchangeRates(value: unknown, now = Date.now()): AssetQuotes {
-  const data = record(value)
-  const rates = record(data?.rates)
-  if (!data || data.result !== 'success' || data.base_code !== 'USD' || !rates || rates.USD !== 1 || !price(rates.TRY) || !price(rates.EUR) || typeof data.time_last_update_unix !== 'number') return {}
-  const asOf = data.time_last_update_unix * 1000
-  if (!usableTime(asOf, now)) return {}
-  return {
-    usd: quote('usd', rates.TRY, asOf, 'exchangerate-api', 'reference'),
-    eur: quote('eur', rates.TRY / rates.EUR, asOf, 'exchangerate-api', 'reference'),
-  }
+  return {}
 }
 
 export function isQuoteStale(value: AssetQuote, now = Date.now()): boolean {
@@ -98,19 +52,18 @@ export function isQuoteStale(value: AssetQuote, now = Date.now()): boolean {
 }
 
 export function isQuoteAvailable(value: AssetQuote, now = Date.now()): boolean {
-  return price(value.tryPerUnit) && usableTime(value.asOf, now)
+  return isEcbCurrencyQuote(value) && price(value.tryPerUnit) && usableTime(value.asOf, now)
 }
 
-function validatedQuotes(value: unknown, now: number): AssetQuotes {
+function validatedQuotes(value: unknown, now: number): AssetQuotes | null {
   const data = record(value)
-  if (!data) return {}
-  const result: AssetQuotes = {}
-  for (const { id } of ASSET_INSTRUMENTS) {
-    const row = record(data[id])
-    if (!row || row.instrument !== id || !price(row.tryPerUnit) || typeof row.asOf !== 'number' || !usableTime(row.asOf, now) || !['truncgil', 'frankfurter', 'exchangerate-api'].includes(String(row.source)) || !['market', 'reference'].includes(String(row.kind))) continue
-    result[id] = { instrument: id, tryPerUnit: row.tryPerUnit, asOf: row.asOf, source: row.source as AssetQuote['source'], kind: row.kind as AssetQuote['kind'], cached: true }
-  }
-  return result
+  const usd = record(data?.usd)
+  const eur = record(data?.eur)
+  if (!usd || !eur || usd.instrument !== 'usd' || eur.instrument !== 'eur' ||
+      usd.source !== 'ecb' || eur.source !== 'ecb' || usd.kind !== 'reference' || eur.kind !== 'reference' ||
+      !price(usd.tryPerUnit) || !price(eur.tryPerUnit) || typeof usd.asOf !== 'number' ||
+      usd.asOf !== eur.asOf || !usableTime(usd.asOf, now)) return null
+  return { usd: quote('usd', usd.tryPerUnit, usd.asOf, true), eur: quote('eur', eur.tryPerUnit, usd.asOf, true) }
 }
 
 let memory: RateSnapshot | null = null
@@ -122,14 +75,9 @@ function readPersistedRates(now: number): RateSnapshot | null {
     const raw = globalThis.localStorage?.getItem(RATES_STORAGE_KEY)
     if (!raw) return null
     const parsed = record(JSON.parse(raw))
-    if (!parsed || parsed.schema !== 1 || typeof parsed.fetchedAt !== 'number' || !usableTime(parsed.fetchedAt, now)) return null
+    if (!parsed || parsed.schema !== 2 || typeof parsed.fetchedAt !== 'number' || !usableTime(parsed.fetchedAt, now)) return null
     const quotes = validatedQuotes(parsed.quotes, now)
-    if (!Object.keys(quotes).length) return null
-    return {
-      quotes,
-      fetchedAt: parsed.fetchedAt,
-      warning: null,
-    }
+    return quotes ? { quotes, fetchedAt: parsed.fetchedAt, warning: null } : null
   } catch {
     return null
   }
@@ -139,25 +87,22 @@ function persistRates(snapshot: RateSnapshot): void {
   try {
     globalThis.localStorage?.setItem(
       RATES_STORAGE_KEY,
-      JSON.stringify({ schema: 1, fetchedAt: snapshot.fetchedAt, quotes: snapshot.quotes }),
+      JSON.stringify({ schema: 2, fetchedAt: snapshot.fetchedAt, quotes: snapshot.quotes }),
     )
   } catch {
     // Restricted storage modes still retain in-memory caching.
   }
 }
 
-/** Public market prices contain zero user PII; cached across reloads for stale-while-revalidate & offline fallback. */
+/** Public ECB currency observations are cached across reloads for offline use. */
 export function cachedAssetRates(now = Date.now()): RateSnapshot | null {
   if (memory) {
     const quotes = validatedQuotes(memory.quotes, now)
-    if (Object.keys(quotes).length) return { ...memory, quotes }
+    if (quotes) return { ...memory, quotes }
   }
   const persisted = readPersistedRates(now)
-  if (persisted) {
-    memory = persisted
-    return persisted
-  }
-  return null
+  if (persisted) memory = persisted
+  return persisted
 }
 
 export function clearCachedAssetRates(): void {
@@ -170,42 +115,38 @@ export function clearCachedAssetRates(): void {
   }
 }
 
-async function requestJson(url: string): Promise<unknown> {
+async function requestEcbRates(): Promise<AssetQuotes> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 7000)
   try {
-    const response = await fetch(url, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
+    const response = await fetch(ECB_ENDPOINT, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    return await response.json()
+    return parseEcbRates(await response.text())
   } finally { clearTimeout(timeout) }
 }
 
-/** One refresh at a time; no timers, background polling, account or quantity payload. */
+/** One refresh at a time, with public currency observations as the only network data. */
 export function refreshAssetRates(force = false): Promise<RateSnapshot> {
   if (inFlight) return inFlight
   const now = Date.now()
   const cached = cachedAssetRates(now)
   if (cached && now - cached.fetchedAt < (force ? REQUEST_COOLDOWN : CACHE_TTL)) return Promise.resolve(cached)
-  if (now - lastRequest < REQUEST_COOLDOWN) return Promise.resolve(cached ?? { quotes: {}, fetchedAt: now, warning: 'Kur kaynağına ulaşılamadı. Bir dakika sonra yeniden dene.' })
+  if (now - lastRequest < REQUEST_COOLDOWN) return Promise.resolve(cached ?? { quotes: {}, fetchedAt: now, warning: 'ECB kur kaynağına ulaşılamadı. Bir dakika sonra yeniden dene.' })
   lastRequest = now
   inFlight = measureOperation('quote_refresh', async () => {
     let quotes: AssetQuotes = {}
-    try { quotes = parseTruncgilRates(await requestJson(ENDPOINTS.truncgil)) } catch { /* Try the independent reference provider. */ }
-    if (Object.keys(quotes).length < ASSET_INSTRUMENTS.length) {
-      try { quotes = { ...parseFrankfurterRates(await requestJson(ENDPOINTS.frankfurter)), ...quotes } } catch { /* A dated local cache can still cover a provider outage. */ }
-    }
-    if (!quotes.usd || !quotes.eur) {
-      try { quotes = { ...parseExchangeRates(await requestJson(ENDPOINTS.exchange)), ...quotes } } catch { /* Leave unavailable instruments explicitly unpriced. */ }
-    }
-    const networkCount = Object.keys(quotes).length
-    quotes = { ...(cached?.quotes ?? {}), ...quotes }
-    const warning = networkCount === 0 ? cached ? 'Kur kaynaklarına ulaşılamadı. Son kaydedilen fiyatlar gösteriliyor.' : 'Kur kaynaklarına ulaşılamadı. Varlıklarını kaydedebilirsin; değerler bağlantı gelince hesaplanır.' : Object.values(quotes).some(value => value?.cached) ? 'Bazı fiyatlar son kaydedilen veriden gösteriliyor.' : null
-    const snapshot: RateSnapshot = { quotes, fetchedAt: networkCount ? Date.now() : cached?.fetchedAt ?? Date.now(), warning }
-    if (Object.keys(quotes).length) {
+    try { quotes = await requestEcbRates() } catch { /* Use the last dated ECB observations during an outage. */ }
+    if (quotes.usd && quotes.eur) {
+      const snapshot = { quotes, fetchedAt: Date.now(), warning: null }
       memory = snapshot
-      if (networkCount > 0) persistRates(snapshot)
+      persistRates(snapshot)
+      return snapshot
     }
-    return snapshot
+    if (cached) {
+      memory = { ...cached, warning: 'ECB kur kaynağına ulaşılamadı. Son kaydedilen kurlar gösteriliyor.' }
+      return memory
+    }
+    return { quotes: {}, fetchedAt: Date.now(), warning: 'ECB kur kaynağına ulaşılamadı. Döviz değerleri bağlantı gelince hesaplanır.' }
   }).finally(() => { inFlight = null })
   return inFlight
 }

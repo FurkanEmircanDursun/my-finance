@@ -29,7 +29,7 @@ const AUTH_MESSAGES: Record<string, string> = {
   'requires-recent-login': 'Bu işlem için kimliğini yeniden doğrula, ardından işlemi tekrar dene.',
   'configuration-not-found': 'Hesap bağlantısı bu sürümde kullanılamıyor. Daha sonra yeniden dene veya farklı bir giriş yöntemi kullan.',
   'operation-not-allowed': 'Bu giriş yöntemi şu an kullanılamıyor. Farklı bir giriş yöntemi dene.',
-  'unauthorized-domain': 'Bu adresten giriş yapılamıyor. Mizan’ın resmi adresini kullan.',
+  'unauthorized-domain': 'Bu adresten giriş yapılamıyor. Neta’nın resmi adresini kullan.',
   'invalid-action-code': 'Bu bağlantı geçersiz veya daha önce kullanılmış. Yeni bir bağlantı iste.',
   'expired-action-code': 'Bu bağlantının süresi dolmuş. Yeni bir bağlantı iste.',
 }

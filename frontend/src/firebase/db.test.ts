@@ -35,7 +35,7 @@ describe('device-only Firebase cache cleanup', () => {
   it('reports another-tab cache failure rather than pretending the device was cleared', async () => {
     sdk.clearIndexedDbPersistence.mockRejectedValueOnce(new Error('failed-precondition'))
     const api = await import('./db')
-    await expect(api.clearFirebaseDeviceCache()).rejects.toThrow('Diğer Mizan sekmelerini kapat')
+    await expect(api.clearFirebaseDeviceCache()).rejects.toThrow('Diğer Neta sekmelerini kapat')
   })
 
   it('retains a confirmed native (Android & iOS) account cache across startup and clears it before another account can query', async () => {

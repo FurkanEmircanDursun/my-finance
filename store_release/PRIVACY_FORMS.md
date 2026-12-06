@@ -1,8 +1,8 @@
 # Google Play Veri Güvenliği ve Apple App Privacy
 
-Bu cevaplar 3.1.0 uygulamasındaki veri akışlarına göre hazırlanmıştır. Onaydan önce mağazada aynı anda dağıtılan önceki sürümleri, üretim Firebase ayarlarını ve analitik veri paylaşımı seçeneklerini de doğrula. Eski bir sürüm kaynak PDF yükleyebiliyorsa Google Play'deki Dosyalar ve belgeler beyanı o sürüm dağıtıldığı sürece korunur.
+Bu taslak Neta 4.0.0 uygulama kaynaklarından hazırlanmıştır. Gönderimden önce mağazada eşzamanlı dağıtılan önceki sürümleri, üretim Firebase ayarlarını ve Analytics veri paylaşımını kontrol et. Kaynak PDF yükleyebilen eski bir sürüm dağıtılıyorsa Google Play'deki Dosyalar ve belgeler beyanı o sürümü de kapsar.
 
-iOS SwiftPM varsayılanları, Google girişinin yanında Capawesome Authentication paketinin isteğe bağlı Facebook ürünlerini ve reklam kimliği desteği olan Analytics ürününü bağlar. Mizan çalışma zamanında Google ve Apple sağlayıcılarını seçer. Reklam onayları varsayılan kapalıdır, uygulama ATT istemez ve Analytics IDFV devre dışıdır. Dağıtılan IPA'nın birleşik gizlilik raporunu ve üçüncü taraf SDK ağ davranışını 3.1.0 Apple beyanıyla karşılaştır.
+iOS SwiftPM paket varsayılanları Google girişinin yanında isteğe bağlı Facebook ürünlerini ve reklam kimliği desteği olan Analytics ürününü de içerir. Neta çalışma zamanında Google ve Apple sağlayıcılarını seçer. Reklam onayları varsayılan kapalıdır, uygulama ATT istemez ve Analytics IDFV devre dışıdır. Dağıtılacak IPA'nın birleşik gizlilik raporunu ve üçüncü taraf SDK ağ davranışını konsoldaki Apple beyanıyla karşılaştır.
 
 ## Google Play formu
 
@@ -24,7 +24,7 @@ iOS SwiftPM varsayılanları, Google girişinin yanında Capawesome Authenticati
 | Konum · Yaklaşık konum | Evet | İsteğe bağlı | Kullanım analizi açılırsa Google Analytics maskelenmiş IP'den yaklaşık konum türetebilir. Analiz. Cihazın GPS/konum iznini istemez. |
 | Uygulama bilgileri ve performans · Kilitlenme günlükleri, Tanılama, Diğer performans verileri | Evet | İsteğe bağlı | Crashlytics, sınırlı performans ölçümü ve kullanıcının dosya bazında onayladığı ekstre teknik raporu (boyut/tür, hata sınıfı, özet hash, sürüm/platform ve izin zamanı). Analiz, uygulama işlevselliği. Otomatik raporlama başlangıçta kapalıdır. |
 | Cihaz veya diğer kimlikler | Evet | Temel güvenlik ve sürüm denetimi için gerekli olabilen kurulum kimliği; bulut bildirimi ve analitik kimliği isteğe bağlı | Firebase kurulum ve App Check tanımlayıcıları, Android bulut bildirimi FCM belirteci, ölçüm/çökme SDK kurulum kimlikleri. Uygulama işlevselliği, güvenlik, analiz. |
-| Dosyalar ve belgeler | Yeni 3.1.0 akışı cihaz içi. Eski dağıtılan derlemeleri kontrol et. | Eski istemcide isteğe bağlı | Ekstre metni/OCR ve seçilen PDF yerel. Teknik rapor eski istemcilerde dosya gönderebiliyordu. |
+| Dosyalar ve belgeler | 4.0.0 akışı cihaz içi. | Eski istemcide isteğe bağlı | Ekstre metni/OCR ve seçilen PDF yerel. Teknik rapor eski istemcilerde dosya gönderebiliyordu. |
 
 Uygulama, reklam veya bağımsız üçüncü tarafın finansal profil oluşturması amacıyla bu verileri paylaşmaz. Google Play'in hizmet sağlayıcı istisnası altında tablo satırları için **Paylaşılıyor: Hayır**, üretim Google Analytics paylaşımı ve Firebase sözleşme yapılandırması bunu desteklediği sürece. Piyasa fiyatı çağrıları sabit kamuya açık enstrüman kodları içerir. Servislerin IP ve ağ metadata işleyebileceğini gizlilik politikasında açıkla.
 

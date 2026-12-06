@@ -11,7 +11,7 @@ vi.mock('../store/AppStore', () => ({ useStore: () => ({ state: harness.state, d
 vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useEffect: (effect: () => void) => { harness.effects.push(effect) } }))
 
 const now = Date.parse('2026-11-14T12:00:00+03:00')
-const quotes: AssetQuotes = { usd: { instrument: 'usd', tryPerUnit: 40, asOf: now - 1000, source: 'truncgil', kind: 'market', cached: false } }
+const quotes: AssetQuotes = { usd: { instrument: 'usd', tryPerUnit: 40, asOf: now - 1000, source: 'ecb', kind: 'reference', cached: false } }
 function Harness({ value }: { value: AssetQuotes }) { useAssetValuationCapture(value); return null }
 function commit(value = quotes) {
   renderToStaticMarkup(createElement(Harness, { value }))

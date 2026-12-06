@@ -526,8 +526,8 @@ export function WebLanding({
                 </span>
                 <h3>Altın, Gümüş & Döviz Varlık Takibi</h3>
                 <p>
-                  Gram altın, çeyrek, gümüş, USD ve EUR varlıklarını gider defterinden ayrı tut;
-                  güncel kurlarla ve aylık değer geçmişiyle takip et.
+                  Altın ve gümüş varlıklarını girdiğin fiyatlarla, USD ve EUR varlıklarını ECB’nin
+                  yayımladığı kurlarla takip et. Aylık değer geçmişini incele.
                 </p>
                 <span className="neta-landing__feature-tag">Aylık portföy geçmişi</span>
               </article>
@@ -650,21 +650,11 @@ export function WebLanding({
                   <div className="neta-landing__platform-row">
                     <div>
                       <strong>
-                        <Smartphone size={16} className="text-accent-text" aria-hidden="true" /> Android (Google Play)
+                        <Smartphone size={16} className="text-accent-text" aria-hidden="true" /> iPhone ve Android
                       </strong>
-                      <small>Kapalı beta test sürecinde · PDF paylaşım desteği</small>
+                      <small>App Store ve Google Play</small>
                     </div>
-                    <Badge tone="accent">Beta / Yakında</Badge>
-                  </div>
-
-                  <div className="neta-landing__platform-row">
-                    <div>
-                      <strong>
-                        <Smartphone size={16} className="text-accent-text" aria-hidden="true" /> iOS (App Store / TestFlight)
-                      </strong>
-                      <small>Dahili TestFlight sürümünde · Paylaşım uzantısı</small>
-                    </div>
-                    <Badge tone="accent">Beta / Yakında</Badge>
+                    <a className="text-label text-accent-text underline" href="/neta#neta-ac">Yayın durumu</a>
                   </div>
                 </div>
               </div>

@@ -34,7 +34,7 @@ async function applyDiagnostics(): Promise<void> {
     await new Promise<void>(resolve => {
       const frame = document.createElement('iframe')
       frame.hidden = true
-      frame.title = 'Mizan performans ölçümü'
+      frame.title = 'Neta performans ölçümü'
       frame.referrerPolicy = 'no-referrer'
       frame.src = new URL(DIAGNOSTICS_PATH, origin).href
       const channel = String(attempt)

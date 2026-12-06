@@ -1,11 +1,13 @@
-# Mizan mağaza giriş paketi
+# Neta mağaza paketi
 
-Sürüm 3.1.0. Yerel native build numarası 35. Birincil dil Türkçe, kategori Finans.
+Birincil dil Türkçe, kategori Finans. Uygulama arayüzü Türkçedir. İngilizce metinler inceleme ve dış test içindir. Sürüm ve derleme numaralarını App Store Connect ve Play Console kayıtları ile eşleştir.
 
 - Google Play alanları için [başlık](google-play/tr-TR/title.txt), [kısa açıklama](google-play/tr-TR/short_description.txt), [tam açıklama](google-play/tr-TR/full_description.txt) ve [sürüm notu](google-play/tr-TR/changelogs/default.txt).
 - [App Store Connect açıklama ve ASO alanları](APP_STORE_TR.md).
 - [Mağaza gizlilik formları](PRIVACY_FORMS.md).
-- [İnceleme notları, TestFlight ve ekran görüntüsü planı](REVIEW_AND_TESTFLIGHT.md).
+- [Marka, görseller ve piyasa verisi hakları](../docs/MIZAN_CONTENT_RIGHTS.md).
+- [İnceleme notları ve TestFlight](REVIEW_AND_TESTFLIGHT.md).
+- [Ekran görüntüleri ve doğrulama](MEDIA.md).
 - [İmzalama, Firebase App Distribution ve açık test işlemleri](DISTRIBUTION.md).
 
 ## Mağaza bağlantıları
@@ -22,5 +24,5 @@ Sürüm 3.1.0. Yerel native build numarası 35. Birincil dil Türkçe, kategori 
 Finans kategorisi, **Support services → Other**. Açıklama alanı varsa aşağıdaki metni kullan. Mevcut bölgesel beyanda uygulama sahibinin yetki ve lisans durumunu doğrula. [Google Play finansal özellikler formu](https://support.google.com/googleplay/android-developer/answer/13849271)
 
 ```text
-Kişisel bütçe, harcama, PDF kart ekstresi ve kullanıcı tarafından girilen varlık bakiyesi takibi. Mizan banka hesaplarına erişmez, kredi veya sigorta sunmaz, ödeme ya da alım satım işlemi yapmaz. Gösterilen kur ve analizler bilgilendirme amaçlıdır.
+Kişisel bütçe, harcama, PDF kart ekstresi ve kullanıcı tarafından girilen varlık bakiyesi takibi. Neta banka hesaplarına erişmez, kredi veya sigorta sunmaz, ödeme ya da alım satım işlemi yapmaz. Hesaplamalar bilgilendirme amaçlıdır.
 ```

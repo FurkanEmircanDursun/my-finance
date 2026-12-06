@@ -1,20 +1,37 @@
-# Mizan güncelleme ve performans servisleri
+# Neta güncelleme ve performans servisleri
 
 ## Güncelleme davranışı
 
-`UpdateGate`, Firebase Remote Config üzerinden `min_required_version`, `latest_version`, `update_url` ve `update_message` alanlarını okur. Android/Capacitor sürümü `App.getInfo()` ile kurulu paketten, web sürümü `__APP_VERSION__` derleme sabitinden alınır.
+`UpdateGate`, iOS’ta `CFBundleVersion` ve Android’de `versionCode` değerini `App.getInfo().build` ile okur. Her platformun etkinleştirme anahtarı, minimum derlemesi, mağaza URL’si ve Türkçe açıklaması ayrıdır. Web güncellemesi için `__APP_VERSION__` ve mevcut semantik sürüm parametreleri kullanılır. [Capacitor App API](https://capacitorjs.com/docs/apis/app)
 
-`update_url_android` ve `update_url_ios` ayrı platform hedefleridir. Kullanıcının talebiyle şimdilik boştur; mağaza veya paket yayınlandığında Firebase Console üzerinden doldurulur. Native hedef boşsa genel web adresi mobil güncelleme istemi açmaz. Eski `update_url` alanındaki doğrulanabilir, doğru platforma ait mağaza adresi geriye uyumlu yedek olabilir. Gelecekte bağlantı eklemek için uygulama kodu değiştirmek gerekmez.
+| Parametre | Android | iOS |
+| --- | --- | --- |
+| Etkinleştirme | `force_update_enabled_android` | `force_update_enabled_ios` |
+| Minimum derleme | `min_required_build_android` | `min_required_build_ios` |
+| Mağaza URL’si | `force_update_url_android` | `force_update_url_ios` |
+| Açıklama | `force_update_message_android` | `force_update_message_ios` |
 
-- Kurulu sürüm minimumdan eskiyse uygulama ağacı yerine tam sayfa, kapatılamayan güncelleme görünür. Android geri tuşu bu ekranı kapatmaz.
-- Minimum karşılanıyor, son sürüm karşılanmıyorsa kapatılabilir öneri görünür. Daha Sonra aynı son sürümü 24 saat gizler; yeni son sürüm tekrar görünür. Erteleme zorunlu güncellemeyi bastırmaz.
-- Güncel sürümde güncelleme ekranı gösterilmez.
-- Son doğrulanmış politika cihazda saklanır. Bağlantı kopması önceden doğrulanmış zorunlu güncellemeyi kaldırmaz. Geçerli önbelleği bulunmayan çevrimdışı kurulum yerel kayıtları kullanmaya devam eder.
-- Hatalı sürüm, minimumun son sürümden yüksek olması, güvensiz ya da eksik güncelleme adresi yeni politikayı geçersiz kılar. Geçerli mevcut politika korunur; geçerli politika yoksa uygulama kilitlenmez.
+İki anahtarın varsayılanı `false`, minimum derlemelerin varsayılanı `0` değeridir. Zorunlu akış yalnızca Neta’nın aşağıdaki resmî mağaza adreslerini kabul eder. Türkçe, uygulamanın desteklediği dildir. Boş mesajda uygulama içindeki Türkçe metin gösterilir.
 
-SDK açılışta fetch/activate yapar; önbellek süresi bir saat, istek zaman aşımı sekiz saniyedir. Gerçek zamanlı `onConfigUpdate` değişiklikleri etkinleştirir. Ağın dönmesi ve sayfanın yeniden görünür olması yeni kontrol başlatır.
+- [Google Play](https://play.google.com/store/apps/details?id=com.faraday.followfinance)
+- [App Store](https://apps.apple.com/app/id6838442964)
 
-## Yayınlanan template ve yayın sınırı
+Etkin minimum derlemenin altındaki kurulumda tam ekran güncelleme görünür. Android geri düğmesi ekranı kapatmaz. Kurulu derleme eşik değerine ulaştığında uygulama açılır. Önerilen güncellemeler mevcut semantik sürüm politikasını kullanır. Ertelenen öneri 24 saat sonra yeniden gösterilebilir.
+
+Bağlantı kesilirse son doğrulanmış ayar kullanılır. İlk açılışta geçerli ayar bulunamazsa uygulama yerel verilerle açılır. Bozuk eşik veya yanlış mağaza adresi geçerli ayarın yerini almaz. Acil kapatma anahtarı `false` olarak alındığında diğer zorunlu güncelleme alanlarının içeriğinden bağımsız olarak uygulanır.
+
+SDK açılışta Remote Config’i alır ve etkinleştirir. SDK önbellek süresi bir saat, istek zaman aşımı sekiz saniyedir. `onConfigUpdate` geçerli değişiklikleri uygulama açıkken de etkinleştirir. Mağazadan dönüşte kurulu derleme yeniden okunur. Kilit ekranındaki **Yeniden kontrol et** ile kilitliyken ağa veya uygulamaya dönüş, SDK’nın bir saatlik önbellek süresini beklemeden yeni ayar ister. [Firebase yükleme stratejileri](https://firebase.google.com/docs/remote-config/loading)
+
+## Mobil yayında etkinleştirme
+
+1. Sayısal mobil eşik desteği Neta **4.0.0 (41)** ile başlar. Önceki kurulumlar yeni derleme alanlarını okuyamaz.
+2. Önce iki anahtarı da kapalı tutarak parametreleri ekle. Canlı şablonu indir. Mevcut parametreleri, koşulları, kişiselleştirmeleri ve dağıtımları koruyarak sekiz yeni parametreyi birleştir. Firebase REST API’de `validate_only=true` ile doğrula, eşleşen `If-Match` ETag ile yayımla ve şablonu yeniden oku. [Firebase şablon doğrulama ve yayınlama](https://firebase.google.com/docs/remote-config/automate-rc)
+3. Hedef derlemeyi her platformda mağazadan yükleyip etkilenen bölgelerdeki kullanılabilirliği doğrula. Google Play kademeli dağıtımı tamamlanana kadar Android anahtarını kapalı tut. iOS için hedef sürümün etkilenen bölgelerde elle indirilebilir olduğunu doğrula. Erişimi doğrulanan platformun eşiğini ve anahtarını ayrı ayrı güncelle.
+4. Acil durumda ilgili anahtarı `false` olarak yayımla. Ayarı yeniden alan kilitli cihazın açıldığını doğrula.
+
+Yerel test matrisi düşük, eşik ve üst derlemeleri, iOS ve Android ayrımını, yanlış mağaza adresini, önbelleksiz çevrimdışı açılışı, çevrimdışı önbelleği, mağazadan dönüşü ve acil kapatmayı kapsar. Fiziksel cihazdaki mağaza açılışı ile mağaza hesabının hedef derlemeyi indirebildiği ayrı doğrulamalardır.
+
+## Önceki Remote Config yayınları
 
 14 Kasım 2026 tarihinde `my-finance-webapp-fd` için başlangıç şablonu `{}` olarak okundu. Kullanıcının açık yayın onayından sonra, yayından hemen önce tekrar okunarak başka bir ayar bulunmadığı doğrulandı. `remoteconfig.template.json`, Firebase CLI 15.36.0 ile yalnız Remote Config hedeflenerek yayınlandı. Sürüm geçmişi **1**, yayın zamanı **2026-11-14 11:01:33 UTC**; tekrar indirilen şablonda altı parametrenin tamamı yerel adayla aynıydı. Kanıt özeti: `output/qa/mizan-2.6/remoteconfig-receipt.json`.
 
@@ -24,7 +41,6 @@ SDK açılışta fetch/activate yapar; önbellek süresi bir saat, istek zaman a
 
 PDF paylaşımı/güvenlik yayınıyla son sürüm **2.8.0** oldu. `output/qa/pdf-share-security/remoteconfig-before.json` ve `remoteconfig-after.json` karşılaştırması, yalnız `latest_version` parametresinin değiştiğini doğrular. Güncel minimum `0.0.0`, web adresi `https://my-finance-webapp-fd.web.app`; Android/iOS URL alanları boştur. Zorunlu güncelleme açılmadı. Mobil mağaza bağlantıları gerçekten yayınlandığında platform alanlarından yönetilir; henüz bir mağaza yayını varmış gibi davranılmaz.
 
-Remote Config becerisi template yayını öncesinde kullanıcının somut JSON dosyasını incelemesini ve yayın onayını ister. Yayınlanacaksa `firebase.json` içindeki `remoteconfig.template` yolu mevcut Hosting, Functions ve Firestore ayarları korunarak bu dosyaya bağlanır. Yeni bir template yayınından önce güncel template/ETag yeniden okunup başka ayarların üzerine yazılmadığı doğrulanmalıdır; `force` kullanılmamalıdır.
 
 ## İsteğe bağlı performans ölçümü
 

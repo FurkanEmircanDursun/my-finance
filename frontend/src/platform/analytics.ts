@@ -15,7 +15,7 @@ let webAnalytics: import('firebase/analytics').Analytics | undefined
 export const WEB_MEASUREMENT_CONTEXT = {
   page_location: 'https://my-finance-webapp-fd.web.app/telemetry',
   page_referrer: '',
-  page_title: 'Mizan',
+  page_title: 'Neta',
 } as const
 
 /** The session starts without analytics consent. */

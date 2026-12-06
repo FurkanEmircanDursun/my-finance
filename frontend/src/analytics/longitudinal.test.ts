@@ -180,7 +180,7 @@ describe('observed portfolio history', () => {
   it('values current holdings separately and preserves missing prices', () => {
     const result = buildLongitudinalAnalysis({ transactions: [], statements: [], asOf: '2026-03-31',
       holdings: [{ id: 'usd', instrument: 'usd', quantityMicros: 2000000, updatedAt: 0 }, { id: 'gold', instrument: 'gold-gram', quantityMicros: 1000000, updatedAt: 0 }],
-      quotes: { usd: { instrument: 'usd', tryPerUnit: 40, asOf: 0, source: 'truncgil', kind: 'market', cached: false } } })
+      quotes: { usd: { instrument: 'usd', tryPerUnit: 40, asOf: 0, source: 'ecb', kind: 'reference', cached: false } } })
     expect(result.portfolio).toMatchObject({ total: null, knownValue: 8000, missing: 1 })
     expect(result.portfolio.composition.find(row => row.id === 'usd')).toMatchObject({ valueMinor: 8000, unpriced: 0, share: null })
     expect(result.portfolio.composition.find(row => row.id === 'gold-gram')).toMatchObject({ unpriced: 1, share: null })

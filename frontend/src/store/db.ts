@@ -13,7 +13,7 @@ const GENERATION_KEY = 'device:generation'
 let financialGeneration = 0
 
 export class DeviceDataChangedError extends UserFacingError {
-  constructor() { super('Cihaz verileri başka bir Mizan sekmesinde değişti.'); this.name = 'DeviceDataChangedError' }
+  constructor() { super('Cihaz verileri başka bir Neta sekmesinde değişti.'); this.name = 'DeviceDataChangedError' }
 }
 
 let dbPromise: Promise<IDBDatabase | null> | null = null
@@ -33,7 +33,7 @@ function openDb(): Promise<IDBDatabase | null> {
     try {
       request = indexedDB.open(DB_NAME, DB_VERSION)
     } catch {
-      reject(new UserFacingError('Cihaz veritabanı açılamadı. Diğer Mizan sekmelerini kapatıp yeniden yükle; kayıtların korunuyor.'))
+      reject(new UserFacingError('Cihaz veritabanı açılamadı. Diğer Neta sekmelerini kapatıp yeniden yükle. Kayıtların korunuyor.'))
       return
     }
 
@@ -58,9 +58,9 @@ function openDb(): Promise<IDBDatabase | null> {
       resolve(openConnection)
     }
     request.onerror = () => fail(request.error?.name === 'VersionError'
-      ? 'Bu Mizan sekmesi daha eski bir sürüm kullanıyor. Sayfayı yeniden yükle; kayıtların korunuyor.'
-      : 'Cihaz veritabanı açılamadı. Diğer Mizan sekmelerini kapatıp yeniden yükle; kayıtların korunuyor.')
-    request.onblocked = () => fail('Eski bir Mizan sekmesi cihaz veritabanını kullanıyor. Diğer Mizan sekmelerini kapatıp yeniden yükle; kayıtların korunuyor.')
+      ? 'Bu Neta sekmesi daha eski bir sürüm kullanıyor. Sayfayı yeniden yükle. Kayıtların korunuyor.'
+      : 'Cihaz veritabanı açılamadı. Diğer Neta sekmelerini kapatıp yeniden yükle. Kayıtların korunuyor.')
+    request.onblocked = () => fail('Eski bir Neta sekmesi cihaz veritabanını kullanıyor. Diğer Neta sekmelerini kapatıp yeniden yükle. Kayıtların korunuyor.')
   })
 
   return dbPromise

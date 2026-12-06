@@ -15,8 +15,50 @@ export interface UpdatePolicy {
 
 export type UpdateDecision = 'none' | 'soft' | 'hard' | 'maintenance'
 export type UpdatePlatform = 'web' | 'android' | 'ios'
+export type NativeUpdatePlatform = Exclude<UpdatePlatform, 'web'>
+export type NativeBuildPolicy = { enabled: false } | {
+  enabled: true
+  minimumBuild: number
+  storeUrl: string
+  message: string
+}
 export const UPDATE_CACHE_KEY = 'mizan.update-policy.v1'
 export const UPDATE_DISMISS_KEY = 'mizan.update-dismissed.v1'
+const NATIVE_BUILD_CACHE_PREFIX = 'mizan.native-update.v1.'
+const NATIVE_STORE_URLS: Record<NativeUpdatePlatform, string> = {
+  android: 'https://play.google.com/store/apps/details?id=com.faraday.followfinance',
+  ios: 'https://apps.apple.com/app/id6838442964',
+}
+
+export function parseNativeBuildNumber(value: unknown): number | null {
+  const number = typeof value === 'string' && /^\d{1,16}$/.test(value) ? Number(value) : value
+  return typeof number === 'number' && Number.isSafeInteger(number) && number > 0 ? number : null
+}
+
+export function parseNativeBuildPolicy(raw: Record<string, unknown>, platform: NativeUpdatePlatform): NativeBuildPolicy | null {
+  if (raw.enabled === false || raw.enabled === 'false' || raw.enabled === '' || raw.enabled === undefined) return { enabled: false }
+  if (raw.enabled !== true && raw.enabled !== 'true') return null
+  const minimumBuild = parseNativeBuildNumber(raw.minimumBuild)
+  const storeUrl = NATIVE_STORE_URLS[platform]
+  if (minimumBuild === null || raw.storeUrl !== storeUrl) return null
+  return {
+    enabled: true,
+    minimumBuild,
+    storeUrl,
+    message: typeof raw.message === 'string' ? raw.message.trim().slice(0, 500) : '',
+  }
+}
+
+export function readCachedNativeBuildPolicy(storage: Pick<Storage, 'getItem'>, platform: NativeUpdatePlatform): NativeBuildPolicy | null {
+  try {
+    const raw: unknown = JSON.parse(storage.getItem(NATIVE_BUILD_CACHE_PREFIX + platform) ?? 'null')
+    return raw && typeof raw === 'object' ? parseNativeBuildPolicy(raw as Record<string, unknown>, platform) : null
+  } catch { return null }
+}
+
+export function cacheNativeBuildPolicy(storage: Pick<Storage, 'setItem'>, platform: NativeUpdatePlatform, policy: NativeBuildPolicy): void {
+  try { storage.setItem(NATIVE_BUILD_CACHE_PREFIX + platform, JSON.stringify(policy)) } catch { /* Remote Config also caches activated values. */ }
+}
 
 interface Version { numbers: number[]; prerelease: string[] }
 

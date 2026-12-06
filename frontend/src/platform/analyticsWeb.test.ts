@@ -27,7 +27,7 @@ describe('web measurement metadata', () => {
   it('overrides browser URL and referrer at initialization and on each named event', async () => {
     const api = await import('./analytics')
     await api.setAnalyticsConsent(true)
-    const context = { page_location: 'https://my-finance-webapp-fd.web.app/telemetry', page_referrer: '', page_title: 'Mizan' }
+    const context = { page_location: 'https://my-finance-webapp-fd.web.app/telemetry', page_referrer: '', page_title: 'Neta' }
     expect(sdk.initializeAnalytics).toHaveBeenCalledWith(expect.anything(), {
       config: { ...context, send_page_view: false, allow_ad_personalization_signals: false, allow_google_signals: false },
     })

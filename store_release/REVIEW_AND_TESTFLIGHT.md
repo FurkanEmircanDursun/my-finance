@@ -5,25 +5,25 @@
 **Beta App Description (Türkçe)**
 
 ```text
-Mizan, kişisel harcamalarını, kart ekstrelerini, aylık bütçeni ve varlıklarını takip etmene yardımcı olur. Bu betada yeni tanıtımı, örnek bütçeyi, desteklenen PDF ekstrelerinin önizlemesini ve veri yönetimi seçeneklerini dene. Kendi kayıtlarını başka bir test kullanıcısıyla paylaşma.
+Neta, harcamalarını, kart ekstrelerini, aylık bütçeni ve varlıklarını takip etmene yardımcı olur. Bu betada yenilenen Kokpit'i, işlem takvimini, kart cüzdanını, Plan'ı ve etkileşimli örnek bütçeyi dene. PDF aktarımını örnek ekstreyle test edebilirsin.
 ```
 
 **Beta App Description (English)**
 
 ```text
-Mizan is a personal finance organizer for tracking expenses, card statements, a monthly budget and asset balances. Try the new tour, sample budget, PDF statement preview and privacy controls. Use sample data or statements you are authorized to process.
+Neta is a personal finance organizer for expenses, card statements, monthly budgets, and asset balances. Try the redesigned overview, transaction calendar, card wallet, planning tools, and interactive sample budget. Use sample data or statements you are authorized to process. The app interface is in Turkish.
 ```
 
 **What to Test (Türkçe)**
 
 ```text
-2.9.x veya 3.0.0'dan güncelliyorsan mevcut hesabınla yeniden giriş yap ve kayıtlarını karşılaştır. Ay Özeti'ndeki örnek bütçeyi, bir PDF ekstre önizlemesini, PDF paylaşım menüsünü, işlemlerin kategori grafiklerini ve Ayarlar'daki gizlilik bağlantılarını dene. Harcama ve bakiye değerleri bilgi amaçlıdır.
+Güncellemeden sonra aynı hesapla erişebildiğin kayıtları karşılaştır. Giriş ekranından örnek bütçeyi aç ve harcama limitini değiştir. Kokpit ve Analiz'de ay değiştir, İşlemler'de takvimi aç, Kartlar'da örnek PDF ekstreyi önizle ve Ayarlar'daki veri yönetimini incele.
 ```
 
 **What to Test (English)**
 
 ```text
-For upgrades, sign back in with the same account and compare your synced records. Try the sample budget, monthly categories, statement PDF preview, the Files share action and Settings privacy links. Use a separate account for destructive account-deletion testing.
+After updating, compare the synced records accessible under the same account. Try the sample budget, transaction calendar, monthly categories, statement PDF preview, the Files share action, and the privacy links in Settings. Use a separate account for destructive account-deletion testing.
 ```
 
 **Feedback Email**
@@ -41,13 +41,13 @@ my.firebase.servers@gmail.com
 [Sentetik Kasım 2026 ekstresi](mizan-ornek-ekstre.pdf) yalnızca bu inceleme paketi içindir. Dosyayı App Review ekine yükle ve test cihazında Dosyalar'a kaydet. Önizleme 2 işlem, 300 TL dönem borcu ve 0 TL ayrıştırma farkı göstermelidir. Şablon tanıma için düz yazıyla banka adını kullanır. Logo veya gerçek kişi/kart bilgisi içermez.
 
 ```text
-Mizan is a personal finance organizer. It does not connect to bank accounts, execute payments or trades, offer loans, provide individualized investment advice, or request banking credentials. It has no subscriptions, advertising, or in-app purchases.
+Neta is a Turkish-language personal finance organizer for managing budgets and reviewing card statements. It does not connect to bank accounts, execute payments or trades, offer loans, provide individualized investment advice, or request banking credentials. It has no subscriptions, advertising, or in-app purchases.
 
-The production workspace uses Firebase Authentication. The credentials in this console are for a separate review account. On launch, complete or skip the tour, choose the email option, enter the supplied credentials and continue. An updated install asks the existing user to sign in again. Review and accept the current terms at the prompt. A read-only sample budget is available before sign-in; it never writes to the review account.
+The production workspace uses Firebase Authentication. The credentials in this console are for a separate review account. On launch, tap Geç to skip the tour. The sign-in screen offers an interactive, account-free example under Örnek bütçeyi incele. For the full workspace, return to sign-in, choose E-posta ile devam et, enter the supplied credentials, and follow any first-run terms and setup prompts.
 
-1. Open the monthly overview and inspect the sample budget or the review account's synthetic transactions. Switch to Analysis, view a spending category and change months.
-2. Open Cards and inspect the statement details for the synthetic entries. To exercise PDF import, add a card and choose a supported, fictional statement, review the target card, date range and transaction amounts, then save. No real statement or banking login is required. Repeat import to verify duplicate handling. On iOS, use Files > Share > Mizan to send a PDF directly to the app.
-3. Open the asset view and add a fictional holding. Prices are illustrative and may be delayed. Market data requests contain public instrument codes and do not include a user's balances.
+1. Open Kokpit to inspect the monthly overview. In İşlemler, open the calendar. In Analiz, inspect a spending category and change months.
+2. In Kartlar, add a card and choose the attached synthetic statement to exercise PDF import. Review the target card, date range and amounts, then save. On iOS, use the Neta action in the Files sharing menu to send a PDF to the app.
+3. In Analiz, open Varlıklar and record a fictional holding.
 4. In Settings, open the privacy, terms, support and deletion pages. The account management area contains the permanent deletion flow, which requests reauthentication. Use a separate disposable account for the final destructive action so the supplied review account remains usable.
 ```
 
@@ -60,38 +60,18 @@ Play Console’da kısıtlı işlevler için talimat ekle. Giriş alanlarını e
 **Instruction name**
 
 ```text
-Mizan workspace and sample budget
+Neta workspace and sample budget
 ```
 
 **Any other instructions**
 
 ```text
-Tap Atla. For the sample, tap Giriş yapmadan örnek bütçeyi incele. Return via Giriş yap ve başla. Choose E-posta ile devam et, enter the supplied credentials and tap Devam et. If prompted, read the notices, tick both boxes and tap Onayı kaydet ve devam et. If setup appears, tap Gelirimi sonra ekleyeceğim or Devam et, then Mizan’ı aç. A fresh install needs no PIN. Try İşlem ekle. In Ayarlar > Hesabı yönet > Veri ve hesap, open Hesabımı sil and tap Vazgeç to cancel. No code or payment required.
+Tap Geç to skip the tour. Tap Örnek bütçeyi incele for an account-free sample, then Giriş ekranına dön. Choose E-posta ile devam et and use the supplied review account. Follow any terms and setup prompts. In the workspace, try İşlem ekle and the İşlemler calendar. In Settings, open account management and Hesabımı sil to inspect the deletion flow, then cancel.
 ```
 
-## Ekran görüntüsü planı
+## Ekran görüntüleri
 
-Gerçek 3.1.0 uygulamasını nötr bir saat ve örnek bütçe ya da ayrı sentetik inceleme hesabıyla aç. Tutarlar, danışmanlık mesajı ve tarihler okunur kalsın. Dosya adlarını, banka logolarını, hesap e-postasını, cihaz kimliğini ve bildirimleri kadrajdan çıkar.
-
-| Sıra | Başlık | Görüntü | Alternatif metin |
-| --- | --- | --- | --- |
-| 01 | Aya bir bakış | Ay Özeti, net harcama, kalan bütçe ve kayıtlı dönem | Ay özeti örnek gelir, harcama ve kalan bütçeyi gösteriyor. |
-| 02 | Ekstreni önce incele | Sentetik PDF önizlemesi, dönem, kart ve kayıt adedi | Kaydetmeden önce ekstre dönemini ve işlem özetini gösteren ekran. |
-| 03 | Harcamalarını karşılaştır | Analiz, okunabilir kategori dökümü ve günlük grafik | Örnek harcamalar kategorilere ve günlere ayrılıyor. |
-| 04 | Ayı planla | Bütçe hedefi ve taksit / son ödeme tarihleri | Aylık bütçe hedefi ve örnek yaklaşan ödemeler. |
-| 05 | Varlıklarını bir arada gör | Sentetik altın ve döviz miktarları ile referans fiyat saati | Varlık ekranında örnek altın ve döviz miktarları. |
-
-| Cihaz | Önerilen dikey çözünürlük | Öncelik |
-| --- | --- | --- |
-| iPhone, geniş Dynamic Island | 1320 × 2868 (iPhone 16 Pro Max) | 01–05. Birincil iPhone seti. |
-| iPhone, geniş Face ID | 1284 × 2778 (iPhone 13 Pro Max) | 01–05. Geniş Dynamic Island seti sağlanmazsa gerekli. |
-| iPhone, orta Dynamic Island | 1206 × 2622 (iPhone 16 Pro) | 01–05. İsteğe bağlı ek set. |
-| iPad 13 inç | 2064 × 2752 (iPad Pro 13 inç) | 01, 02 ve 03. iPad desteği için gerekli. Görselleri iPad arayüzünde çek. |
-| Android telefon | 1080 × 1920 | 01–05. Play tanıtımında ilk dört görsel öncelikli. |
-| Android 7 inç tablet | 1080 × 1920 | 01, 02, 03, 04. Küçük tablet arayüzünde doğal boyutla. |
-| Android 10 inç tablet | 1440 × 2560 | 01–05. Geniş arayüz, dönem ve filtre kontrolleri görünür. |
-
-Google Play uygulama simgesi 512 × 512, özellik grafiği 1024 × 500. Mevcut [Mizan simgesi](../frontend/public/mizan-icon-512.png) marka kaynağıdır. Ekran görüntüleri çekim planıdır. Son yüklemede konsolun gösterdiği medya sınıflarına göre doğrula. [Apple ekran ölçüleri](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications), [Google Play görsel kuralları](https://support.google.com/googleplay/android-developer/answer/9866151)
+Kaynaklar ve gereksinimler [mağaza görselleri dosyasında](MEDIA.md).
 
 ## Google Play içerik derecelendirme anketi
 
@@ -105,3 +85,7 @@ Play Console, anket tamamlandığında IARC Hizmet Şartları’nın kabul edild
 - Google Play derecelendirme sonucunu anket verilerine göre üretir. Nihai yaş derecesini konsoldan doğrula.
 
 [Google Play içerik derecelendirmesi](https://support.google.com/googleplay/android-developer/answer/188189) · [IARC Hizmet Şartları](https://web.iarcservices.com/terms)
+
+## Apple yaş derecelendirmesi
+
+Uygulamanın sabit bağlantıları yasal belgeleri, desteği ve kaynak sayfalarını açar. Serbest web gezintisi, herkese açık kullanıcı içeriği, sosyal etkileşim, reklam, yarışma veya kumar akışı bulunmaz. Yerel kullanıcı notları ve özel bulut kayıtları herkese açık içerik oluşturmaz. Yayına gönderimden önce konsoldaki mevcut anketi uygulamanın güncel özellikleriyle karşılaştır ve platformun ürettiği derecelendirmeyi kullan. [Apple yaş derecelendirmesi tanımları](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions)
