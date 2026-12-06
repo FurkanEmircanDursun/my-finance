@@ -1,1 +1,1 @@
-Kokpit, seçili ayın gelirini, net harcamasını ve bütçe durumunu tek yerde gösteriyor. İşlem listesi ile takvim arasında filtreler ve seçili gün korunuyor. Kart, ekstre ve bütçe akışları sadeleşti. Formlarda hata mesajları ve geri alma seçenekleri iyileştirildi.
+Kokpit, seçili ayın gelirini, net harcamasını ve bütçe durumunu tek ekranda sunar. İşlem listesi ile takvim arasında filtreler ve seçili gün korunur. Kart, ekstre ve bütçe akışları sadeleştirildi; form hata mesajları, geri alma seçenekleri ve iOS dağıtım kararlılığı iyileştirildi.

@@ -1,5 +1,21 @@
 # Mizan sürüm teslimi
 
+## 3.2.2 (39) • 6 Aralık 2026 (Hazırlık Taslağı — Push/Yükleme Onayı Bekliyor)
+
+- **Kaynak ve sürüm hizalama.** Dal `feature/tokyo-4.0`. `frontend/package.json`, `frontend/package-lock.json`, `frontend/android/app/build.gradle` (`versionCode 39`, `versionName "3.2.2"`), iOS `App` + `MizanShare` hedefleri (`MARKETING_VERSION = 3.2.2`, `CURRENT_PROJECT_VERSION = 39`) ve [Türkçe sürüm notu](store_release/google-play/tr-TR/changelogs/default.txt) hizalandı.
+- **Kalite ve uyumluluk kapıları.** `npm run typecheck`, `npm run ios:validate`, `npm run build`, `npm run test` (80 dosya, 918/918 geçti; 1 emülatör testi atlandı) geçti. Beş canlı yasal URL (`/gizlilik-politikasi`, `/kvkk`, `/kullanim-kosullari`, `/destek`, `/hesap-silme`) HTTP 200 döndü.
+- **Red riski denetimi ve düzeltme.** `frontend/ios/App/App/Native/PrivacyInfo.xcprivacy` içindeki `NSPrivacyCollectedDataTypeCoarseLocation` sözlüğünde mükerrer `<key>NSPrivacyCollectedDataTypeTracking</key><false/>` anahtarı temizlendi ve plist doğrulaması + `ios:validate` yeniden geçirildi. UIScene yaşam döngüsü (`SceneDelegate.swift` + `UIApplicationSceneManifest`), Sign in with Apple, uygulama içi hesap silme, `ITSAppUsesNonExemptEncryption=false`, Android `targetSdk 36` ve `AD_ID` kaldırma kontrolleri temiz. (`greenlight` CLI bu makinede kurulu olmadığı için statik kurallar doğrudan tarandı; çalışma zamanı akış doğrulaması/Revyl koşulmadı.)
+- **Android imzalı paketler (hazır, yükleme bekliyor).** JDK 21 ile `assembleRelease`, `bundleRelease` ve `uploadCrashlyticsMappingFileRelease` başarılı. Her iki pakette sertifika parmak izi önceki sürümle birebir eşleşti (`cd8aa14a4ef80b19f8568640adf41ccc0e7bdf43473381b363f41f942e6e8015`), 88 web dosyası derleme çıktısıyla doğrulandı, `minSdk 24` / `targetSdk 36`. [APK doğrulaması](artifacts/my-finance-3.2.2-android-release.apk.verification.json)
+  - `artifacts/my-finance-3.2.2-android-release.apk` • SHA-256 `c5c0ffa17e2442705b5c166e277c115b448a5a17259849ea3a5ef8c842fd5883` (4.471.647 bayt)
+  - `artifacts/my-finance-3.2.2-android-release.aab` • SHA-256 `98010062f6b8034627bca4a740d46115253ba49f62f8b9d2bb46ca7ff0926cb4`
+- **iOS CI akışı (push/tag onayı bekliyor).** `.github/workflows/mizan-ios-beta.yml` (`macos-26`, Xcode 26+, Node 24) `3.2.2 (39)` ile uyumlu.
+  - QA imzasız arşiv doğrulaması etiketi: `mizan-ios-qa-v3.2.2-build-39`
+  - TestFlight / App Store Connect yükleme etiketi: `mizan-ios-v3.2.2` (`MIZAN_TESTFLIGHT_UPLOAD=true` depo değişkeni ile)
+  - Not: `mizan-ios-firebase-v3.2.2-build-39` etiketi başka bir dalda mevcut olduğundan Firebase Ad Hoc IPA istenirse `mizan-ios-firebase-v3.2.2-build-39-retry-1` kullanılmalı.
+- **Mağaza konsollarında kalan/engelleyici kalemler.**
+  - **App Store Connect:** **Content Rights Information** (3.2.1'deki Add for Review engelleyicisi — üçüncü taraf piyasa verisi sağlayıcıları için hesap sahibi beyanı, bkz. [MIZAN_CONTENT_RIGHTS.md](docs/MIZAN_CONTENT_RIGHTS.md)); build 39 işlendikten sonra `Mizan Dahili Test` ve App Store Connect `3.2.2` taslağına bağlama, **Export Compliance** (`ITSAppUsesNonExemptEncryption=false`), [inceleme notu](store_release/REVIEW_AND_TESTFLIGHT.md) ve `store_release/mizan-ornek-ekstre.pdf` eki + OTP'siz demo hesap doğrulaması.
+  - **Google Play Console:** `artifacts/my-finance-3.2.2-android-release.aab` yüklemesi; **Finansal özellikler beyanı** (`Support services -> Other`, metin [store_release/README.md](store_release/README.md)), **Data Safety** ([store_release/PRIVACY_FORMS.md](store_release/PRIVACY_FORMS.md)), **App Access** ([store_release/REVIEW_AND_TESTFLIGHT.md](store_release/REVIEW_AND_TESTFLIGHT.md)), **Closed Testing → Production** (kişisel hesap için en az 12 kayıtlı testçi / 14 kesintisiz gün şartı).
+
 ## 3.2.1 (38) • 29 Kasım 2026
 
 - **Kaynak.** Arayüz ve paket sürümü `49e9bd2`. macOS arşiv imzası düzeltmesi `1022c06`. Android paket kimliği `com.faraday.followfinance`. APK sertifikası 3.2.0 ile eşleşti.

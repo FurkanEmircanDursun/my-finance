@@ -150,8 +150,6 @@
       <true/>
       <key>NSPrivacyCollectedDataTypeTracking</key>
       <false/>
-      <key>NSPrivacyCollectedDataTypeTracking</key>
-      <false/>
       <key>NSPrivacyCollectedDataTypePurposes</key>
       <array>
         <string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
