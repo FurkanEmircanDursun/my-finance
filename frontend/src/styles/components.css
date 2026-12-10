@@ -186,7 +186,20 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+.money-value__flow {
+  display: inline-flex;
+  align-items: baseline;
+}
+
 .money-value__fraction {
+  font-size: 0.68em;
+  opacity: 0.62;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.money-value[data-split='true'] number-flow-react::part(fraction-digit),
+.money-value[data-split='true'] number-flow-react::part(decimal) {
   font-size: 0.68em;
   opacity: 0.62;
   font-weight: 500;
@@ -322,7 +335,6 @@
   transform-origin: left;
   transition:
     transform var(--dur-gauge) var(--ease-out),
-    width var(--dur-gauge) var(--ease-out),
     background-color var(--dur-reveal) var(--ease-out);
 }
 
@@ -377,26 +389,26 @@
   z-index: 0;
 }
 
-.physical-card::after {
-  content: '';
-  position: absolute;
-  top: -30%;
-  left: -130%;
-  width: 65%;
-  height: 170%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.06) 45%,
-    rgba(255, 255, 255, 0.14) 50%,
-    rgba(255, 255, 255, 0.05) 55%,
-    transparent 100%
-  );
-  transform: skewX(-22deg);
-  transition: left 620ms var(--ease-out);
-  pointer-events: none;
-  z-index: 1;
-}
+  .physical-card::after {
+    content: '';
+    position: absolute;
+    top: -30%;
+    left: 0;
+    width: 65%;
+    height: 170%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.06) 45%,
+      rgba(255, 255, 255, 0.14) 50%,
+      rgba(255, 255, 255, 0.05) 55%,
+      transparent 100%
+    );
+    transform: translateX(-200%) skewX(-22deg);
+    transition: transform 620ms var(--ease-out);
+    pointer-events: none;
+    z-index: 1;
+  }
 
 @media (hover: hover) and (pointer: fine) {
   .physical-card--interactive:hover {
@@ -404,7 +416,7 @@
     border-color: rgba(255, 255, 255, 0.26);
   }
   .physical-card--interactive:hover::after {
-    left: 150%;
+    transform: translateX(250%) skewX(-22deg);
   }
 }
 
@@ -1235,4 +1247,189 @@
   height: 7px;
   border-radius: 9999px;
   flex-shrink: 0;
+}
+
+/* ── Neta 5.0 Modern Finance Charts (Scrubbing, Waterfall, Accessible Tables) ─ */
+.mizan-scrub-chart {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mizan-scrub-chart__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.mizan-scrub-chart__readout {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mizan-scrub-chart__period {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 560;
+  color: var(--text-muted);
+}
+
+.mizan-scrub-chart__delta {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--bg-sunken);
+  color: var(--text-muted);
+}
+
+.mizan-scrub-chart__delta.is-pos {
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+
+.mizan-scrub-chart__delta.is-neg {
+  background: var(--negative-soft);
+  color: var(--negative);
+}
+
+.mizan-scrub-chart__figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 18px;
+}
+
+.mizan-scrub-chart__metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.mizan-scrub-chart__metric i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.mizan-scrub-chart__metric strong {
+  font-size: 1rem;
+  font-weight: 660;
+  letter-spacing: -0.02em;
+}
+
+.mizan-scrub-chart__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mizan-scrub-chart__axis {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  fill: var(--text-faint);
+}
+
+.mizan-scrub-chart__axis.is-active {
+  fill: var(--text);
+  font-weight: 600;
+}
+
+.mizan-waterfall {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mizan-waterfall__readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+}
+
+.mizan-waterfall__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mizan-waterfall__target-label {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: var(--warning);
+}
+
+.mizan-waterfall__val {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 560;
+  fill: var(--text-muted);
+}
+
+.mizan-sparkline {
+  display: block;
+  flex-shrink: 0;
+}
+
+.mizan-a11y-table {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+
+.mizan-a11y-table summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 0.8rem;
+  font-weight: 550;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.mizan-a11y-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  margin-top: 4px;
+}
+
+.mizan-a11y-table th,
+.mizan-a11y-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  color: var(--text);
+}
+
+.mizan-a11y-table th {
+  color: var(--text-faint);
+  font-weight: 540;
+}
+
+.mizan-a11y-table th:last-child,
+.mizan-a11y-table td:last-child {
+  text-align: right;
 }

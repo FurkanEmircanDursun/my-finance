@@ -13,10 +13,10 @@ export const DEMO_SANKEY_INFLOWS: readonly SankeyFlowItem[] = [
 ]
 
 export const DEMO_SANKEY_OUTFLOWS: readonly SankeyFlowItem[] = [
-  { id: 'rent', label: 'Kira & Aidat', amount: 2600000, color: '#FB7185', kind: 'expense' },
+  { id: 'rent', label: 'Kira & Aidat', amount: 2600000, color: '#F4728A', kind: 'expense' },
   { id: 'market', label: 'Market', amount: 1450000, color: '#F59E0B', kind: 'expense' },
-  { id: 'dining', label: 'Yeme & İçme', amount: 920000, color: '#FBBF24', kind: 'expense' },
-  { id: 'sub', label: 'Abonelikler', amount: 380000, color: '#A78BFA', kind: 'expense' },
+  { id: 'dining', label: 'Yeme & İçme', amount: 920000, color: '#D4AF6A', kind: 'expense' },
+  { id: 'sub', label: 'Abonelikler', amount: 380000, color: '#38BDF8', kind: 'expense' },
   { id: 'savings', label: 'Gelirden kalan', amount: 2850000, color: '#34D399', kind: 'savings' },
 ]
 
@@ -199,6 +199,7 @@ export function PreLoginShowcase() {
                 inflows={DEMO_SANKEY_INFLOWS}
                 outflows={DEMO_SANKEY_OUTFLOWS}
                 totalLabel="Kasım nakit akışı"
+                showTable={false}
                 animated
               />
             </div>
@@ -263,7 +264,7 @@ export function PreLoginShowcase() {
           <span>Açık bankacılık bağlantısı zorunlu değil</span>
         </div>
         <div>
-          <strong>6 Banka + CSV</strong>
+          <strong>10 Banka + CSV</strong>
           <span>Kuruş hassasiyetli dönem mutabakatı</span>
         </div>
       </div>

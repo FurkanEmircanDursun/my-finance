@@ -18,7 +18,15 @@ import { buildRewards } from '../analytics/rewards'
 import { useStore } from '../store/AppStore'
 import { cardOf, type Transaction } from '../domain/types'
 
-export function StatementView({ statementId, onBack }: { statementId: string; onBack: () => void }) {
+export function StatementView({
+  statementId,
+  onBack,
+  privateMode = false,
+}: {
+  statementId: string
+  onBack: () => void
+  privateMode?: boolean
+}) {
   const { state } = useStore()
   const { openImport } = useSheets()
   const [deleting, setDeleting] = useState(false)
@@ -120,7 +128,7 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
               {ledger.printedDebt === null ? (
                 <span className="num">—</span>
               ) : (
-                <MoneyValue value={ledger.printedDebt} />
+                <MoneyValue value={ledger.printedDebt} privateMode={privateMode} />
               )}
             </dd>
           </div>
@@ -139,7 +147,9 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
               {difference !== null ? (
                 <>
                   Kaydedilen harcama, bankanın ekstrede bildirdiği harcamadan{' '}
-                  <strong className="num">{money2(Math.abs(difference))}</strong>{' '}
+                  <strong className="num" data-masked={privateMode ? 'true' : undefined}>
+                    {privateMode ? '••••' : money2(Math.abs(difference))}
+                  </strong>{' '}
                   {difference > 0 ? 'fazla' : 'eksik'}.
                 </>
               ) : (
@@ -164,7 +174,7 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
             </p>
           )}
           {ledger.sections.map((section) => (
-            <Section key={section.id} section={section} />
+            <Section key={section.id} section={section} privateMode={privateMode} />
           ))}
 
           <div className="neta-surface flex flex-wrap items-baseline justify-between gap-2 p-4 sm:gap-3">
@@ -178,8 +188,8 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
                   .replace(/^\+ /, '')}
               </span>
             </span>
-            <span className="num break-all text-title font-semibold text-ink">
-              {money2(ledger.charges)}
+            <span className="num break-all text-title font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+              {privateMode ? '••••' : money2(ledger.charges)}
             </span>
           </div>
         </section>
@@ -196,8 +206,9 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
                 charges={ledger.charges}
                 printedDebt={ledger.printedDebt}
                 rowCount={ledger.rowCount}
+                privateMode={privateMode}
               />
-              {sentence && <p className="mt-3 text-label leading-relaxed text-muted">{sentence}</p>}
+              {sentence && !privateMode && <p className="mt-3 text-label leading-relaxed text-muted">{sentence}</p>}
             </div>
           </details>
 
@@ -207,7 +218,11 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
                 Bonus ve puan hareketleri borç veya harcama hesabına dahil edilmez.
               </p>
               {rewards.programmes.map((programme) => (
-                <RewardsCard key={`${programme.bank}|${programme.programme}`} programme={programme} />
+                <RewardsCard
+                  key={`${programme.bank}|${programme.programme}`}
+                  programme={programme}
+                  privateMode={privateMode}
+                />
               ))}
             </section>
           )}
@@ -218,7 +233,7 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
                 Ekstre bilgileri <ChevronDown size={16} aria-hidden="true" />
               </summary>
               <div>
-                <SummaryFacts summary={statement.summary} showLoyalty={false} />
+                <SummaryFacts summary={statement.summary} showLoyalty={false} privateMode={privateMode} />
               </div>
             </details>
           )}
@@ -228,7 +243,7 @@ export function StatementView({ statementId, onBack }: { statementId: string; on
   )
 }
 
-function Section({ section }: { section: LedgerSection }) {
+function Section({ section, privateMode = false }: { section: LedgerSection; privateMode?: boolean }) {
   const prefix = section.sign > 0 ? '+' : section.sign < 0 ? '−' : ''
   return (
     <section className="statement-lines">
@@ -237,9 +252,8 @@ function Section({ section }: { section: LedgerSection }) {
           {section.label}
           <span className="ml-2 text-label font-normal text-faint">{count(section.count)} satır</span>
         </h3>
-        <span className="num break-all text-right text-title font-semibold text-ink">
-          {prefix}
-          {money2(section.total)}
+        <span className="num break-all text-right text-title font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+          {privateMode ? '••••' : `${prefix}${money2(section.total)}`}
         </span>
       </header>
       {section.sign === 0 && (
@@ -249,14 +263,14 @@ function Section({ section }: { section: LedgerSection }) {
       )}
       <ul className="mizan-scroll-box mizan-scroll-box--lg">
         {section.rows.map((tx) => (
-          <Row key={tx.id} tx={tx} sign={section.sign} />
+          <Row key={tx.id} tx={tx} sign={section.sign} privateMode={privateMode} />
         ))}
       </ul>
     </section>
   )
 }
 
-function Row({ tx, sign }: { tx: Transaction; sign: 1 | -1 | 0 }) {
+function Row({ tx, sign, privateMode = false }: { tx: Transaction; sign: 1 | -1 | 0; privateMode?: boolean }) {
   return (
     <li className="statement-line">
       <CategoryBadge category={tx.category} size="sm" />
@@ -270,17 +284,21 @@ function Row({ tx, sign }: { tx: Transaction; sign: 1 | -1 | 0 }) {
               taksit {tx.installment.current}/{tx.installment.total}
             </Badge>
           )}
-          {tx.reward ? <span className="text-gold">+{money2(tx.reward)} bonus</span> : null}
+          {tx.reward ? (
+            <span className="text-gold" data-masked={privateMode ? 'true' : undefined}>
+              {privateMode ? '•••• bonus' : `+${money2(tx.reward)} bonus`}
+            </span>
+          ) : null}
         </span>
       </span>
       <span
+        data-masked={privateMode ? 'true' : undefined}
         className={clsx(
           'num text-right text-body font-semibold',
           sign < 0 ? 'text-positive' : sign === 0 ? 'text-muted' : 'text-ink',
         )}
       >
-        {sign < 0 ? '−' : ''}
-        {money2(tx.amount)}
+        {privateMode ? '••••' : `${sign < 0 ? '−' : ''}${money2(tx.amount)}`}
       </span>
     </li>
   )

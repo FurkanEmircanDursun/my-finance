@@ -1,7 +1,6 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BarChart3, CalendarRange, RotateCcw, ShieldAlert, Sparkles } from 'lucide-react'
 import { clsx } from 'clsx'
-import { Area, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useFinancialData } from '../store/AppStore'
 import { useSheets } from '../app/sheets'
 import { useNow } from '../app/useNow'
@@ -10,7 +9,7 @@ import { buildLongitudinalAnalysis } from '../analytics/longitudinal'
 import { buildFeeLeakage } from '../analytics/feeLeakage'
 import { planReclassification } from '../domain/reclassify'
 import { addMonths, monthLabel } from '../core/date'
-import { count, money2, moneyCompact } from '../core/money'
+import { count, money2 } from '../core/money'
 import { assetValuationDay } from '../domain/assetsHistory'
 import type { CategoryId } from '../domain/categories'
 import { useFeedback } from '../ui/Feedback'
@@ -18,18 +17,13 @@ import { useAssetValuationCapture } from '../hooks/useAssetValuationCapture'
 import { cachedAssetRates, isQuoteAvailable, refreshAssetRates, type RateSnapshot } from '../platform/rates'
 import { hapticTap } from '../platform/haptics'
 import { Badge, Button, Empty } from '../ui/primitives'
-import { CategoryIcon } from '../ui/CategoryIcon'
-import { InteractiveDonutChart } from '../ui/charts'
+import { ScrubbingCashflowChart, type ScrubbingPoint } from '../ui/ScrubbingCashflowChart'
 import { MoneyValue } from '../ui/MoneyValue'
 import { FinanceNotice } from '../ui/FinanceNotice'
 import {
   AnalysisSegmentSwitch,
-  MoneyTooltip,
   Panel,
   Summary,
-  amount,
-  axis,
-  percentNumber,
   shortMonth,
 } from './analysis/analysisHelpers'
 import { CategoryExplorerPanel, MonthlyCategoryTrendPanel } from './analysis/CategoryExplorerSection'
@@ -38,7 +32,13 @@ import { AnalysisTablesTab } from './analysis/AssetHistorySection'
 import { MonthOverMonthCategoryRadar } from './analysis/MonthOverMonthRadar'
 import './analysis.css'
 
-export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => void }) {
+export function AnalysisView({
+  onNavigate,
+  privateMode = false,
+}: {
+  onNavigate: (view: ViewId) => void
+  privateMode?: boolean
+}) {
   const { transactions, statements, profile, rules, dispatch } = useFinancialData()
   const feedback = useFeedback()
   const { openImport, openEntry, openTransactions } = useSheets()
@@ -52,8 +52,6 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
   const [category, setCategory] = useState<CategoryId | 'all'>('all')
   const [explorerCategory, setExplorerCategory] = useState<CategoryId | null>(null)
   const [rates, setRates] = useState<RateSnapshot | null>(() => cachedAssetRates())
-  const gradSpendId = useId().replace(/:/g, '')
-  const gradIncomeId = useId().replace(/:/g, '')
   const hasHoldings = Boolean(profile.assets?.length)
 
   useEffect(() => {
@@ -218,6 +216,16 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
   }
 
   const hasIncome = Boolean(report?.monthly.some((row) => row.hasIncome))
+  const scrubbingPoints = useMemo<ScrubbingPoint[]>(() => {
+    if (!report) return []
+    const assetByMonth = new Map(report.assetHistory.map((row) => [row.month, row.totalMinor]))
+    return report.monthly.map((row) => ({
+      month: row.month,
+      income: row.hasIncome ? row.income : null,
+      spend: row.hasSpendingEvidence ? row.netSpend : null,
+      netWorth: assetByMonth.get(row.month) ?? null,
+    }))
+  }, [report])
 
   return (
     <div className="analysis-page">
@@ -388,46 +396,48 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
             </Button>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
-              <span className="text-label text-muted">Toplam kesinti</span>
-              <div className="mt-1 text-figure font-semibold text-negative num">
-                <MoneyValue value={scopedFeeLeakage.total} />
-              </div>
+          <dl className="grid divide-y divide-line overflow-hidden rounded-[var(--radius)] border border-line bg-sunken sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="p-3.5">
+              <dt className="text-label text-muted">Toplam kesinti</dt>
+              <dd className="mt-1 text-figure font-semibold text-negative num">
+                <MoneyValue value={scopedFeeLeakage.total} duration={0} privateMode={privateMode} />
+              </dd>
               <span className="mt-0.5 block text-micro text-faint">
                 {scopedFeeLeakage.count} işlem · {scopedFeeLeakage.monthCount} ay
               </span>
             </div>
-            <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
-              <span className="text-label text-muted">Aylık ortalama</span>
-              <div className="mt-1 text-figure font-semibold text-ink num">
-                <MoneyValue value={scopedFeeLeakage.monthlyAverage} />
-              </div>
+            <div className="p-3.5">
+              <dt className="text-label text-muted">Aylık ortalama</dt>
+              <dd className="mt-1 text-figure font-semibold text-ink num">
+                <MoneyValue value={scopedFeeLeakage.monthlyAverage} duration={0} privateMode={privateMode} />
+              </dd>
               <span className="mt-0.5 block text-micro text-faint">
                 Etkilenen: {scopedFeeLeakage.affectedCards.join(', ') || 'Kart ekstreleri'}
               </span>
             </div>
-            <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
-              <span className="text-label text-muted">Yıllıklandırılmış etki</span>
-              <div className="mt-1 text-figure font-semibold text-warning num">
-                <MoneyValue value={scopedFeeLeakage.annualized} />
-              </div>
+            <div className="p-3.5">
+              <dt className="text-label text-muted">Yıllıklandırılmış etki</dt>
+              <dd className="mt-1 text-figure font-semibold text-warning num">
+                <MoneyValue value={scopedFeeLeakage.annualized} duration={0} privateMode={privateMode} />
+              </dd>
               <span className="mt-0.5 block text-micro text-faint">
                 Mevcut ritimle 12 aylık tahmini yük
               </span>
             </div>
-          </div>
+          </dl>
 
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="divide-y divide-line border-t border-line">
             {scopedFeeLeakage.buckets.map((bucket) => (
               <li
                 key={bucket.kind}
-                className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-line bg-sunken px-3 py-2.5 text-label"
+                className="flex min-h-[44px] items-center justify-between gap-2 py-2 text-label"
               >
                 <span className="min-w-0 truncate text-ink">
                   {bucket.label} <small className="text-faint">({bucket.count})</small>
                 </span>
-                <strong className="num shrink-0 font-semibold text-negative">{money2(bucket.total)}</strong>
+                <strong className="num shrink-0 font-semibold text-negative" data-masked={privateMode ? 'true' : undefined}>
+                  {privateMode ? '••••' : money2(bucket.total)}
+                </strong>
               </li>
             ))}
           </ul>
@@ -458,11 +468,17 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
             />
           )}
 
-          {/* Flat Hairline 4-Cell Summary Strip (replaces 4 bento boxes) */}
+          {/* Flat Hairline 4-Cell Summary Strip */}
           <dl className="analysis-summary">
             <Summary
               label="Net harcama"
-              value={report.totals.observedMonths ? <MoneyValue value={report.totals.netSpend} duration={0} /> : '—'}
+              value={
+                report.totals.observedMonths ? (
+                  <MoneyValue value={report.totals.netSpend} duration={0} privateMode={privateMode} />
+                ) : (
+                  '—'
+                )
+              }
               note="Harcamalar eksi iadeler"
               tone={report.totals.netSpend > 0 ? 'negative' : undefined}
             />
@@ -470,7 +486,7 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
               label="Aylık ortalama"
               value={
                 report.totals.averageObservedMonthSpend !== null ? (
-                  <MoneyValue value={report.totals.averageObservedMonthSpend} duration={0} />
+                  <MoneyValue value={report.totals.averageObservedMonthSpend} duration={0} privateMode={privateMode} />
                 ) : (
                   '—'
                 )
@@ -479,13 +495,25 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
             />
             <Summary
               label="Kaydedilen gelir"
-              value={hasIncome ? <MoneyValue value={report.totals.income} duration={0} /> : '—'}
+              value={
+                hasIncome ? (
+                  <MoneyValue value={report.totals.income} duration={0} privateMode={privateMode} />
+                ) : (
+                  '—'
+                )
+              }
               note="Eklenen gelirler"
               tone={hasIncome ? 'positive' : undefined}
             />
             <Summary
               label="Gelirden kalan"
-              value={hasIncome ? <MoneyValue value={report.totals.recordedSurplus} duration={0} /> : '—'}
+              value={
+                hasIncome ? (
+                  <MoneyValue value={report.totals.recordedSurplus} duration={0} privateMode={privateMode} />
+                ) : (
+                  '—'
+                )
+              }
               note="Banka bakiyesi değil"
               tone={
                 hasIncome
@@ -497,139 +525,15 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
             />
           </dl>
 
-          {/* Main 12-Col Chart Grid: High-Contrast Income (Emerald) vs Spend (Crimson-Coral) */}
-          <div className="analysis-main-grid">
-            <Panel
-              title="Gelir ve harcama trendi"
-              description="Kayıt olmayan aylar boş bırakılır; sıfır harcama varsayılmaz."
-            >
-              {report.monthly.some((row) => row.hasRecords) ? (
-                <>
-                  <div className="analysis-legend">
-                    <span>
-                      <i style={{ background: 'var(--series-spend)' }} />
-                      Net harcama
-                    </span>
-                    <span>
-                      <i style={{ background: 'var(--series-income)' }} />
-                      Kaydedilen gelir
-                    </span>
-                  </div>
-                  <div
-                    className="analysis-chart"
-                    role="img"
-                    aria-label="Aylık gelir ve net harcama trend grafiği; kesin değerler aşağıdaki aylık tabloda."
-                  >
-                    <ResponsiveContainer width="100%" height={260}>
-                      <ComposedChart
-                        data={report.monthly.map((row) => ({
-                          ...row,
-                          spending: row.hasSpendingEvidence ? row.netSpend : null,
-                          recordedIncome: row.hasIncome ? row.income : null,
-                        }))}
-                        margin={{ top: 14, right: 12, bottom: 0, left: -6 }}
-                      >
-                        <defs>
-                          <linearGradient id={gradSpendId} x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="var(--series-spend)" stopOpacity={0.22} />
-                            <stop offset="100%" stopColor="var(--series-spend)" stopOpacity={0} />
-                          </linearGradient>
-                          <linearGradient id={gradIncomeId} x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="var(--series-income)" stopOpacity={0.18} />
-                            <stop offset="100%" stopColor="var(--series-income)" stopOpacity={0} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="3 5" />
-                        <XAxis dataKey="month" {...axis} tickFormatter={shortMonth} minTickGap={28} />
-                        <YAxis {...axis} width={58} tickFormatter={(value) => moneyCompact(value)} />
-                        <Tooltip content={<MoneyTooltip />} />
-                        <Area
-                          type="monotone"
-                          dataKey="recordedIncome"
-                          name="Kaydedilen gelir"
-                          stroke="var(--series-income)"
-                          strokeWidth={2.2}
-                          strokeDasharray="6 4"
-                          fill={`url(#${gradIncomeId})`}
-                          dot={{ r: 3.5, fill: 'var(--series-income)', stroke: 'var(--bg-raised)', strokeWidth: 1.5 }}
-                          connectNulls={false}
-                          isAnimationActive={false}
-                        />
-                        <Area
-                          type="monotone"
-                          dataKey="spending"
-                          name="Net harcama"
-                          stroke="var(--series-spend)"
-                          strokeWidth={2.6}
-                          fill={`url(#${gradSpendId})`}
-                          dot={{ r: 3.5, fill: 'var(--series-spend)', stroke: 'var(--bg-raised)', strokeWidth: 1.5 }}
-                          activeDot={{ r: 5.5, fill: 'var(--series-spend)', stroke: 'var(--bg-raised)', strokeWidth: 2 }}
-                          connectNulls={false}
-                          isAnimationActive={false}
-                        />
-                      </ComposedChart>
-                    </ResponsiveContainer>
-                  </div>
-                </>
-              ) : (
-                <p className="analysis-placeholder">İlk kayıtlarından sonra aylık trendin burada görünür.</p>
-              )}
-            </Panel>
+          {/* Chart 2: Interactive Crosshair Scrubbing Cashflow & Net Worth */}
+          <Panel
+            title="Gelir, harcama ve net değer akışı"
+            description="Grafik üzerinde sürükleyerek veya ok tuşlarıyla ay bazında incele; kayıt olmayan aylar boş bırakılır."
+          >
+            <ScrubbingCashflowChart points={scrubbingPoints} privateMode={privateMode} />
+          </Panel>
 
-            <Panel title="Harcama dağılımı" description="Dilime dokunup kategoriyi öne çıkar.">
-              {report.categories.length ? (
-                <div className="analysis-pie">
-                  {donutSlices.length > 0 && (
-                    <div className="analysis-chart" role="img" aria-label="Kategorilere göre harcama dağılımı.">
-                      <InteractiveDonutChart
-                        data={donutSlices}
-                        height={220}
-                        activeId={selectedExplorerCategory}
-                        onSelect={(id) => {
-                          if (id) openCategory(id as CategoryId)
-                          else setCategory('all')
-                        }}
-                        totalLabel="Net dağılım"
-                      />
-                    </div>
-                  )}
-                  <div className="analysis-top-chips" aria-label="Öne çıkan kategoriler">
-                    {report.categories.slice(0, 4).map((row) => (
-                      <button
-                        key={row.id}
-                        type="button"
-                        onClick={() => openCategory(row.id)}
-                        className={clsx(
-                          'analysis-top-chip',
-                          selectedExplorerCategory === row.id && 'is-active',
-                        )}
-                      >
-                        <span style={{ color: row.color }}>
-                          <CategoryIcon category={row.id} size={13} />
-                        </span>
-                        <span className="truncate max-w-[110px]">{row.label}</span>
-                        <span className="num text-muted">
-                          {row.pieValue > 0 ? `%${percentNumber.format(row.share * 100)}` : 'İade'}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                  {report.categoryRefundCredit > 0 && (
-                    <p className="analysis-caption">
-                      Negatif kategori bakiyeleri pastaya eklenmez.{' '}
-                      <span className="num font-semibold text-positive">
-                        {amount(report.categoryRefundCredit)}
-                      </span>{' '}
-                      iade kredisi toplamdan ayrıca düşülür.
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <p className="analysis-placeholder">Dağılım için henüz pozitif net harcama yok.</p>
-              )}
-            </Panel>
-          </div>
-
+          {/* Chart 5: Unified Single Exploding Donut + Sparklines + Synchronized Ledger (Zero Double-Donut) */}
           {report.categories.length > 0 && (
             <CategoryExplorerPanel
               report={report}
@@ -637,6 +541,7 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
               selectedCategory={selectedExplorerCategory}
               explorerTransactions={explorerTransactions}
               overallScope={windowRange === 'all'}
+              privateMode={privateMode}
               onSelectCategory={openCategory}
               onOpenTransactions={openTransactions}
             />
@@ -683,6 +588,7 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
           {deepTab === 'mom' && (
             <MonthOverMonthCategoryRadar
               monthly={report.monthly}
+              privateMode={privateMode}
               onSelectCategory={openCategory}
             />
           )}
@@ -694,18 +600,20 @@ export function AnalysisView({ onNavigate }: { onNavigate: (view: ViewId) => voi
                 transactions={transactions}
                 asOf={asOf}
                 category={activeCategory}
+                privateMode={privateMode}
                 onCategory={setCategory}
               />
 
               <MonthlyCategoryTrendPanel
                 report={report}
                 activeCategory={activeCategory}
+                privateMode={privateMode}
                 onCategoryChange={setCategory}
               />
             </>
           )}
 
-          {deepTab === 'tables' && <AnalysisTablesTab report={report} />}
+          {deepTab === 'tables' && <AnalysisTablesTab report={report} privateMode={privateMode} />}
         </>
       )}
 

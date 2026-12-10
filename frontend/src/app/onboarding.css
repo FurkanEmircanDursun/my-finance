@@ -30,9 +30,11 @@
   transition: color var(--dur-micro) var(--ease-smooth), background-color var(--dur-micro) var(--ease-smooth);
 }
 
-.mizan-onboarding .onb-quiet-action:hover {
-  color: var(--accent-text);
-  background: var(--bg-hover);
+@media (hover: hover) and (pointer: fine) {
+  .mizan-onboarding .onb-quiet-action:hover {
+    color: var(--accent-text);
+    background: var(--bg-hover);
+  }
 }
 
 .mizan-onboarding .onb-layout {
@@ -177,9 +179,11 @@
   transition: color var(--dur-micro), border-color var(--dur-micro), background-color var(--dur-micro);
 }
 
-.onb-preview .onb-income-choices button:hover {
-  color: var(--text);
-  border-color: var(--line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .onb-preview .onb-income-choices button:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+  }
 }
 
 .onb-preview .onb-income-choices button[aria-pressed='true'] {

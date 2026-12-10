@@ -153,11 +153,13 @@ export function CategoryList({
   activeId,
   onSelect,
   limit,
+  privateMode = false,
 }: {
   categories: CategoryStat[]
   activeId?: string | null
   onSelect?: (id: string) => void
   limit?: number
+  privateMode?: boolean
 }) {
   const list = limit ? categories.slice(0, limit) : categories
   const max = Math.max(...list.map((c) => c.total), 1)
@@ -182,17 +184,23 @@ export function CategoryList({
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: stat.color }} />
                   <span className="truncate text-label font-medium text-ink">{stat.label}</span>
                 </span>
-                <span className="num shrink-0 text-label font-semibold text-ink">{money(stat.total)}</span>
+                <span className="num shrink-0 text-label font-semibold text-ink">
+                  {privateMode ? '••••' : money(stat.total)}
+                </span>
               </div>
               <div className="mt-2 flex items-center gap-2.5">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunken">
+                <div className="mizan-progress-track h-1.5 flex-1">
                   <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{ width: `${(stat.total / max) * 100}%`, background: stat.color }}
+                    className="mizan-progress-fill"
+                    style={{
+                      width: '100%',
+                      transform: `scaleX(${privateMode ? 0 : Math.min(1, Math.max(0, stat.total / max))})`,
+                      background: stat.color,
+                    }}
                   />
                 </div>
                 <span className="num w-12 shrink-0 text-right text-label text-faint">
-                  {percent(stat.share * 100)}
+                  {privateMode ? '••' : percent(stat.share * 100)}
                 </span>
               </div>
             </Row>

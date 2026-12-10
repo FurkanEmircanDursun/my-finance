@@ -4,7 +4,7 @@
 
 ## Platform
 
-adaptive (Web Desktop Command Center + iOS / Android Capacitor WebView)
+adaptive
 
 ## Stack
 

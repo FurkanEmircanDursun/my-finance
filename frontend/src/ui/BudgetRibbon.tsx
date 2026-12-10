@@ -8,16 +8,31 @@ export function BudgetRibbon({
   spend,
   scoped,
   onEdit,
+  privateMode = false,
+  elapsedDays,
+  totalDays,
 }: {
   limit: number
   spend: number
   scoped: boolean
   onEdit: () => void
+  privateMode?: boolean
+  elapsedDays?: number
+  totalDays?: number
 }) {
   const ratio = limit > 0 ? Math.max(0, spend / limit) : 0
   const usedPct = Math.round(ratio * 100)
   const over = spend > limit && limit > 0
   const tone = resolveBudgetTone(ratio)
+
+  const projectedMonthEnd =
+    limit > 0 && elapsedDays && totalDays && elapsedDays > 0 && totalDays >= elapsedDays
+      ? Math.round((spend / elapsedDays) * totalDays)
+      : null
+  const idealNow =
+    limit > 0 && elapsedDays && totalDays && totalDays > 0
+      ? Math.round((limit * elapsedDays) / totalDays)
+      : null
 
   return (
     <section
@@ -50,7 +65,7 @@ export function BudgetRibbon({
                   over ? 'text-negative' : 'text-ink'
                 }`}
               >
-                <MoneyValue value={Math.abs(limit - spend)} />
+                <MoneyValue value={Math.abs(limit - spend)} privateMode={privateMode} />
               </div>
               <div className="mt-2 flex items-center gap-1.5 text-label font-medium">
                 {over ? (
@@ -65,10 +80,17 @@ export function BudgetRibbon({
               </div>
             </div>
 
-            <RadialGauge value={Math.min(100, usedPct)} max={100} size={76} strokeWidth={7} tone={tone}>
+            <RadialGauge
+              value={privateMode ? 0 : Math.min(100, usedPct)}
+              max={100}
+              size={76}
+              strokeWidth={7}
+              tone={tone}
+            >
               <RollingNumber
                 value={usedPct}
                 suffix="%"
+                privateMode={privateMode}
                 className="text-body font-semibold text-ink"
               />
             </RadialGauge>
@@ -76,19 +98,43 @@ export function BudgetRibbon({
 
           <div className="mt-5 space-y-2">
             <AnimatedProgress
-              value={spend}
+              value={privateMode ? 0 : spend}
               max={limit}
               tone={tone}
               height={8}
               label="Aylık limit kullanımı"
             />
             <div className="flex flex-wrap items-center justify-between gap-2 text-label text-muted">
-              <span className="num">%{usedPct} kullanıldı</span>
-              <span className="num font-medium text-ink">{money2(limit)} limit</span>
+              <span className="num" data-masked={privateMode ? 'true' : undefined}>
+                {privateMode ? '••% kullanıldı' : `%${usedPct} kullanıldı`}
+              </span>
+              <span className="num font-medium text-ink" data-masked={privateMode ? 'true' : undefined}>
+                {privateMode ? '•••• limit' : `${money2(limit)} limit`}
+              </span>
             </div>
           </div>
 
-          <p className="mt-4 text-label leading-relaxed text-muted">
+          {projectedMonthEnd !== null && idealNow !== null && (
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-label text-muted">
+              <span>
+                İdeal tempo:{' '}
+                <strong className="num text-ink" data-masked={privateMode ? 'true' : undefined}>
+                  {privateMode ? '••••' : money2(idealNow)}
+                </strong>
+              </span>
+              <span>
+                Ay sonu tahmini:{' '}
+                <strong
+                  className={`num ${projectedMonthEnd > limit ? 'text-negative' : 'text-positive'}`}
+                  data-masked={privateMode ? 'true' : undefined}
+                >
+                  {privateMode ? '••••' : money2(projectedMonthEnd)}
+                </strong>
+              </span>
+            </div>
+          )}
+
+          <p className="mt-3 text-label leading-relaxed text-muted">
             {over
               ? 'Limitini veya bu ayın kayıtlarını gözden geçir.'
               : 'Her kayıtta anlık güncellenir. Harcama hızın dengede.'}

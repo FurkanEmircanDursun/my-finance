@@ -50,6 +50,7 @@ export function Select<T extends string = string>({
 }: SelectProps<T>) {
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
+  const [placement, setPlacement] = useState<'bottom' | 'top'>('bottom')
   const [menuStyle, setMenuStyle] = useState<CSSProperties>({})
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -77,6 +78,7 @@ export function Select<T extends string = string>({
     const width = Math.min(Math.max(rect.width, 180), viewportW - 24)
     const left = Math.min(Math.max(12, rect.left), viewportW - width - 12)
 
+    setPlacement(flipUp ? 'top' : 'bottom')
     if (flipUp) {
       setMenuStyle({
         position: 'fixed',
@@ -84,6 +86,7 @@ export function Select<T extends string = string>({
         bottom: viewportH - rect.top + 6,
         width,
         maxHeight: Math.min(maxMenuH, spaceAbove),
+        transformOrigin: 'bottom left',
       })
     } else {
       setMenuStyle({
@@ -92,6 +95,7 @@ export function Select<T extends string = string>({
         top: rect.bottom + 6,
         width,
         maxHeight: Math.min(maxMenuH, Math.max(140, spaceBelow)),
+        transformOrigin: 'top left',
       })
     }
   }, [])
@@ -235,6 +239,7 @@ export function Select<T extends string = string>({
             ref={menuRef}
             id={listboxId}
             role="listbox"
+            data-placement={placement}
             className="mizan-select-popover"
             style={menuStyle}
           >

@@ -17,7 +17,7 @@ export function LegalLink({ document }: { document: LegalDocument }) {
     : item.path
   return (
     <a
-      className="inline-flex min-h-11 items-center text-accent-text underline underline-offset-4 hover:decoration-2"
+      className="inline-flex min-h-11 min-w-11 items-center justify-center px-1 text-accent-text underline underline-offset-4 hover:decoration-2"
       href={href}
       target="_blank"
       rel="noopener noreferrer"

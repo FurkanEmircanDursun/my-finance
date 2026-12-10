@@ -116,23 +116,26 @@
 
 /* Right obsidian stage (always deep obsidian so data & Sankey pop crisply) */
 .access-split__showcase {
-  --bg: #060709;
-  --bg-raised: #0E1014;
-  --bg-sunken: #14171D;
-  --bg-hover: #1C2029;
-  --line: rgba(255, 255, 255, 0.09);
-  --line-strong: rgba(255, 255, 255, 0.16);
+  --bg: #050608;
+  --bg-raised: #0C0E12;
+  --bg-sunken: #13161C;
+  --bg-hover: #1A1E26;
+  --line: rgba(255, 255, 255, 0.085);
+  --line-strong: rgba(255, 255, 255, 0.17);
   --text: #F5F7FA;
-  --text-muted: #9BA3B0;
-  --text-faint: #7E8796;
+  --text-muted: #98A1AE;
+  --text-faint: #768090;
   --positive: #34D399;
-  --negative: #FB7185;
+  --negative: #F4728A;
+  --series-spend: #F4728A;
+  --series-income: #34D399;
+  --info: #38BDF8;
 
   display: flex;
   align-items: center;
   justify-content: center;
   padding: clamp(28px, 4vw, 56px);
-  background: #060709;
+  background: #050608;
   color: #F5F7FA;
   overflow: hidden;
 }
@@ -182,8 +185,8 @@
 }
 
 .prelogin-stage__tabs button {
-  min-height: 34px;
-  padding: 0 11px;
+  min-height: 44px;
+  padding: 0 12px;
   border-radius: 7px;
   font-size: 0.78rem;
   font-weight: 550;
@@ -279,8 +282,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 38px;
-  padding: 0 12px;
+  min-height: 44px;
+  padding: 0 14px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: #14171D;

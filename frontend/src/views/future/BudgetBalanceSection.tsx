@@ -19,6 +19,7 @@ export function BudgetBalanceSection({
   income,
   analysis,
   smartBudgets,
+  privateMode = false,
   onApplyAllSmartBudgets,
   onApplySingleSmartBudget,
   onOpenBudgets,
@@ -33,6 +34,7 @@ export function BudgetBalanceSection({
   income: number
   analysis: Analysis
   smartBudgets?: SmartBudgetPlan
+  privateMode?: boolean
   onApplyAllSmartBudgets?: () => void
   onApplySingleSmartBudget?: (category: CategoryId, limitVal: number, label: string) => void
   onOpenBudgets: () => void
@@ -68,16 +70,16 @@ export function BudgetBalanceSection({
   const ruleSlices = useMemo<DonutSlice[]>(() => {
     const out: DonutSlice[] = []
     if (needTotal > 0) {
-      out.push({ id: 'need', label: 'Zorunlu İhtiyaç (%50 hedef)', value: needTotal, color: '#34D399' })
+      out.push({ id: 'need', label: 'Zorunlu İhtiyaç (%50 hedef)', value: needTotal, color: 'var(--positive)' })
     }
     if (wantTotal > 0) {
-      out.push({ id: 'want', label: 'Esnek / Keyfi (%30 hedef)', value: wantTotal, color: '#D4AF6A' })
+      out.push({ id: 'want', label: 'Esnek / Keyfi (%30 hedef)', value: wantTotal, color: 'var(--gold)' })
     }
     if (otherTotal > 0) {
-      out.push({ id: 'other', label: 'Diğer / Sınıflanmayan', value: otherTotal, color: '#94A3B8' })
+      out.push({ id: 'other', label: 'Diğer / Sınıflanmayan', value: otherTotal, color: 'var(--text-faint)' })
     }
     if (savingsTotal > 0) {
-      out.push({ id: 'save', label: 'Tasarruf / Kalan (%20 hedef)', value: savingsTotal, color: '#60A5FA' })
+      out.push({ id: 'save', label: 'Tasarruf / Kalan (%20 hedef)', value: savingsTotal, color: 'var(--info)' })
     }
     return out
   }, [needTotal, wantTotal, otherTotal, savingsTotal])
@@ -107,24 +109,24 @@ export function BudgetBalanceSection({
         <dl className="future-metrics">
           <div>
             <dt>Harcama limiti</dt>
-            <dd>{hasLimit ? <MoneyValue value={limit} duration={0} /> : 'Belirlenmedi'}</dd>
+            <dd>{hasLimit ? <MoneyValue value={limit} duration={0} privateMode={privateMode} /> : 'Belirlenmedi'}</dd>
           </div>
           <div>
             <dt>{overLimit ? 'Limit aşımı' : hasLimit ? 'Limitten kalan' : 'Net harcama'}</dt>
             <dd className={clsx(overLimit ? 'is-negative' : hasLimit ? 'is-positive' : '')}>
-              {overLimit ? '+' : ''}
-              <MoneyValue value={delta} duration={0} />
+              {overLimit && !privateMode ? '+' : ''}
+              <MoneyValue value={delta} duration={0} privateMode={privateMode} />
             </dd>
           </div>
           <div>
             <dt>Gelir</dt>
             <dd className={income > 0 ? 'is-positive' : ''}>
-              {income > 0 ? <MoneyValue value={income} duration={0} /> : '—'}
+              {income > 0 ? <MoneyValue value={income} duration={0} privateMode={privateMode} /> : '—'}
             </dd>
           </div>
         </dl>
 
-        {hasLimit && (
+        {hasLimit && !privateMode && (
           <div className="future-budget-bar">
             <AnimatedProgress value={spend} max={limit} height={6} />
           </div>
@@ -149,6 +151,7 @@ export function BudgetBalanceSection({
                   height={190}
                   activeId={activeRuleSlice}
                   onSelect={setActiveRuleSlice}
+                  privateMode={privateMode}
                   totalLabel={
                     income > 0
                       ? allPeriods
@@ -166,14 +169,14 @@ export function BudgetBalanceSection({
                     <span className="font-medium text-ink">
                       Zorunlu İhtiyaçlar <small className="font-normal text-faint">≤%50</small>
                     </span>
-                    <span className="num font-semibold text-ink">
-                      %{needPct} · {money2(needTotal)}
+                    <span className="num font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+                      {privateMode ? '••% · ••••' : `%${needPct} · ${money2(needTotal)}`}
                     </span>
                   </div>
                   <AnimatedProgress
-                    value={Math.min(100, needPct)}
+                    value={privateMode ? 0 : Math.min(100, needPct)}
                     max={100}
-                    color="#34D399"
+                    color="var(--positive)"
                     height={5}
                     className="mt-1.5"
                   />
@@ -184,14 +187,14 @@ export function BudgetBalanceSection({
                     <span className="font-medium text-ink">
                       Esnek Harcamalar <small className="font-normal text-faint">≤%30</small>
                     </span>
-                    <span className="num font-semibold text-ink">
-                      %{wantPct} · {money2(wantTotal)}
+                    <span className="num font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+                      {privateMode ? '••% · ••••' : `%${wantPct} · ${money2(wantTotal)}`}
                     </span>
                   </div>
                   <AnimatedProgress
-                    value={Math.min(100, wantPct)}
+                    value={privateMode ? 0 : Math.min(100, wantPct)}
                     max={100}
-                    color={wantPct > 35 ? 'var(--warning)' : '#D4AF6A'}
+                    color={wantPct > 35 ? 'var(--warning)' : 'var(--gold)'}
                     height={5}
                     className="mt-1.5"
                   />
@@ -201,14 +204,14 @@ export function BudgetBalanceSection({
                   <div>
                     <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-label">
                       <span className="font-medium text-ink">Diğer</span>
-                      <span className="num font-semibold text-ink">
-                        %{otherPct} · {money2(otherTotal)}
+                      <span className="num font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+                        {privateMode ? '••% · ••••' : `%${otherPct} · ${money2(otherTotal)}`}
                       </span>
                     </div>
                     <AnimatedProgress
-                      value={Math.min(100, otherPct)}
+                      value={privateMode ? 0 : Math.min(100, otherPct)}
                       max={100}
-                      color="#94A3B8"
+                      color="var(--text-faint)"
                       height={5}
                       className="mt-1.5"
                     />
@@ -221,22 +224,25 @@ export function BudgetBalanceSection({
                       Tasarruf / Kalan <small className="font-normal text-faint">≥%20</small>
                     </span>
                     <span
+                      data-masked={privateMode ? 'true' : undefined}
                       className={clsx(
                         'num font-semibold',
                         deficitTotal > 0 ? 'text-negative' : 'text-positive',
                       )}
                     >
-                      {income > 0
-                        ? deficitTotal > 0
-                          ? `Gelir ${money2(deficitTotal)} aşıldı`
-                          : `%${savePct} · ${money2(savingsTotal)}`
-                        : 'Gelir girilmedi'}
+                      {privateMode
+                        ? '••••'
+                        : income > 0
+                          ? deficitTotal > 0
+                            ? `Gelir ${money2(deficitTotal)} aşıldı`
+                            : `%${savePct} · ${money2(savingsTotal)}`
+                          : 'Gelir girilmedi'}
                     </span>
                   </div>
                   <AnimatedProgress
-                    value={Math.min(100, savePct)}
+                    value={privateMode ? 0 : Math.min(100, savePct)}
                     max={100}
-                    color="#60A5FA"
+                    color="var(--info)"
                     height={5}
                     className="mt-1.5"
                   />
@@ -244,7 +250,11 @@ export function BudgetBalanceSection({
 
                 {analysis.totals.unallocatedRefunds > 0 && (
                   <p className="pt-1 text-micro text-muted">
-                    Kategorisiz {money2(analysis.totals.unallocatedRefunds)} iade kredisi net tasarrufa yansıtıldı.
+                    Kategorisiz{' '}
+                    <span data-masked={privateMode ? 'true' : undefined}>
+                      {privateMode ? '••••' : money2(analysis.totals.unallocatedRefunds)}
+                    </span>{' '}
+                    iade kredisi net tasarrufa yansıtıldı.
                   </p>
                 )}
               </div>
@@ -288,17 +298,21 @@ export function BudgetBalanceSection({
                           <span>{b.label}</span>
                         </span>
                         <Badge tone={over ? 'negative' : warn ? 'warning' : 'positive'}>
-                          {over
-                            ? `${money(b.spent - b.limit)} aşıldı`
-                            : `${money(Math.max(0, b.limit - b.spent))} kaldı`}
+                          {privateMode
+                            ? over
+                              ? 'Aşıldı'
+                              : 'Limit içi'
+                            : over
+                              ? `${money(b.spent - b.limit)} aşıldı`
+                              : `${money(Math.max(0, b.limit - b.spent))} kaldı`}
                         </Badge>
                       </div>
 
-                      <AnimatedProgress value={b.spent} max={b.limit} height={6} />
+                      {!privateMode && <AnimatedProgress value={b.spent} max={b.limit} height={6} />}
 
-                      <div className="future-cat-row__nums num">
-                        <span>{money2(b.spent)} harcandı</span>
-                        <span>/ {money(b.limit)}</span>
+                      <div className="future-cat-row__nums num" data-masked={privateMode ? 'true' : undefined}>
+                        <span>{privateMode ? '•••• harcandı' : `${money2(b.spent)} harcandı`}</span>
+                        <span>/ {privateMode ? '••••' : money(b.limit)}</span>
                       </div>
                     </button>
                   </li>
@@ -326,8 +340,10 @@ export function BudgetBalanceSection({
                     <div className="flex min-h-[54px] items-center justify-between gap-2 rounded-[var(--radius)] border border-line bg-sunken px-3 py-2.5">
                       <div className="min-w-0">
                         <span className="block truncate text-body font-medium text-ink">{sug.label}</span>
-                        <span className="block text-micro text-muted num">
-                          Ort. {money(sug.monthlyAverage)}/ay → Öneri {money(sug.suggestedLimit)}
+                        <span className="block text-micro text-muted num" data-masked={privateMode ? 'true' : undefined}>
+                          {privateMode
+                            ? 'Ort. ••••/ay → Öneri ••••'
+                            : `Ort. ${money(sug.monthlyAverage)}/ay → Öneri ${money(sug.suggestedLimit)}`}
                         </span>
                       </div>
                       <Button
@@ -353,8 +369,8 @@ export function BudgetBalanceSection({
                       <i style={{ background: cat.color }} aria-hidden="true" />
                       <span>{cat.label}</span>
                     </span>
-                    <span className="num shrink-0 text-label font-semibold text-ink">
-                      {money2(cat.total)}
+                    <span className="num shrink-0 text-label font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+                      {privateMode ? '••••' : money2(cat.total)}
                     </span>
                   </li>
                 ))}

@@ -45,7 +45,7 @@ describe('CashflowSankey layout and series', () => {
       outflows: [
         { id: 'rent', label: 'Kira', amount: 4500000, color: '#FB7185' },
         { id: 'market', label: 'Market', amount: 2500000, color: '#FBBF24' },
-        { id: 'tiny', label: 'Abonelik', amount: 120000, color: '#A78BFA' },
+        { id: 'tiny', label: 'Abonelik', amount: 120000, color: '#38BDF8' },
         { id: 'save', label: 'Kalan', amount: 2880000, color: '#34D399' },
       ],
     })

@@ -44,7 +44,7 @@ const GOALS = [
   {
     id: 'assets',
     label: 'Altın ve döviz varlıklarını izlemek',
-    color: '#A78BFA',
+    color: '#D4AF6A',
     icon: Coins,
   },
 ] as const
@@ -52,10 +52,10 @@ const GOALS = [
 const PLAN_ITEMS = [
   { id: 'sankey', label: 'Aylık nakit akışı ve Sankey', color: '#38BDF8', icon: Compass },
   { id: 'pdf', label: 'Cihaz içi PDF ekstre ayrıştırma', color: '#34D399', icon: FileText },
-  { id: 'fees', label: 'Gizli faiz, KKDF/BSMV ve kart karnesi', color: '#FB7185', icon: ShieldAlert },
-  { id: 'recurring', label: 'Düzenli ödeme ve taksit takibi', color: '#F97316', icon: Repeat },
+  { id: 'fees', label: 'Gizli faiz, KKDF/BSMV ve kart karnesi', color: '#F4728A', icon: ShieldAlert },
+  { id: 'recurring', label: 'Düzenli ödeme ve taksit takibi', color: '#FBBF24', icon: Repeat },
   { id: 'budget', label: 'Akıllı kategori ve harcama limitleri', color: '#D4AF6A', icon: Target },
-  { id: 'privacy', label: 'Altın, döviz ve gizlilik kilidi', color: '#A78BFA', icon: LockKeyhole },
+  { id: 'privacy', label: 'Altın, döviz ve gizlilik kilidi', color: '#38BDF8', icon: LockKeyhole },
 ] as const
 
 const STEP_LABELS = ['Karşılama', 'Hedefler', 'Nakit akışı', 'Ekstre tarama', 'Hazırlık'] as const
@@ -346,7 +346,7 @@ export function ReleaseTour({
                   Ekstreni yükle. Yazmakla uğraşma.
                 </h1>
                 <p>
-                  6 büyük banka PDF’i ve CSV dosyaları %100 cihazında ayrıştırılır; harcamalar ve
+                  10 büyük banka PDF’i ve CSV dosyaları %100 cihazında ayrıştırılır; harcamalar ve
                   düzenli ödemeler anında çıkar.
                 </p>
               </div>

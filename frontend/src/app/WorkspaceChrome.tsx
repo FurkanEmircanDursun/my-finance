@@ -1,5 +1,6 @@
 import { Coins, Eye, EyeOff, Plus, Settings2, Upload } from 'lucide-react'
 import { memo } from 'react'
+import { m } from 'motion/react'
 import { Brand, BrandMark } from '../ui/Brand'
 import { hapticTap } from '../platform/haptics'
 import { AccountPanel } from './AccountPanel'
@@ -23,11 +24,13 @@ function NavLink({
   view,
   onSelect,
   rail = false,
+  indicatorGroup,
 }: {
   item: NavItem
   view: ViewId
   onSelect: Navigate
   rail?: boolean
+  indicatorGroup?: 'rail' | 'tablet' | 'bottom'
 }) {
   const { id, label, icon: Icon } = item
   const current = rail
@@ -39,6 +42,22 @@ function NavLink({
         : undefined
   return (
     <RouteLink view={id} onNavigate={onSelect} aria-current={current}>
+      {current && indicatorGroup === 'rail' && (
+        <m.span
+          layoutId="workspace-rail-active"
+          className="workspace-nav__indicator"
+          aria-hidden="true"
+          transition={{ type: 'spring', duration: 0.24, bounce: 0 }}
+        />
+      )}
+      {current && indicatorGroup === 'bottom' && (
+        <m.span
+          layoutId="workspace-bottom-active"
+          className="workspace-bottom-nav__indicator"
+          aria-hidden="true"
+          transition={{ type: 'spring', duration: 0.24, bounce: 0 }}
+        />
+      )}
       <Icon size={18} strokeWidth={current ? 2.1 : 1.75} aria-hidden="true" />
       <span>{label}</span>
     </RouteLink>
@@ -91,7 +110,7 @@ export function WorkspaceRail({
 
       <nav aria-label="Ana gezinme" className="workspace-nav">
         {NAV.map((item) => (
-          <NavLink key={item.id} item={item} view={view} onSelect={onSelect} rail />
+          <NavLink key={item.id} item={item} view={view} onSelect={onSelect} rail indicatorGroup="rail" />
         ))}
       </nav>
 
@@ -102,12 +121,14 @@ export function WorkspaceRail({
             view={view}
             onSelect={onSelect}
             rail
+            indicatorGroup="rail"
           />
           <NavLink
             item={{ id: 'settings', label: 'Ayarlar', icon: Settings2 }}
             view={view}
             onSelect={onSelect}
             rail
+            indicatorGroup="rail"
           />
         </nav>
       </div>
@@ -228,7 +249,7 @@ export const BottomNav = memo(function BottomNav({
       ref={(element) => element?.toggleAttribute('inert', inactive)}
     >
       {NAV.map((item) => (
-        <NavLink key={item.id} item={item} view={view} onSelect={onSelect} />
+        <NavLink key={item.id} item={item} view={view} onSelect={onSelect} indicatorGroup="bottom" />
       ))}
     </nav>
   )

@@ -21,7 +21,7 @@ import { categoryColor, categoryLabel } from '../domain/categories'
 import { portfolioValue, type AssetQuotes } from '../domain/assets'
 import { cachedAssetRates, isQuoteAvailable } from '../platform/rates'
 import { money, money2, percent } from '../core/money'
-import { fullDayLabel } from '../core/date'
+import { daysInMonth, fullDayLabel, monthOf } from '../core/date'
 import { hapticTap } from '../platform/haptics'
 import { MoneyValue } from '../ui/MoneyValue'
 import { Meter } from '../ui/primitives'
@@ -54,6 +54,7 @@ export function Cockpit({
     limit,
     spending,
     upcoming,
+    today,
   } = useOverviewModel()
 
   const recent = useMemo(
@@ -130,6 +131,18 @@ export function Cockpit({
           ? 'positive'
           : 'neutral'
   const savingsPct = income > 0 ? Math.max(0, ((income - spend) / income) * 100) : null
+  const paceSummary = useMemo(() => {
+    if (limit <= 0 || month === 'all' || !/^\d{4}-\d{2}$/.test(month)) return null
+    const total = daysInMonth(month)
+    const todayMonth = monthOf(today)
+    const elapsed =
+      month === todayMonth
+        ? Math.max(1, Math.min(total, Number(today.slice(8, 10)) || 1))
+        : total
+    const idealNow = Math.round((limit * elapsed) / total)
+    const projected = Math.round((spend / elapsed) * total)
+    return { idealNow, projected, elapsed, total }
+  }, [limit, month, spend, today])
 
   const addTransaction = () => {
     hapticTap()
@@ -192,7 +205,9 @@ export function Cockpit({
           />
           <p className="cockpit-strip__sub">
             {income > 0 && savingsPct !== null
-              ? `${percent(savingsPct)} tasarruf · ${spendCount} harcama`
+              ? privateMode
+                ? `•• tasarruf · ${spendCount} harcama`
+                : `${percent(savingsPct)} tasarruf · ${spendCount} harcama`
               : spendCount > 0
                 ? `${spendCount} harcama kaydı`
                 : 'İlk kaydını veya PDF ekstreni ekle'}
@@ -237,7 +252,8 @@ export function Cockpit({
               <div className="cockpit-strip__bar" aria-hidden="true">
                 <span
                   style={{
-                    width: `${ratioBarWidth}%`,
+                    width: '100%',
+                    transform: `scaleX(${privateMode ? 0 : ratioBarWidth / 100})`,
                     background:
                       ratioTone === 'negative'
                         ? 'var(--negative)'
@@ -412,9 +428,13 @@ export function Cockpit({
                   tone={spend > limit ? 'negative' : 'positive'}
                 />
                 <p className="cockpit-budget__caption">
-                  {spend > limit
-                    ? `${money(limit)} aylık limitin üzerindesin`
-                    : `${money(limit)} limitten kalan pay`}
+                  {privateMode
+                    ? spend > limit
+                      ? 'Aylık limitin üzerindesin'
+                      : 'Aylık limitten kalan pay gizli'
+                    : spend > limit
+                      ? `${money(limit)} aylık limitin üzerindesin`
+                      : `${money(limit)} limitten kalan pay`}
                 </p>
                 {!privateMode && (
                   <Meter
@@ -422,6 +442,25 @@ export function Cockpit({
                     max={limit}
                     tone={spend > limit ? 'negative' : spend > limit * 0.8 ? 'warning' : 'positive'}
                   />
+                )}
+                {paceSummary && (
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-micro text-muted">
+                    <span>
+                      İdeal ({paceSummary.elapsed}/{paceSummary.total}. gün):{' '}
+                      <strong className="num text-ink" data-masked={privateMode ? 'true' : undefined}>
+                        {privateMode ? '••••' : money(paceSummary.idealNow)}
+                      </strong>
+                    </span>
+                    <span>
+                      Tahmin:{' '}
+                      <strong
+                        className={`num ${paceSummary.projected > limit ? 'text-negative' : 'text-positive'}`}
+                        data-masked={privateMode ? 'true' : undefined}
+                      >
+                        {privateMode ? '••••' : money(paceSummary.projected)}
+                      </strong>
+                    </span>
+                  </div>
                 )}
               </div>
             ) : (
@@ -467,8 +506,10 @@ export function Cockpit({
                           <i style={{ background: color }} aria-hidden="true" />
                           <span>{categoryLabel(cat.id)}</span>
                         </span>
-                        <span className="cockpit-cat-row__share num">{percent(share)}</span>
-                        <strong className="cockpit-cat-row__amount num">
+                        <span className="cockpit-cat-row__share num" data-masked={privateMode ? 'true' : undefined}>
+                          {privateMode ? '••' : percent(share)}
+                        </span>
+                        <strong className="cockpit-cat-row__amount num" data-masked={privateMode ? 'true' : undefined}>
                           {privateMode ? '••••' : money(cat.total)}
                         </strong>
                       </button>
@@ -616,12 +657,12 @@ function Figure({
         ? 'cockpit-amount--negative'
         : ''
   const className = `cockpit-amount ${prominent ? 'cockpit-amount--lead' : ''} ${toneClass}`.trim()
-  return privateMode ? (
-    <span className={className}>
-      <span aria-hidden="true">••••</span>
-      <span className="sr-only">Tutar gizli</span>
-    </span>
-  ) : (
-    <MoneyValue className={className} value={value} duration={0} />
+  return (
+    <MoneyValue
+      className={className}
+      value={value}
+      duration={prominent ? 340 : 0}
+      privateMode={privateMode}
+    />
   )
 }

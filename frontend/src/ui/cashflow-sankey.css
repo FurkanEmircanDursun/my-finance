@@ -73,9 +73,12 @@
   opacity: 1;
 }
 
-.mizan-sankey__ribbon.is-dimmed,
+.mizan-sankey__ribbon.is-dimmed {
+  opacity: 0.14;
+}
+
 .mizan-sankey__node.is-dimmed {
-  opacity: 0.22;
+  opacity: 0.3;
 }
 
 .mizan-sankey__node {

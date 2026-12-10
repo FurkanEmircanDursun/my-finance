@@ -45,7 +45,7 @@ export function AccessScreen({
                 <rect x="54" y="30" width="12" height="38" rx="2" fill="currentColor" fillOpacity="0.18" />
                 <rect x="74" y="48" width="12" height="20" rx="2" fill="currentColor" fillOpacity="0.10" />
                 <rect x="94" y="22" width="14" height="46" rx="2" fill="currentColor" fillOpacity="0.22" />
-                <rect x="134" y="10" width="12" height="58" rx="2" fill="#34D399" fillOpacity="0.88" />
+                <rect x="134" y="10" width="12" height="58" rx="2" fill="var(--positive)" fillOpacity="0.88" />
                 <rect x="172" y="24" width="14" height="44" rx="2" fill="currentColor" fillOpacity="0.22" />
                 <rect x="194" y="38" width="12" height="30" rx="2" fill="currentColor" fillOpacity="0.16" />
                 <rect x="214" y="32" width="12" height="36" rx="2" fill="currentColor" fillOpacity="0.12" />

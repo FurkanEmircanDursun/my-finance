@@ -269,13 +269,21 @@ export function SpendingView({
           <dl className="space-y-1 border-t border-line bg-sunken px-4 py-3 md:px-5">
             <DetailRow
               label="Kaydedilen gelir"
-              value={money2(totals.income)}
+              value={privateMode ? '••••' : money2(totals.income)}
               note={totals.income > 0 ? 'dönem geliri' : 'eklenmedi'}
             />
-            <DetailRow label="Brüt harcama" value={money2(totals.spend)} note={`${count(meta.spendCount)} işlem`} />
-            <DetailRow label="− İadeler" value={money2(totals.refunds)} />
-            <DetailRow label="= Net harcama" value={money2(totals.netSpend)} />
-            <DetailRow label="Kart borcu ödemesi" value={money2(totals.payments)} note="harcama değil" />
+            <DetailRow
+              label="Brüt harcama"
+              value={privateMode ? '••••' : money2(totals.spend)}
+              note={`${count(meta.spendCount)} işlem`}
+            />
+            <DetailRow label="− İadeler" value={privateMode ? '••••' : money2(totals.refunds)} />
+            <DetailRow label="= Net harcama" value={privateMode ? '••••' : money2(totals.netSpend)} />
+            <DetailRow
+              label="Kart borcu ödemesi"
+              value={privateMode ? '••••' : money2(totals.payments)}
+              note="harcama değil"
+            />
           </dl>
         )}
       </section>
@@ -365,10 +373,12 @@ export function SpendingView({
 
                           <div className="mt-1.5 flex items-center gap-3">
                             <AnimatedProgress value={stat.total} max={denom} color={barColor} height={5} className="flex-1" />
-                            <span className="num shrink-0 text-right text-label text-faint">
-                              {budget
-                                ? `/ ${money(budget.limit)}`
-                                : `${percent(stat.share * 100)} · ${count(stat.count)}`}
+                            <span className="num shrink-0 text-right text-label text-faint" data-masked={privateMode ? 'true' : undefined}>
+                              {privateMode
+                                ? '••'
+                                : budget
+                                  ? `/ ${money(budget.limit)}`
+                                  : `${percent(stat.share * 100)} · ${count(stat.count)}`}
                             </span>
                           </div>
                         </button>
@@ -409,16 +419,20 @@ export function SpendingView({
             monthly.length >= 2
               ? `${count(monthly.length)} ayın gelir, gider ve limit görünümü`
               : latest
-                ? `${monthLabel(latest.month)} · ${money(latest.spend)} / ${money(limit)}`
+                ? privateMode
+                  ? `${monthLabel(latest.month)} · limit gizli`
+                  : `${monthLabel(latest.month)} · ${money(latest.spend)} / ${money(limit)}`
                 : undefined
           }
         >
           {monthly.length >= 2 && (
             <>
-              <div className="mb-3">
-                <TrendPill value={trend.momPct} suffix="son iki tam ay" />
-              </div>
-              <MonthlyFlowChart data={monthly} height={210} showIncome />
+              {!privateMode && (
+                <div className="mb-3">
+                  <TrendPill value={trend.momPct} suffix="son iki tam ay" />
+                </div>
+              )}
+              <MonthlyFlowChart data={monthly} height={210} showIncome privateMode={privateMode} />
               <p className="mt-2 text-label text-faint">Soluk sütunlar kısmi dönemleri gösterir.</p>
             </>
           )}
@@ -426,12 +440,12 @@ export function SpendingView({
             <div className={monthly.length >= 2 ? 'mt-5 space-y-2' : 'space-y-2'}>
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-label text-muted">{monthLabel(latest.month)} · aylık limit</span>
-                <span className="num text-label text-muted">
-                  {money(latest.spend)} / {money(limit)}
+                <span className="num text-label text-muted" data-masked={privateMode ? 'true' : undefined}>
+                  {privateMode ? '•••• / ••••' : `${money(latest.spend)} / ${money(limit)}`}
                 </span>
               </div>
               <Meter
-                value={latest.spend}
+                value={privateMode ? 0 : latest.spend}
                 max={limit}
                 tone={latest.spend > limit ? 'negative' : latest.spend > limit * 0.85 ? 'warning' : 'positive'}
               />

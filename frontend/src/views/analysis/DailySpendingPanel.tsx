@@ -17,12 +17,14 @@ export function DailySpending({
   transactions,
   category,
   asOf,
+  privateMode = false,
   onCategory,
 }: {
   report: LongitudinalAnalysis
   transactions: readonly Transaction[]
   category: CategoryId | 'all'
   asOf: string
+  privateMode?: boolean
   onCategory: (category: CategoryId | 'all') => void
 }) {
   const [selectedMonth, setSelectedMonth] = useState('')
@@ -49,7 +51,7 @@ export function DailySpending({
 
   const chartData = isLongTerm ? longTermPoints : days
   const categoryName = category === 'all' ? 'Net harcama' : categoryLabel(category)
-  const chartColor = report.categories.find((row) => row.id === category)?.color ?? 'var(--accent)'
+  const chartColor = report.categories.find((row) => row.id === category)?.color ?? 'var(--series-spend)'
   const total = !isLongTerm ? compareMonthlySpending(report.monthly, month, 'all') : null
   const selected = !isLongTerm && category !== 'all' ? compareMonthlySpending(report.monthly, month, category) : null
 
@@ -136,6 +138,7 @@ export function DailySpending({
             <figure>
               <div
                 className="analysis-chart"
+                data-private={privateMode ? 'true' : undefined}
                 role="img"
                 aria-label={`${isLongTerm ? 'Tüm dönem' : monthLabel(month)}, ${categoryName}, ${chart === 'line' ? 'çizgi' : 'sütun'} grafiği`}
               >
@@ -156,9 +159,9 @@ export function DailySpending({
                       }
                       minTickGap={isLongTerm ? 24 : 14}
                     />
-                    <YAxis {...axis} width={60} tickFormatter={(value: number) => moneyCompact(value)} />
+                    <YAxis {...axis} width={60} tickFormatter={(value: number) => (privateMode ? '••' : moneyCompact(value))} />
                     <ReferenceLine y={0} stroke="var(--line-strong)" />
-                    <Tooltip content={<MoneyTooltip />} />
+                    <Tooltip content={<MoneyTooltip privateMode={privateMode} />} />
                     {chart === 'line' ? (
                       <Area
                         type="monotone"
@@ -186,7 +189,9 @@ export function DailySpending({
               </div>
               <figcaption className="analysis-caption">
                 {isLongTerm
-                  ? `${count(months.length)} harcama ayı · Toplam ${money2(longTermTotal)} · Aylık ortalama ${money2(longTermAverage)}.`
+                  ? privateMode
+                    ? `${count(months.length)} harcama ayı · Toplam ve ortalama gizli.`
+                    : `${count(months.length)} harcama ayı · Toplam ${money2(longTermTotal)} · Aylık ortalama ${money2(longTermAverage)}.`
                   : 'Gün numarası yatay eksendedir. Kayıt bulunmayan günler grafikte sıfır görünür.'}
               </figcaption>
             </figure>
@@ -201,8 +206,8 @@ export function DailySpending({
           {total && (
             <>
               <div className="analysis-daily-comparisons">
-                <MonthlyBaselines label="Toplam net harcama" comparison={total} />
-                {selected && <MonthlyBaselines label={categoryName} comparison={selected} />}
+                <MonthlyBaselines label="Toplam net harcama" comparison={total} privateMode={privateMode} />
+                {selected && <MonthlyBaselines label={categoryName} comparison={selected} privateMode={privateMode} />}
               </div>
               <p className="analysis-caption">
                 Ortalama, seçili aralıktaki önceki kayıtlı harcama aylarını kapsar. Kısmi aylar ve kapsamı bilinmeyen aylar dahil.
@@ -222,18 +227,23 @@ export function DailySpending({
 function MonthlyBaselines({
   label,
   comparison,
+  privateMode = false,
 }: {
   label: string
   comparison: NonNullable<ReturnType<typeof compareMonthlySpending>>
+  privateMode?: boolean
 }) {
   return (
     <div>
       <h3>
-        {label} <span className="num">{amount(comparison.current)}</span>
+        {label}{' '}
+        <span className="num" data-masked={privateMode ? 'true' : undefined}>
+          {privateMode ? '••••' : amount(comparison.current)}
+        </span>
       </h3>
       <dl>
-        <Baseline label="Önceki aya göre" data={comparison.previous} missing="Önceki ayda kayıt yok" />
-        <Baseline label="Geçmiş ortalamaya göre" data={comparison.average} missing="Önceki aylarda kayıt yok" />
+        <Baseline label="Önceki aya göre" data={comparison.previous} missing="Önceki ayda kayıt yok" privateMode={privateMode} />
+        <Baseline label="Geçmiş ortalamaya göre" data={comparison.average} missing="Önceki aylarda kayıt yok" privateMode={privateMode} />
       </dl>
     </div>
   )
@@ -243,10 +253,12 @@ function Baseline({
   label,
   data,
   missing,
+  privateMode = false,
 }: {
   label: string
   data: { value: number | null; percent: number | null }
   missing: string
+  privateMode?: boolean
 }) {
   const change = data.percent
   const tone = change === null || change === 0 ? '' : change > 0 ? 'text-negative' : 'text-positive'
@@ -259,13 +271,15 @@ function Baseline({
           <span>{missing}</span>
         ) : (
           <>
-            <span className="num">{amount(Math.round(data.value))}</span>
+            <span className="num" data-masked={privateMode ? 'true' : undefined}>
+              {privateMode ? '••••' : amount(Math.round(data.value))}
+            </span>
             {change === null ? (
               <span>Baz tutar sıfır veya negatif</span>
             ) : (
-              <strong className={`analysis-delta num ${tone}`}>
+              <strong className={`analysis-delta num ${tone}`} data-masked={privateMode ? 'true' : undefined}>
                 <Icon size={13} aria-hidden="true" />
-                {pct(change)}
+                {privateMode ? '••%' : pct(change)}
               </strong>
             )}
           </>

@@ -848,14 +848,16 @@ const WorkspaceRouteFrame = memo(function WorkspaceRouteFrame({
                   )}
                   {view === 'transactions' && <TransactionsView privateMode={privateMode} />}
                   {view === 'spending' && <SpendingView onNavigate={onNavigate} onBack={close} privateMode={privateMode} />}
-                  {view === 'analysis' && <AnalysisView onNavigate={onNavigate} />}
-                  {view === 'future' && <FutureView />}
-                  {view === 'cards' && <CardsView onOpenCard={openCardDetail} />}
-                  {view === 'card-detail' && route.cardId && <CardDetailView cardId={route.cardId} onBack={close} />}
-                  {view === 'statement' && route.statementId && (
-                    <StatementView statementId={route.statementId} onBack={close} />
+                  {view === 'analysis' && <AnalysisView onNavigate={onNavigate} privateMode={privateMode} />}
+                  {view === 'future' && <FutureView privateMode={privateMode} />}
+                  {view === 'cards' && <CardsView onOpenCard={openCardDetail} privateMode={privateMode} />}
+                  {view === 'card-detail' && route.cardId && (
+                    <CardDetailView cardId={route.cardId} onBack={close} privateMode={privateMode} />
                   )}
-                  {view === 'assets' && <AssetsView onNavigate={onNavigate} />}
+                  {view === 'statement' && route.statementId && (
+                    <StatementView statementId={route.statementId} onBack={close} privateMode={privateMode} />
+                  )}
+                  {view === 'assets' && <AssetsView onNavigate={onNavigate} privateMode={privateMode} />}
                   {view === 'settings' && <SettingsPage onClose={close} onShowOnboarding={onShowTour} />}
                 </Suspense>
               </StoreActivityBoundary>

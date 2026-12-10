@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applySheetDragResistance, shouldDismissSheetDrag } from './Modal'
+import { applySheetDragResistance, projectSheetPosition, shouldDismissSheetDrag } from './Modal'
 
 describe('mobile bottom-sheet drag-to-dismiss physics', () => {
   it('passes downward drag linearly and applies rubber-band damping to upward over-drag', () => {
@@ -31,5 +31,9 @@ describe('mobile bottom-sheet drag-to-dismiss physics', () => {
 
     // Tiny accidental tap jitter (< 24px) never dismisses even if brief.
     expect(shouldDismissSheetDrag(12, 16, 500)).toBe(false)
+
+    // Apple momentum projection carries a deliberate late flick across the dismiss threshold.
+    expect(projectSheetPosition(32, 0.5)).toBeGreaterThan(250)
+    expect(shouldDismissSheetDrag(32, 400, 500, 0.5)).toBe(true)
   })
 })

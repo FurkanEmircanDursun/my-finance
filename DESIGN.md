@@ -1,53 +1,55 @@
 ---
-title: "Design System: Neta 4.0 — Obsidian & Warm Porcelain Equilibrium"
-version: "4.0"
-updated: "2026-12-06"
+title: "Design System: Neta 5.0 — Ölçü Aleti Disiplini (OLED Obsidian & Warm Stone Porcelain)"
+version: "5.0"
+updated: "2026-12-10"
 colors:
   light:
-    bg: "#F7F6F2"
+    bg: "#F5F4EF"
     bg-raised: "#FFFFFF"
-    bg-sunken: "#EFECE5"
-    bg-hover: "#EAE6DE"
-    bg-active: "#E2DDD3"
-    line: "rgba(12, 14, 18, 0.085)"
-    line-strong: "rgba(12, 14, 18, 0.16)"
-    text: "#0C0E12"
-    text-muted: "#555C68"
-    text-faint: "#78808D"
-    cta: "#0C0E12"
-    cta-hover: "#20242C"
+    bg-sunken: "#ECE9E1"
+    bg-hover: "#E5E1D8"
+    bg-active: "#DCD7CB"
+    line: "rgba(11, 13, 17, 0.085)"
+    line-strong: "rgba(11, 13, 17, 0.18)"
+    text: "#0B0D11"
+    text-muted: "#525965"
+    text-faint: "#676F7D"
+    cta: "#0B0D11"
+    cta-hover: "#1E222A"
     cta-text: "#FFFFFF"
-    accent: "#057A55"
-    accent-hover: "#046848"
-    accent-text: "#046A4A"
-    positive: "#057A55"
-    negative: "#BE123C"
+    accent: "#047857"
+    accent-hover: "#065F46"
+    accent-text: "#047857"
+    positive: "#047857"
+    negative: "#C81E45"
     warning: "#B45309"
     gold: "#9A6B1A"
-    series-income: "#057A55"
+    info: "#0369A1"
+    series-income: "#047857"
     series-spend: "#C81E45"
-    series-neutral: "#64748B"
+    series-neutral: "#475569"
   dark:
-    bg: "#060709"
-    bg-raised: "#0E1014"
-    bg-sunken: "#14171D"
-    bg-hover: "#1B1F27"
+    bg: "#050608"
+    bg-raised: "#0C0E12"
+    bg-sunken: "#13161C"
+    bg-hover: "#1A1E26"
     bg-active: "#222731"
-    line: "rgba(255, 255, 255, 0.08)"
-    line-strong: "rgba(255, 255, 255, 0.16)"
+    line: "rgba(255, 255, 255, 0.085)"
+    line-strong: "rgba(255, 255, 255, 0.17)"
     text: "#F5F7FA"
-    text-muted: "#9BA3B0"
-    text-faint: "#7E8796"
+    text-muted: "#98A1AE"
+    text-faint: "#768090"
     cta: "#F5F7FA"
     cta-hover: "#FFFFFF"
-    cta-text: "#060709"
+    cta-text: "#050608"
     accent: "#34D399"
     accent-hover: "#4ADEA8"
-    accent-text: "#4ADEA8"
+    accent-text: "#34D399"
     positive: "#34D399"
-    negative: "#FB7185"
-    warning: "#F59E0B"
+    negative: "#F4728A"
+    warning: "#FBBF24"
     gold: "#D4AF6A"
+    info: "#38BDF8"
     series-income: "#34D399"
     series-spend: "#F4728A"
     series-neutral: "#94A3B8"
@@ -67,150 +69,102 @@ spacing:
   scale: [4, 6, 8, 12, 16, 20, 24, 32, 40, 48]
   hit-target: "44px"
 components:
-  - "CashflowSankey"
-  - "MerchantBadge (100% Legal On-Device Brand Monogram Engine)"
-  - "HeaderSearch (Cmd+K Command Palette)"
-  - "ReleaseTour (OLED 5-step Pre-Login Onboarding)"
-  - "AccessScreen (50/50 Desktop Split & Full-Bleed iOS Pre-Login)"
-  - "WorkspaceChrome (Desktop 228px Command Rail & Native Translucent Mobile Tab Bar)"
-  - "Cockpit (Multi-Column Desktop Command Center & Zero-Clutter Mobile Cockpit)"
+  - "CashflowSankey (Interactive Flow Isolation + Accessible Table + Full Privacy Mask)"
+  - "ScrubbingCashflowChart (1:1 Crosshair Scrubbing + Income/Net Worth Switch + Haptic Tick)"
+  - "BudgetPaceChart (Ideal Pace Burn-Down + Linear End-of-Month Projection)"
+  - "FinancialCalendarView (4-Level Spending Heatmap + Mobile Day Drawer)"
+  - "CategoryExplorer (Single Exploding Donut + Share Bars + Sparkline + Synchronized Ledger)"
+  - "WhatIfWaterfallChart (Interactive Bridge Waterfall + Gold/FX Provenance)"
+  - "MoneyValue (Zero-CLS @number-flow/react Digit Roller + Privacy Mask)"
+  - "Modal & FlowScreen (Apple Momentum Projection + Interruptible Spring Drawer)"
+  - "MerchantBadge (100% On-Device Brand Monogram Engine)"
+  - "HeaderSearch (0ms Cmd+K Command Palette)"
+  - "WorkspaceChrome (Desktop 228px Command Rail, Tablet Bar & Native Translucent Mobile Dock)"
 ---
 
-# Neta 4.0 Tasarım Sistemi — Obsidian & Warm Porcelain Equilibrium
+# Neta 5.0 Tasarım Sistemi — Ölçü Aleti Disiplini (OLED Obsidian & Warm Stone Porcelain)
 
 ## 1. Overview
 
-**Neta** (*"Paranın en net hâli"*), kişisel finansal denge (gelir, gider, kredi kartı ekstre mutabakatı, abonelikler, taksitler ve altın/döviz portföyü) için tasarlanmış **gizlilik-öncelikli, cihaz-içi PDF ayrıştırmalı** kişisel finans uygulamasıdır.
+**Neta** (*"Paranın en net hâli"*), kişisel finansal denge (gelir, gider, 10 Türk bankası + CSV kredi kartı ekstre mutabakatı, abonelikler, taksitler ve altın/gümüş/döviz portföyü) için tasarlanmış **gizlilik-öncelikli, %100 cihaz-içi PDF ayrıştırmalı** kişisel finans uygulamasıdır.
 
-- **Marka İkonu (Neta Folded-Ribbon `N`):** Saf OLED obisidyen zemin içinde iki keskin beyaz mimari sütunu canlı zümrüt katlanmış akış şeridiyle birleştiren `N` monogramı. Web (`favicon.svg`), iOS `1024×1024` tam taşmalı AppIcon ve Android Adaptive/Monochrome ikonlarının tek kaynağıdır.
-
-Tasarım sistemi **"Ortak Token, Ayrı Yerleşim"** ilkesiyle çalışır:
-- **Görsel Dünya:** Saf OLED siyah / mat obisidyen koyu tema (`#060709` / `#0E1014`) ve sıcak porselen açık tema (`#F7F6F2` / `#FFFFFF`). Kutu-içinde-kutu kalabalığı, istirahat halindeki kart gölgeleri ve süs amaçlı gradyan parlamaları kesinlikle yasaktır; hiyerarşi yalnızca **1px saç kılı çizgiler (hairlines)**, kontrollü boşluk ve keskin tipografiyle kurulur.
-- **Monokrom Komuta Eylemleri:** Birincil aksiyon butonları koyu temada yüksek kontrastlı beyaz (`#F5F7FA`), açık temada kömür siyahıdır (`#0C0E12`). Renk yalnızca canlı finansal veriye ve Mizan semantik sinyallerine (gelir/pozitif, gider/negatif, uyarı, değerli madenler) ayrılır.
+- **Marka İkonu (Neta Folded-Ribbon `N`):** Saf OLED obisidyen zemin içinde iki keskin beyaz mimari sütunu canlı zümrüt katlanmış akış şeridiyle birleştiren `N` monogramı.
+- **Görsel Dünya ("Ölçü Aleti Disiplini"):**
+  - **Koyu Tema (OLED Obsidian):** `#050608` derin obisidyen zemin, `#0C0E12` düz paneller, `#13161C` iç hazneler.
+  - **Açık Tema (Sıcak Taş Porselen):** `#F5F4EF` sıcak taş porselen zemin, `#FFFFFF` düz paneller, `#ECE9E1` iç hazneler.
+  - **Sıfır AI Slop:** Yasak mor/lavanta (`#A78BFA`) tamamen kaldırılmış ve yapısal/abonelik sinyali olarak buz-maviye (`#38BDF8` / `#0369A1`) çekilmiştir. İstirahat halindeki kartlarda gölge (`--shadow-card: none`), 3 katlı kutu-içinde-kutu, dekoratif radial parıltı ve `11px UPPERCASE` mikro başlıklar kesinlikle yasaktır.
+- **Monokrom Komuta Eylemleri:** Birincil aksiyon butonları koyu temada yüksek kontrastlı beyaz (`#F5F7FA`), açık temada kömür siyahıdır (`#0B0D11`). Renk %100 finansal sinyallere ayrılır:
+  - **Gelir / Pozitif:** Zümrüt Yeşili (`#34D399` / `#047857`)
+  - **Harcama / Negatif (`--series-spend`):** Kızıl-Mercan (`#F4728A` / `#C81E45`) — **tüm harcama grafiklerinde standarttır; harcama serisi asla yeşile boyanmaz.**
+  - **Uyarı / Tempo Sapması:** Kehribar (`#FBBF24` / `#B45309`)
+  - **Değerli Maden / Puan:** Sıcak Pirinç (`#D4AF6A` / `#9A6B1A`)
+  - **Yapısal / Abonelik / Bilgi:** Buz-Mavi / Kobalt (`#38BDF8` / `#0369A1`)
 - **Platform Ayrımı (3 Kademeli Adaptive Sistem):**
-  - **Web Masaüstü (`≥ 1100px`) — Komuta Merkezi:** `228px` sabit sol gezinme rayı, anlık (`0ms`) `⌘K` Komut Paleti, 12 sütunlu çok panelli Kokpit / Analiz ızgaraları ve dengeli 2 sütunlu Ayarlar düzeni.
+  - **Web Masaüstü (`≥ 1100px`) — Komuta Merkezi:** Sabit `228px` sol ray, `0ms` `⌘K` Komut Paleti, 12 sütunlu ızgara, dengeli 2 sütunlu Ayarlar.
   - **Tablet (`768px–1099px`) — Yatay Gezinme:** Üst yatay rota şeridi (`.workspace-tablet-nav`), tek/çift sütunlu nefes alan paneller.
-  - **iOS / Android Mobil (`< 768px`) — Tek El Kokpiti:** Saf `#000000` OLED 5 adımlı giriş akışı, tek satırlı üst başlık, yarı saydam yerel alt sekme çubuğu, yatay kaydırmalı cüzdan kartları, gün gruplu işlem defteri ve en az `44 × 44 px` dokunma hedefleri.
+  - **iOS / Android Mobil (`< 768px`, Capacitor 8) — Tek El Kokpiti:** Saf OLED giriş akışı, tek satırlı yarı saydam üst bar, `>=44×44px` dokunma hedefleri, yatay `scroll-snap` kart cüzdanı, gün gruplu işlem defteri + hız duyarlı alt çekmece ve 5 sekmeli yarı saydam alt bar.
 
-### Ekran Sahipliği ve Rotalar (5 Ana Hedef)
-
-| Ekran | Rota | Birincil Görev |
-| --- | --- | --- |
-| Kokpit | `#/overview` | Dönem nakit akışı (**CashflowSankey**), ana bakiye, hızlı ekleme/ekstre, düzenli ödemeler ve son hareketler |
-| İşlemler | `#/transactions` | Liste ve takvim görünümleri, tür/kategori filtreleri, kayıt düzenleme ve silme |
-| Kartlar | `#/cards` | Fiziksel kart cüzdanı, dönem ekstreleri, cihaz-içi PDF yükleme ve kuruş mutabakatı (`#/cards/:id`, `#/statements/:id`) |
-| Plan | `#/future` | Aylık/kategori limitleri (`#/future/budget`), düzenli/yaklaşan ödemeler (`#/future/payments`) ve senaryo (`#/future/scenario`) |
-| Analiz | `#/analysis` | Ortak 3'lü segment (`Trendler \| Ay & Harcama \| Varlıklar`) ile çok aylık trendler, kategori keşfi, Ay Analizi (`#/overview-detail`), Harcama Detayları (`#/spending`) ve Varlıklar (`#/assets` + `Varlık geçmişi`) |
-| Ayarlar | `#/settings` | Tema, PIN/gizlilik kilidi, hesap yönetimi, yedekleme ve bildirim tercihleri |
+### Desteklenen Bankalar (Gerçek Kod Kaynağı — 10 Türk Bankası + CSV/TXT)
+`frontend/src/ingest/banks/` kaynak dizinindeki 10 banka ayrıştırıcısı + CSV/TXT:
+**Akbank (Axess/Wings)**, **Garanti BBVA (Bonus)**, **İş Bankası (Maximum)**, **Halkbank (Paraf)**, **QNB**, **Enpara**, **VakıfBank (World)**, **Albaraka**, **Dünya Katılım**, **TOM Bank** + **Genel CSV / TXT**.
 
 ---
 
 ## 2. Colors
 
-Tüm semantik değişkenler `frontend/src/styles/tokens.css` içinde tek merkezden tanımlanır ve statik yasal sayfalar (`frontend/public/account-information.css`) aynı paleti paylaşır.
+Tüm semantik değişkenler `frontend/src/styles/tokens.css` içinde tek merkezden tanımlanır; statik yasal sayfalar (`frontend/public/account-information.css`) ve `frontend/index.html` `theme-color` meta etiketleri aynı paleti paylaşır.
 
-| Rol | CSS Token | Açık (Warm Porcelain) | Koyu (OLED Obsidian) | Kullanım |
+| Rol | CSS Token | Açık (Sıcak Taş Porselen) | Koyu (OLED Obsidian) | Kullanım |
 | --- | --- | --- | --- | --- |
-| Uygulama zemini | `--bg` | `#F7F6F2` | `#060709` | Ana sayfa zemini |
-| Yükseltilmiş yüzey | `--bg-raised` | `#FFFFFF` | `#0E1014` | Panel, satır grupları, yan ray |
-| İç yüzey | `--bg-sunken` | `#EFECE5` | `#14171D` | Input alanları, pasif sekmeler |
-| Üzerine gelme | `--bg-hover` | `#EAE6DE` | `#1B1F27` | Etkileşimli satır/buton hover |
-| Saç kılı çizgi | `--line` | `rgba(12,14,18,0.085)` | `rgba(255,255,255,0.08)` | Panel çerçevesi ve liste ayraçları |
-| Güçlü çizgi | `--line-strong` | `rgba(12,14,18,0.16)` | `rgba(255,255,255,0.16)` | Hover çerçeve ve seçili kontur |
-| Ana metin | `--text` | `#0C0E12` | `#F5F7FA` | Başlıklar ve tutarlar |
-| İkincil metin | `--text-muted` | `#555C68` | `#9BA3B0` | Açıklamalar ve yardımcı etiketler |
-| Soluk metin | `--text-faint` | `#78808D` | `#7E8796` | Tarih, kısayol rozeti, placeholder |
-| Birincil CTA | `--cta` / `--cta-text` | `#0C0E12` / `#FFFFFF` | `#F5F7FA` / `#060709` | Ana eylem butonları (monokrom) |
-| Gelir / Denge | `--positive` / `--accent` | `#057A55` | `#34D399` | Gelir akışı, pozitif fark, onay |
-| Gider / Kayıp | `--negative` | `#BE123C` | `#FB7185` | Limit aşımı, açık, silme |
-| Uyarı | `--warning` | `#B45309` | `#F59E0B` | Yaklaşan limit, ekstre farkı |
-| Değerli maden | `--gold` | `#9A6B1A` | `#D4AF6A` | Yalnızca Altın/Gümüş/Döviz vurgusu |
-| Grafik — Gelir | `--series-income` | `#057A55` | `#34D399` | Gelir trend çizgisi ve akışı |
-| Grafik — Harcama | `--series-spend` | `#C81E45` | `#F4728A` | Net harcama trend çizgisi ve alanı |
-| Grafik — Nötr | `--series-neutral` | `#64748B` | `#94A3B8` | Karşılaştırma ve yardımcı seriler |
-
-> **Kontrast Kuralı:** Gövde metinleri en az 4.5:1, büyük tutarlar ve durum göstergeleri en az 3:1 WCAG AA kontrastını korur. Saf siyah (`#000000`) OLED tanıtım akışındaki yasal bağlantılar temadan bağımsız olarak `rgba(255,255,255,0.62)` ile yüksek okunabilirlik sağlar.
+| Uygulama zemini | `--bg` | `#F5F4EF` | `#050608` | Ana sayfa zemini |
+| Yükseltilmiş yüzey | `--bg-raised` | `#FFFFFF` | `#0C0E12` | Düz 1px saç kılı paneller |
+| İç hazne | `--bg-sunken` | `#ECE9E1` | `#13161C` | Inputlar, pasif segmentler, çizelge arka planı |
+| Üzerine gelme | `--bg-hover` | `#E5E1D8` | `#1A1E26` | `@media (hover: hover)` etkileşimli hover |
+| Saç kılı çizgi | `--line` | `rgba(11,13,17,0.085)` | `rgba(255,255,255,0.085)` | İstirahat halinde tek ayrım sistemi |
+| Güçlü çizgi | `--line-strong` | `rgba(11,13,17,0.18)` | `rgba(255,255,255,0.17)` | Seçili kontur ve odak sınırı |
+| Ana metin | `--text` | `#0B0D11` | `#F5F7FA` | Başlıklar ve tutarlar |
+| İkincil metin | `--text-muted` | `#525965` | `#98A1AE` | Açıklamalar ve yardımcı etiketler |
+| Soluk metin | `--text-faint` | `#676F7D` | `#768090` | Tarih, kısayol rozeti, eksen etiketi |
+| Birincil CTA | `--cta` / `--cta-text` | `#0B0D11` / `#FFFFFF` | `#F5F7FA` / `#050608` | Ana eylem butonları (monokrom) |
+| Gelir / Pozitif | `--positive` / `--accent` | `#047857` | `#34D399` | Gelir akışı, pozitif fark, mutabakat onayı |
+| Harcama / Negatif | `--negative` / `--series-spend` | `#C81E45` | `#F4728A` | Tüm harcama serileri, limit aşımı, açık |
+| Uyarı / Tempo | `--warning` | `#B45309` | `#FBBF24` | %75–95 limit bandı, yaklaşan kesim |
+| Değerli maden | `--gold` | `#9A6B1A` | `#D4AF6A` | Altın / Gümüş / Döviz ve kart puanları |
+| Yapısal / Abonelik | `--info` | `#0369A1` | `#38BDF8` | Abonelik noktaları, yapısal vurgu (asla mor değil) |
+| Isı haritası | `--heat-1..4` | `rgba(200,30,69,0.08..0.76)` | `rgba(244,114,138,0.12..0.64)` | Takvim harcama yoğunluk matrisi |
 
 ---
 
-## 3. Typography
+## 3. Typography & Numerals
 
-- **Birincil Yazı Tipi:** Yerelde paketlenen **`Geist Variable`** (`@fontsource-variable/geist`, harici Google Fonts CDN çağrısı sıfır). Türkçe harfler (`ğ, ş, ı, İ, ö, ü, ç`) ve Türk Lirası simgesi (`₺`, `U+20BA`) kusursuz çizilir; tablo rakamlarında nokta ve virgül aralığı sıkı ve dengelidir.
-- **Yedek Zinciri:** `-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif`.
-- **Rakam Disiplini:** Tüm finansal tutarlar, yüzdeler, tarihler ve tablo sütunları `font-variant-numeric: tabular-nums lining-nums` (`.num`) kullanır. `MoneyValue` tam ve kuruş kısmını ayrı tipografik vurguda sunar; ekran okuyucuya eksiksiz tek metin (`aria-label`) verir.
-- **Büyük Harfli Mikro Başlık Yasağı:** 11px `text-transform: uppercase` + geniş `letter-spacing` etiketler kullanılmaz; tüm bölüm ve metrik başlıkları doğal cümle düzeninde (`font-weight: 500–600`) yazılır.
-
-| Rol | Boyut | Ağırlık | Satır Yüksekliği | Harf Aralığı |
-| --- | --- | --- | --- | --- |
-| Display / Hero | `clamp(2.125rem, 4vw, 3.125rem)` | `700` | `1.06` | `-0.032em` |
-| Hero Tutar | `clamp(1.875rem, 3.4vw, 2.65rem)` | `700` | `1.08` | `-0.03em` |
-| Sayfa Başlığı | `clamp(1.5rem, 2.2vw, 1.95rem)` | `680` | `1.14` | `-0.028em` |
-| Kart / Metrik Tutarı | `clamp(1.3rem, 1.9vw, 1.7rem)` | `680` | `1.14` | `-0.025em` |
-| Bölüm Başlığı | `1.03125rem` (`16.5px`) | `620` | `1.3` | `-0.016em` |
-| Gövde | `0.9375rem` (`15px`) | `400–500` | `1.52` | `0` |
-| Etiket | `0.78125rem` (`12.5px`) | `500` | `1.35` | `0` |
-| Mikro | `0.6875rem` (`11px`) | `500` | `1.25` | `0.02em` |
+- **Birincil Yazı Tipi:** Yerel `@fontsource-variable/geist` (`tabular-nums lining-nums`, sıfır harici CDN).
+- **Rakam Disiplini:** Büyük tutarlarda sıkı negatif tracking (`-0.032em`), gövdede `0`, tüm rakamlarda `tabular-nums lining-nums`. `MoneyValue` 0-CLS `@number-flow/react` basamak silindiri ve tam `privateMode` maskesi taşır.
+- **Doğal Türkçe Etiketler:** `text-transform: uppercase` 11px mikro başlıklar yasaktır; tüm başlık ve metrik etiketleri doğal cümle düzenindedir.
 
 ---
 
-## 4. Layout
+## 4. Six Modern Interactive Financial Charts & Privacy Mandate
 
-- **4px / 8px Boşluk Izgarası:** `--space-1` (`4px`) ile `--space-12` (`48px`) arası ölçek; masaüstü içerik genişliği `max-width: 1200px`, mobil yatay kenar boşluğu `16px`.
-- **Tek 3 Kademeli Kırılım Sistemi:**
-  - `< 768px` (Mobil): Tek sütun, başparmak ergonomisi, tek satırlı üst başlık, yarı saydam alt sekme çubuğu, `overflow-x: clip`, minimum `44 × 44 px` dokunma hedefleri.
-  - `768px–1099px` (Tablet): Üst yatay rota çubuğu (`.workspace-tablet-nav`), dengeli 1–2 sütunlu akış.
-  - `≥ 1100px` (Masaüstü): `228px` sabit sol komuta rayı + üst araç çubuğu + `⌘K` Komut Paleti + 12 sütunlu ızgara.
-- **Yüzey ve Liste Grameri (Sıfır Bento Slop):** Eski `.bento-hero`, `.bento-card` ve iç içe `FinanceMetric` kutuları kaldırılmıştır. Tüm ekranlar dört yalın yapı taşını kullanır: `.neta-surface` (düz 1px saç kılı panel), `.neta-strip` (yatay/2×2 saç kılı metrik şeridi), `.neta-list` (iç içe kutusuz satır listesi) ve `.neta-section-head` (kompakt bölüm başlığı).
-- **Hareket Disiplini:** Sayfa açılışında dalga dalga zıplayan `Stagger` kademe animasyonları tamamen kaldırılmıştır. Hareket yalnızca basış geri bildirimi (`scale(0.97)` + `hapticTap`), alt sayfa/modal geçişi ve anlamlı veri durumu değişiminde kullanılır.
-- **Mobil Güvenli Alanlar ve Native WebView Sertleştirmesi:** Tüm üst/alt çubuklar ve katmanlar `--safe-top`, `--safe-bottom`, `--safe-left`, `--safe-right` değişkenlerini ve `--hit-target: 44px` minimum dokunma alanını kullanır. Etkileşim yüzeylerinde kazara metin seçimi kapalıdır (`user-select: none`); girdi alanları ve kayıt metinleri (`[data-selectable='true']`) seçilebilir kalır.
+Tüm 6 modern grafik hem Dark/Light AA+ kontrastı, hem `privateMode` tam gizliliği (eksen, tooltip, üst özet, `aria-label`, açılır erişilebilir HTML tablo), hem de boş/iskelet durumlarını zorunlu olarak destekler:
 
----
-
-## 5. Elevation & Depth
-
-- **İstirahat Halinde Düz Yüzeyler:** Tüm kartlar, paneller, metrik şeritleri ve satır grupları `--shadow-card: none`, `--surface-sheen: none` ve `1px solid var(--line)` çerçeveyle ayrışır.
-- **Yalnızca Yüzer Katmanlarda Gölge:** `--shadow-overlay` yalnızca diyaloglar, `⌘K` komut paleti, açılır menüler (popover) ve alt sayfa (sheet) panellerinde kullanılır.
-- **Yarı Saydam Chrome:** Yalnızca mobil yapışkan üst/alt bar ve modal perdesi ölçülü `backdrop-filter: blur(...)` kullanır; sıradan içerik kartlarında cam efekti kullanılmaz.
+1. **CashflowSankey:** Hover/dokunma/klavye ile tek akış yolunu DOM silmeden `%14` sönükleştirme ile izole eder; kategori tıkında `openTransactions({ category })`; ince satırlarda kılavuz lider çizgisi ve açılır erişilebilir tablo.
+2. **Crosshair Scrubbing Nakit Akışı ve Net Değer:** `PointerEvent` + klavye ok tuşlarıyla 1:1 saç kılı kılavuz sürükleme, `Nakit Akışı | Net Değer` geçişi, üst tutar canlı `MoneyValue` güncellemesi ve dönem geçişinde `hapticTap()`.
+3. **Bütçe Tempo ve Burn-Down (`SpendingPulse` & `BudgetRibbon`):** Kesikli ideal günlük tempo vs. gerçekleşen kümülatif harcama + matematiksel doğrusal ay sonu projeksiyonu; akıllı eşik renkleri (`<75%`, `75–95%`, `>95%`).
+4. **Harcama Isı Haritası ve Takvim (`FinancialCalendarView`):** Tema duyarlı 4 kademeli `--heat-1..4` yoğunluk matrisi, `Az → Yoğun` lejantı, 4 olay noktası (Gelir, Kesim, Ödeme, Abonelik) ve mobilde güne dokununca anlık alt çekmece.
+5. **Kategori Keşfi ve Karşılaştırma (`CategoryExplorer`, `MonthOverMonthRadar`):** Tek patlayan Donut (çift donut tekrarı kaldırılmıştır) + yatay pay çubuğu + 6 aylık mikro sparkline + `−%`/`+%` değişim rozeti + çift yönlü senkronize işlem defteri.
+6. **What-If Şelale (`WhatIfScenarioBridge`) ve Altın/Döviz (`AssetsView`):** Kaydırıcı/switch değişimlerine anında tepki veren şelale köprüsü (`Başlangıç → +Portföy → −Kart Borcu → +Mevcut Tempo → +Ek Tasarruf → 12 Ay Sonu`) ve Altın/Gümüş/USD/EUR dağılım çubuğu + dürüst güven rozeti (`Gözlemlenmiş geçmiş` vs `Tahmini canlı kur`).
 
 ---
 
-## 6. Shapes
-
-| Token | Değer | Kullanım |
-| --- | --- | --- |
-| `--radius-xs` | `6px` | Kısayol rozetleri, küçük banka etiketleri |
-| `--radius-sm` | `8px` | Kompakt kontrol butonları, sekme içi göstergeler |
-| `--radius` | `10px` | Input, buton, liste satırı hover |
-| `--radius-lg` | `14px` | `.neta-surface` paneller, analiz blokları, Sankey kartı, gruplu ayarlar |
-| `--radius-xl` | `18px` | Modal, alt sayfa (bottom sheet), fiziksel kart konteyneri |
-| `--radius-pill` | `9999px` | OLED tur CTA hapı, durum rozetleri, segment seçiciler |
-
----
-
-## 7. Components
-
-1. **`CashflowSankey` (`frontend/src/ui/CashflowSankey.tsx`):** Mizan'ın imza görsel bileşeni. Saf SVG kübik Bézier şeritleriyle gelir kaynaklarından merkez denge omurgasına, oradan harcama kategorileri ve gelirden kalana nakit akışını çizer. Kategoriye tıklayınca ilgili işlemlere filtreler; `privateMode` açıkken tutarları maskeler; `sample` modunda dürüstçe `"Örnek veri"` rozeti gösterir.
-2. **`HeaderSearch` (`⌘K` Komut Paleti):** Masaüstünde `⌘K` / `Ctrl+K` ile **sıfır animasyonla (`0ms`)** anında açılır; hızlı eylemler, 5 ana görünüm, kartlar ve işlemler arasında klavyeyle gezilir. Mobilde tek 44×44 arama düğmesine indirgenir.
-3. **`ReleaseTour` (OLED 5 Adımlı Giriş Turu):** Saf `#000000` zemin üzerinde yükselen denge eğrisi → çoklu hedef seçimi → canlı `CashflowSankey` → canlı `Ekstre_Kasim.pdf` tarama demosu → `0%→100%` hazırlık halkası. Sahte yıldız/yorum veya sahte paywall içermez.
-4. **`AccessScreen` & `PreLoginShowcase`:** Masaüstünde sol auth + sağ canlı obisidyen 3 sekmeli ürün vitrini (`Nakit Akışı | PDF Ekstre | Varlık & Gizlilik`). Mobilde dikey ortalanmış minimal ufuk grafiği, `%100 Cihaz İçi · Sıfır Şifre` güven şeridi ve doğrudan giriş.
-5. **`MerchantBadge` & `TransactionItem` (`frontend/src/ui/MerchantBadge.tsx`, `merchantBrand.ts`):** %100 cihaz içi, sıfır ağ çağrılı ve App Store §5.2.1 uyumlu marka monogram motoru. 85+ popüler TR ve global işyeri (Migros, Netflix, Spotify, Trendyol, Getir, Shell, THY, Apple, Turkcell vb.) için tescilli SVG logo kopyalamadan yüksek kontrastlı kurumsal renk + tipografik harf rozeti üretir; tanınmayan yerel işletmelerde düz tintli `CategoryIcon`'a düşer. Banka etiketleri (`BankLogoBadge`) kopyalanmış banka logosu yerine sade `7px` banka renk noktası kullanır.
-6. **`Modal` & `FlowScreen`:** Masaüstünde merkezli diyalog, mobilde parmakla sürüklenerek kapanabilen alt sayfa / tam ekran katman; LIFO overlay yığınıyla Android geri tuşu uyumlu.
-
----
-
-## 8. Do's and Don'ts
+## 5. Do's and Don'ts
 
 ### Yap (Do)
-- Her yeni yüzeyde `tokens.css` semantik değişkenlerini kullan; açık/koyu tema tutarlılığını otomatik koru.
-- Tüm tutarlarda `MoneyValue` veya `.num` (`tabular-nums`) kullan ve `privateMode` gizlilik maskesine uy.
-- Dokunma hedeflerini en az `44 × 44 px` tut; buton basışlarında `scale(0.97)` ve `hapticTap()` kullan.
-- Yalnızca GPU-kompozit özellikleri (`transform`, `opacity`, `clip-path`, `stroke-dashoffset`) canlandır.
-- Örnek/demo verileri her zaman `"Örnek veri"` etiketiyle açıkça işaretle.
+- Tüm renk, çizgi ve ısı katmanlarını `tokens.css` değişkenlerinden oku; `privateMode` değerini her ekrana, grafiğe, tooltip'e, `aria-label`'a ve açılır tabloya eksiksiz ilet.
+- Tüm harcama serilerinde `--series-spend` (`#F4728A` / `#C81E45`), tüm gelir serilerinde `--series-income` (`#34D399` / `#047857`) kullan.
+- Dokunma hedeflerini en az `44 × 44 px` tut; hover kurallarını `@media (hover: hover) and (pointer: fine)` ile sınırla.
+- Yalnızca GPU-kompozit özellikleri (`transform`, `opacity`, `clip-path`, SVG `stroke-dashoffset`) canlandır.
 
 ### Yapma (Don't)
-- **Asla** kart içinde kutulu alt kart (card-in-card), `.bento-hero` / `.bento-card` şablonu, sayfa açılışında `Stagger` dalga animasyonu, istirahat halindeki kartlarda `box-shadow` veya dekoratif radial glow kullanma.
-- **Asla** `transition: all`, elastik/yaylı overshoot eğrisi (`cubic-bezier` `y > 1`) veya `scale(0)` giriş animasyonu kullanma.
-- **Asla** `⌘K` komut paletine veya anlık klavye kısayollarına giriş animasyonu gecikmesi koyma.
-- **Asla** 11px `uppercase` mikro başlıklar kullanma.
-- **Asla** `frontend/src/core/`, `domain/`, `analytics/`, `ingest/`, `sync/`, Android/iOS Share Extension veya Firestore v3 güvenlik kurallarına UI değişikliği bahanesiyle dokunma.
-- **Asla** doğrulanmamış değerlendirme sayısı, sahte sosyal kanıt veya uydurma özellik iddiası ekleme.
+- **Asla** `#A78BFA` mor/lavanta, `transition: all`, `transition: width`, `scale(0)` giriş animasyonu, istirahat kartlarında `box-shadow`, 3 katlı kutu-içinde-kutu veya `.bento-card` kullanma.
+- **Asla** `⌘K` komut paletine giriş animasyonu ekleme (`0ms`).
+- **Asla** `frontend/src/core/`, `domain/`, `analytics/`, `ingest/`, `sync/`, `firebase/` çekirdeğini UI yenilemesi nedeniyle değiştirme.

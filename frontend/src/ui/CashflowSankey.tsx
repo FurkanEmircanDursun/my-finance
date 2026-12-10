@@ -22,6 +22,7 @@ export interface CashflowSankeyProps {
   animated?: boolean
   compact?: boolean
   sample?: boolean
+  showTable?: boolean
   onSelectOutflow?: (item: SankeyFlowItem) => void
   className?: string
 }
@@ -306,7 +307,7 @@ export function buildMonthlySankeySeries({
       id: 'other-grouped',
       label: `Kalan (${rest.length})`,
       amount: restTotal,
-      color: '#7E8796',
+      color: 'var(--series-neutral)',
       kind: 'expense',
     })
   }
@@ -317,7 +318,7 @@ export function buildMonthlySankeySeries({
       id: 'net-spend',
       label: 'Net harcama',
       amount: netSpend,
-      color: '#FB7185',
+      color: 'var(--series-spend)',
       kind: 'expense',
     })
   }
@@ -330,7 +331,7 @@ export function buildMonthlySankeySeries({
       id: 'income',
       label: 'Kaydedilen gelir',
       amount: income,
-      color: '#34D399',
+      color: 'var(--series-income)',
       kind: 'income',
     })
     if (income > outCatSum) {
@@ -338,7 +339,7 @@ export function buildMonthlySankeySeries({
         id: 'savings',
         label: 'Gelirden kalan',
         amount: income - outCatSum,
-        color: '#34D399',
+        color: 'var(--series-income)',
         kind: 'savings',
       })
     } else if (outCatSum > income) {
@@ -346,7 +347,7 @@ export function buildMonthlySankeySeries({
         id: 'deficit',
         label: 'Gelir üstü harcama',
         amount: outCatSum - income,
-        color: '#FB7185',
+        color: 'var(--series-spend)',
         kind: 'deficit',
       })
     }
@@ -355,7 +356,7 @@ export function buildMonthlySankeySeries({
       id: 'total-spend',
       label: 'Toplam harcama',
       amount: outCatSum,
-      color: '#9BA3B0',
+      color: 'var(--series-neutral)',
       kind: 'expense',
     })
   }
@@ -371,6 +372,7 @@ export function CashflowSankey({
   animated = false,
   compact = false,
   sample = false,
+  showTable = !compact && !sample,
   onSelectOutflow,
   className,
 }: CashflowSankeyProps) {
@@ -399,6 +401,7 @@ export function CashflowSankey({
 
   return (
     <div
+      data-private={privateMode ? 'true' : undefined}
       className={clsx(
         'mizan-sankey',
         animated && 'mizan-sankey--animated',
@@ -430,7 +433,7 @@ export function CashflowSankey({
           viewBox={`0 0 ${layout.width} ${layout.height}`}
           className="mizan-sankey__svg"
           role="img"
-          aria-label={`${totalLabel}: ${money(layout.total)}`}
+          aria-label={privateMode ? `${totalLabel}: gizli` : `${totalLabel}: ${money(layout.total)}`}
         >
           <defs>
             {[...layout.inflowRibbons, ...layout.outflowRibbons].map((ribbon) => (
@@ -539,10 +542,12 @@ export function CashflowSankey({
             />
           )}
 
-          {/* Right outflow bars + crisp right-aligned legend labels */}
+          {/* Right outflow bars + leader lines for thin bars + crisp right-aligned legend labels */}
           {layout.outflowNodes.map((node) => {
             const dimmed = activeId !== null && activeId !== node.id
             const interactive = Boolean(onSelectOutflow && node.categoryId)
+            const barCenterY = node.y + node.h / 2
+            const needsLeader = Math.abs(node.labelY - barCenterY) > 4
             return (
               <g
                 key={node.id}
@@ -553,7 +558,11 @@ export function CashflowSankey({
                 )}
                 role={interactive ? 'button' : undefined}
                 tabIndex={interactive ? 0 : undefined}
-                aria-label={`${node.label}: ${privateMode ? 'gizli' : money2(node.amount)} (${percent(node.share)})`}
+                aria-label={
+                  privateMode
+                    ? `${node.label}: gizli`
+                    : `${node.label}: ${money2(node.amount)} (${percent(node.share)})`
+                }
                 onMouseEnter={() => setActiveId(node.id)}
                 onMouseLeave={() => setActiveId(null)}
                 onFocus={() => setActiveId(node.id)}
@@ -574,6 +583,15 @@ export function CashflowSankey({
                   rx={4}
                   fill={node.color}
                 />
+                {needsLeader && (
+                  <path
+                    d={`M ${(layout.rightX + layout.barWidth + 1).toFixed(1)} ${barCenterY.toFixed(1)} L ${(layout.rightX + layout.barWidth + 7).toFixed(1)} ${node.labelY.toFixed(1)}`}
+                    stroke="var(--line-strong)"
+                    strokeWidth="1"
+                    fill="none"
+                    aria-hidden="true"
+                  />
+                )}
                 <g transform={`translate(${layout.rightX + layout.barWidth + 10}, ${node.labelY})`}>
                   <text className="mizan-sankey__svg-label" dy="-1">
                     {node.label.length > (compact ? 14 : 20)
@@ -590,7 +608,41 @@ export function CashflowSankey({
         </svg>
       </div>
 
-      {/* Keep compact SVG clean — mobile category breakdown list below handles 44px thumb tapping */}
+      {showTable && (
+        <details className="mizan-a11y-table">
+          <summary>Nakit akışı verilerini tablo olarak aç</summary>
+          <div className="overflow-x-auto">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Kalem</th>
+                  <th scope="col">Tür</th>
+                  <th scope="col">Tutar</th>
+                  <th scope="col">Pay</th>
+                </tr>
+              </thead>
+              <tbody>
+                {layout.inflowNodes.map((node) => (
+                  <tr key={`tbl-in-${node.id}`}>
+                    <td>{node.label}</td>
+                    <td>Giriş</td>
+                    <td className="num">{privateMode ? '••••' : money2(node.amount)}</td>
+                    <td className="num">{privateMode ? '••' : percent(node.share)}</td>
+                  </tr>
+                ))}
+                {layout.outflowNodes.map((node) => (
+                  <tr key={`tbl-out-${node.id}`}>
+                    <td>{node.label}</td>
+                    <td>{node.kind === 'savings' ? 'Kalan' : 'Çıkış'}</td>
+                    <td className="num">{privateMode ? '••••' : money2(node.amount)}</td>
+                    <td className="num">{privateMode ? '••' : percent(node.share)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
     </div>
   )
 }

@@ -71,10 +71,18 @@ interface EquationProps {
   charges: Money
   printedDebt: Money | null
   rowCount?: number
+  privateMode?: boolean
 }
 
 /** previous balance − payments + charges = debt, one line each. */
-export function LedgerEquation({ previousBalance, payments, charges, printedDebt, rowCount }: EquationProps) {
+export function LedgerEquation({
+  previousBalance,
+  payments,
+  charges,
+  printedDebt,
+  rowCount,
+  privateMode = false,
+}: EquationProps) {
   const lines: Array<{ sign: string; label: string; value: Money | null; note?: string; strong?: boolean }> = [
     { sign: '', label: 'Önceki bakiye', value: previousBalance },
     { sign: '−', label: 'Ödemeler', value: payments },
@@ -99,8 +107,11 @@ export function LedgerEquation({ previousBalance, payments, charges, printedDebt
             {line.label}
             {line.note && <span className="ml-2 text-label font-normal text-faint">{line.note}</span>}
           </dt>
-          <dd className={clsx('num shrink-0 text-body', line.strong ? 'font-semibold text-ink' : 'text-ink')}>
-            {line.value === null ? '—' : money2(line.value)}
+          <dd
+            data-masked={privateMode ? 'true' : undefined}
+            className={clsx('num shrink-0 text-body', line.strong ? 'font-semibold text-ink' : 'text-ink')}
+          >
+            {line.value === null ? '—' : privateMode ? '••••' : money2(line.value)}
           </dd>
         </div>
       ))}

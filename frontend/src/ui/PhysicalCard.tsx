@@ -171,6 +171,7 @@ export function PhysicalCard({
   animatedAmount = true,
   interactive = false,
   compact = false,
+  privateMode = false,
   className = '',
 }: {
   bank: string
@@ -184,6 +185,7 @@ export function PhysicalCard({
   animatedAmount?: boolean
   interactive?: boolean
   compact?: boolean
+  privateMode?: boolean
   className?: string
 }) {
   const bankId = identifyBank(bank) ?? 'other'
@@ -227,10 +229,12 @@ export function PhysicalCard({
         {amount !== undefined && (
           <div className="physical-card__amount">
             <strong>
-              {amount === null ? (
+              {privateMode ? (
+                <span className="num">••••</span>
+              ) : amount === null ? (
                 <span className="num">—</span>
               ) : animatedAmount ? (
-                <MoneyValue value={amount} />
+                <MoneyValue value={amount} privateMode={privateMode} />
               ) : (
                 <span className="num">{money2(amount)}</span>
               )}

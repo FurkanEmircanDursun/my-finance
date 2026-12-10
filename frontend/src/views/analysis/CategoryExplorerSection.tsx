@@ -10,7 +10,7 @@ import type { Transaction } from '../../domain/types'
 import { Field } from '../../ui/primitives'
 import { Select } from '../../ui/Select'
 import { CategoryIcon } from '../../ui/CategoryIcon'
-import { InteractiveDonutChart, type DonutSlice } from '../../ui/charts'
+import { CategorySparkline, InteractiveDonutChart, type DonutSlice } from '../../ui/charts'
 import { MoneyTooltip, Panel, amount, axis, pct, percentNumber, shortMonth } from './analysisHelpers'
 
 export function CategoryExplorerPanel({
@@ -19,6 +19,7 @@ export function CategoryExplorerPanel({
   selectedCategory,
   explorerTransactions,
   overallScope,
+  privateMode = false,
   onSelectCategory,
   onOpenTransactions,
 }: {
@@ -27,56 +28,86 @@ export function CategoryExplorerPanel({
   selectedCategory: CategoryId | null
   explorerTransactions: readonly Transaction[]
   overallScope: boolean
+  privateMode?: boolean
   onSelectCategory: (id: CategoryId) => void
   onOpenTransactions: (query: { category: CategoryId; title?: string; overall: boolean }) => void
 }) {
   const selectedRow = report.categories.find((row) => row.id === selectedCategory) ?? null
+  const recentSixMonths = report.monthly.filter((m) => m.hasSpendingEvidence).slice(-6)
+  const moverMap = new Map(report.categoryMovers.map((m) => [m.id, m.deltaPct]))
 
   return (
     <Panel
-      title="Kategori Dağılımı & Harcamalar"
-      description="Soldan bir dilim veya kategori seç; seçili kategorinin harcamaları sağda kaydırılabilir listede anında sıralanır."
+      title="Kategori keşfi ve harcamalar"
+      description="Bir dilim veya kategori seç; 6 aylık eğilim, pay ve harcama defteri çift yönlü senkronize olur."
     >
       <div className="analysis-explorer-grid">
         <div className="analysis-explorer-left">
           {donutSlices.length > 0 && (
             <InteractiveDonutChart
               data={donutSlices}
-              height={188}
+              height={208}
               activeId={selectedCategory}
+              privateMode={privateMode}
               onSelect={(id) => {
                 if (id) onSelectCategory(id as CategoryId)
               }}
-              totalLabel="Kategori payı"
+              totalLabel="Net dağılım"
             />
           )}
           <ul className="analysis-key mizan-scroll-box mizan-scroll-box--sm">
-            {report.categories.map((row) => (
-              <li key={row.id}>
-                <button
-                  type="button"
-                  onClick={() => onSelectCategory(row.id)}
-                  aria-pressed={selectedCategory === row.id}
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="shrink-0" style={{ color: row.color }}>
-                      <CategoryIcon category={row.id} size={14} />
+            {report.categories.map((row) => {
+              const sparkValues = recentSixMonths.map((m) => m.categories[row.id] ?? 0)
+              const deltaPct = moverMap.get(row.id) ?? null
+              return (
+                <li key={row.id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectCategory(row.id)}
+                    aria-pressed={selectedCategory === row.id}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="shrink-0" style={{ color: row.color }}>
+                        <CategoryIcon category={row.id} size={14} />
+                      </span>
+                      <span className="truncate">{row.label}</span>
                     </span>
-                    <span className="truncate">{row.label}</span>
-                  </span>
-                  <strong className="num">{amount(row.net)}</strong>
-                  <span className="analysis-key-share num">
-                    {row.pieValue > 0
-                      ? row.share < 0.001
-                        ? '<%0,1'
-                        : '%' + percentNumber.format(row.share * 100)
-                      : 'İade'}
-                  </span>
-                  <ChevronRight size={14} aria-hidden="true" />
-                </button>
-              </li>
-            ))}
+                    <CategorySparkline
+                      values={sparkValues}
+                      color={row.color}
+                      width={48}
+                      height={18}
+                      privateMode={privateMode}
+                    />
+                    <strong className="num" data-masked={privateMode ? 'true' : undefined}>
+                      {privateMode ? '••••' : amount(row.net)}
+                    </strong>
+                    <span className="analysis-key-share num" data-masked={privateMode ? 'true' : undefined}>
+                      {privateMode
+                        ? '••'
+                        : deltaPct !== null
+                          ? pct(deltaPct)
+                          : row.pieValue > 0
+                            ? row.share < 0.001
+                              ? '<%0,1'
+                              : '%' + percentNumber.format(row.share * 100)
+                            : 'İade'}
+                    </span>
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                </li>
+              )
+            })}
           </ul>
+          {report.categoryRefundCredit > 0 && (
+            <p className="analysis-caption">
+              Negatif kategori bakiyeleri pastaya eklenmez.{' '}
+              <span className="num font-semibold text-positive" data-masked={privateMode ? 'true' : undefined}>
+                {privateMode ? '••••' : amount(report.categoryRefundCredit)}
+              </span>{' '}
+              iade kredisi toplamdan ayrıca düşülür.
+            </p>
+          )}
         </div>
 
         <div className="analysis-explorer-right">
@@ -97,9 +128,9 @@ export function CategoryExplorerPanel({
                 <h3 className="truncate text-body font-semibold text-ink">
                   {selectedRow ? selectedRow.label : 'Kategori seç'}
                 </h3>
-                <p className="text-xs text-muted num">
+                <p className="text-xs text-muted num" data-masked={privateMode ? 'true' : undefined}>
                   {count(explorerTransactions.length)} işlem
-                  {selectedRow ? ` · Net ${amount(selectedRow.net)}` : ''}
+                  {selectedRow ? ` · Net ${privateMode ? '••••' : amount(selectedRow.net)}` : ''}
                 </p>
               </div>
             </div>
@@ -137,13 +168,13 @@ export function CategoryExplorerPanel({
                       </span>
                     </div>
                     <strong
+                      data-masked={privateMode ? 'true' : undefined}
                       className={clsx(
                         'num shrink-0 text-body font-semibold',
                         isRefund ? 'text-positive' : 'text-ink',
                       )}
                     >
-                      {isRefund ? '+' : '−'}
-                      {money2(tx.amount)}
+                      {privateMode ? '••••' : `${isRefund ? '+' : '−'}${money2(tx.amount)}`}
                     </strong>
                   </li>
                 )
@@ -163,15 +194,17 @@ export function CategoryExplorerPanel({
 export function MonthlyCategoryTrendPanel({
   report,
   activeCategory,
+  privateMode = false,
   onCategoryChange,
 }: {
   report: LongitudinalAnalysis
   activeCategory: CategoryId | 'all'
+  privateMode?: boolean
   onCategoryChange: (next: CategoryId | 'all') => void
 }) {
   const gradCatId = useId().replace(/:/g, '')
   const selectedRow = report.categories.find((row) => row.id === activeCategory)
-  const strokeColor = selectedRow?.color ?? 'var(--accent)'
+  const strokeColor = selectedRow?.color ?? 'var(--series-spend)'
 
   return (
     <Panel
@@ -214,7 +247,7 @@ export function MonthlyCategoryTrendPanel({
       )}
 
       {report.categories.length > 0 && (
-        <div className="analysis-chart" role="img" aria-label="Seçilen kategorinin aylık harcama trendi.">
+        <div className="analysis-chart" data-private={privateMode ? 'true' : undefined} role="img" aria-label="Seçilen kategorinin aylık harcama trendi.">
           <ResponsiveContainer width="100%" height={195}>
             <ComposedChart
               data={report.monthly.map((row) => ({
@@ -235,8 +268,8 @@ export function MonthlyCategoryTrendPanel({
               </defs>
               <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="3 5" />
               <XAxis {...axis} dataKey="month" tickFormatter={shortMonth} minTickGap={28} />
-              <YAxis {...axis} width={60} tickFormatter={(value) => moneyCompact(value)} />
-              <Tooltip content={<MoneyTooltip />} />
+              <YAxis {...axis} width={60} tickFormatter={(value) => (privateMode ? '••' : moneyCompact(value))} />
+              <Tooltip content={<MoneyTooltip privateMode={privateMode} />} />
               <Area
                 type="monotone"
                 name={activeCategory === 'all' ? 'Net harcama' : (selectedRow?.label ?? 'Kategori')}
@@ -277,10 +310,17 @@ export function MonthlyCategoryTrendPanel({
                     <i style={{ background: row.color }} />
                     {row.label}
                   </th>
-                  <td className="num">{amount(row.previous)}</td>
-                  <td className="num">{amount(row.current)}</td>
-                  <td className="num">{money2(row.delta, { sign: true })}</td>
+                  <td className="num" data-masked={privateMode ? 'true' : undefined}>
+                    {privateMode ? '••••' : amount(row.previous)}
+                  </td>
+                  <td className="num" data-masked={privateMode ? 'true' : undefined}>
+                    {privateMode ? '••••' : amount(row.current)}
+                  </td>
+                  <td className="num" data-masked={privateMode ? 'true' : undefined}>
+                    {privateMode ? '••••' : money2(row.delta, { sign: true })}
+                  </td>
                   <td
+                    data-masked={privateMode ? 'true' : undefined}
                     className={`num font-semibold ${
                       row.deltaPct && row.deltaPct > 0
                         ? 'text-negative'
@@ -289,7 +329,7 @@ export function MonthlyCategoryTrendPanel({
                           : ''
                     }`}
                   >
-                    {pct(row.deltaPct)}
+                    {privateMode ? '••%' : pct(row.deltaPct)}
                   </td>
                 </tr>
               ))}

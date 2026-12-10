@@ -1,5 +1,5 @@
-/* Mizan 4.0 — Obsidian & Warm Porcelain Equilibrium Design System.
- * Normative tokens documented in DESIGN.md. */
+/* Neta 5.0 — Ölçü Aleti Disiplini (OLED Obsidian & Warm Stone Porcelain) Design System.
+ * Normative tokens documented in DESIGN.md and MOTION.md. */
 
 :root {
   color-scheme: light;
@@ -20,7 +20,7 @@
   --hit-target: 44px;
 
   /* ── Swiss Editorial Typography Scale ───────────────────────────────────── */
-  --font-sans: 'Geist Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Geist Variable', 'Geist Fallback', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --text-display-size: clamp(2.125rem, 4vw, 3.125rem);
   --text-hero-size: clamp(1.875rem, 3.4vw, 2.65rem);
@@ -31,94 +31,105 @@
   --text-label-size: 0.78125rem;
   --text-micro-size: 0.6875rem;
 
-  /* ── Surfaces — Light Theme (Warm Porcelain) ────────────────────────────── */
-  --bg: #F7F6F2;
+  /* ── Surfaces — Light Theme (Warm Stone Porcelain) ──────────────────────── */
+  --bg: #F5F4EF;
   --bg-raised: #FFFFFF;
-  --bg-elevated: #F1EFE9;
-  --bg-sunken: #EFECE6;
-  --bg-hover: #EAE6DE;
-  --bg-active: #E2DDD3;
-  --bg-disabled: #ECE9E2;
-  --bg-glass: rgba(247, 246, 242, 0.86);
+  --bg-elevated: #EFECE5;
+  --bg-sunken: #ECE9E1;
+  --bg-hover: #E5E1D8;
+  --bg-active: #DCD7CB;
+  --bg-disabled: #ECE9E1;
+  --bg-glass: rgba(245, 244, 239, 0.90);
   --bg-glass-strong: rgba(255, 255, 255, 0.97);
   --surface-sheen: none;
 
   /* Hero & cockpit surfaces stay crisp flat porcelain in Light Mode */
   --cockpit-bg: #FFFFFF;
   --hero-surface: #FFFFFF;
-  --hero-surface-text: #0C0E12;
-  --hero-surface-muted: #555C68;
-  --hero-surface-line: rgba(12, 14, 18, 0.09);
-  --hero-surface-well: #F4F2EC;
-  --hero-surface-well-hover: #EAE6DE;
+  --hero-surface-text: #0B0D11;
+  --hero-surface-muted: #525965;
+  --hero-surface-line: rgba(11, 13, 17, 0.085);
+  --hero-surface-well: #ECE9E1;
+  --hero-surface-well-hover: #E5E1D8;
 
   /* ── 1px Hairline Borders (Single Elevation System at Rest) ─────────────── */
-  --line: rgba(12, 14, 18, 0.09);
-  --line-strong: rgba(12, 14, 18, 0.18);
+  --line: rgba(11, 13, 17, 0.085);
+  --line-strong: rgba(11, 13, 17, 0.18);
   --line-specular: transparent;
   --hairline: 1px solid var(--line);
   --hairline-strong: 1px solid var(--line-strong);
 
   /* ── Ink (WCAG AA+ Verified) ────────────────────────────────────────────── */
-  --text: #0C0E12;
-  --text-muted: #555C68;
-  --text-faint: #6D7482;
+  --text: #0B0D11;
+  --text-muted: #525965;
+  --text-faint: #676F7D;
   --text-disabled: #8A919E;
   --text-inverse: #FFFFFF;
 
   /* ── Executive Monochrome Primary CTA ───────────────────────────────────── */
-  --cta: #0C0E12;
-  --cta-hover: #21252D;
+  --cta: #0B0D11;
+  --cta-hover: #1E222A;
   --cta-text: #FFFFFF;
 
   /* ── Mizan Equilibrium Emerald Accent (Semantic & Active Focus) ─────────── */
-  --accent: #057A55;
-  --accent-hover: #046848;
-  --accent-soft: rgba(5, 122, 85, 0.09);
-  --accent-border: rgba(5, 122, 85, 0.28);
-  --accent-text: #057A55;
+  --accent: #047857;
+  --accent-hover: #065F46;
+  --accent-soft: rgba(4, 120, 87, 0.10);
+  --accent-border: rgba(4, 120, 87, 0.28);
+  --accent-text: #047857;
   --accent-glow: transparent;
 
   /* ── Warm Brass (Precious Metals & Rewards) ─────────────────────────────── */
   --gold: #9A6B1A;
-  --gold-soft: rgba(154, 107, 26, 0.10);
+  --gold-soft: rgba(154, 107, 26, 0.11);
   --gold-border: rgba(154, 107, 26, 0.28);
 
+  /* ── Structural / Subscriptions Ice-Cobalt (Zero Forbidden Purple) ──────── */
+  --info: #0369A1;
+  --info-soft: rgba(3, 105, 161, 0.10);
+  --info-border: rgba(3, 105, 161, 0.28);
+
   /* ── Semantic Financial Signals ─────────────────────────────────────────── */
-  --positive: #057A55;
-  --positive-soft: rgba(5, 122, 85, 0.10);
-  --negative: #BE123C;
-  --negative-soft: rgba(190, 18, 60, 0.09);
+  --positive: #047857;
+  --positive-soft: rgba(4, 120, 87, 0.10);
+  --negative: #C81E45;
+  --negative-soft: rgba(200, 30, 69, 0.10);
   --warning: #B45309;
   --warning-soft: rgba(180, 83, 9, 0.10);
 
-  /* ── High-Contrast Chart Series (Income vs Spending) ───────────────────── */
-  --series-income: #057A55;
-  --series-income-soft: rgba(5, 122, 85, 0.14);
+  /* ── High-Contrast Chart Series (Income vs Spending) ────────────────────── */
+  --series-income: #047857;
+  --series-income-soft: rgba(4, 120, 87, 0.14);
   --series-spend: #C81E45;
   --series-spend-soft: rgba(200, 30, 69, 0.12);
   --series-neutral: #475569;
 
+  /* ── Spending Calendar Heatmap Intensities ──────────────────────────────── */
+  --heat-1: rgba(200, 30, 69, 0.08);
+  --heat-2: rgba(200, 30, 69, 0.20);
+  --heat-3: rgba(200, 30, 69, 0.36);
+  --heat-4: rgba(200, 30, 69, 0.62);
+
   /* ── Chart Grid & Clean Canvas ──────────────────────────────────────────── */
-  --grid: rgba(12, 14, 18, 0.07);
+  --grid: rgba(11, 13, 17, 0.075);
   --mesh-bg: none;
 
-  /* ── Geometry & Radii (10–16px Swiss Precision) ─────────────────────────── */
+  /* ── Geometry & Radii (10–18px Swiss Precision) ─────────────────────────── */
   --radius-xs: 6px;
   --radius-sm: 8px;
   --radius: 10px;
   --radius-lg: 14px;
-  --radius-xl: 16px;
+  --radius-xl: 18px;
   --radius-pill: 9999px;
 
   /* ── Elevation (Flat by Default; Soft Depth Only on Floating Overlays) ──── */
   --shadow-card: none;
-  --shadow-elevated: 0 8px 24px -10px rgba(12, 14, 18, 0.12);
-  --shadow-overlay: 0 20px 52px -16px rgba(12, 14, 18, 0.24), 0 2px 8px -2px rgba(12, 14, 18, 0.08);
+  --shadow-elevated: 0 8px 24px -10px rgba(11, 13, 17, 0.12);
+  --shadow-overlay: 0 20px 52px -16px rgba(11, 13, 17, 0.22), 0 2px 8px -2px rgba(11, 13, 17, 0.08);
   --shadow-glow: none;
   --inset-specular: none;
 
-  /* ── Motion Physics (Emil Kowalski Discipline) ──────────────────────────── */
+  /* ── Motion Physics (Emil Kowalski & Apple Fluid Discipline) ────────────── */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease: var(--ease-out);
@@ -149,62 +160,67 @@
     color-scheme: dark;
 
     /* Surfaces — Dark Theme (OLED Obsidian) */
-    --bg: #060709;
-    --bg-raised: #0E1014;
-    --bg-elevated: #15181F;
-    --bg-sunken: #12151B;
-    --bg-hover: #1B1F27;
-    --bg-active: #232833;
+    --bg: #050608;
+    --bg-raised: #0C0E12;
+    --bg-elevated: #14171E;
+    --bg-sunken: #13161C;
+    --bg-hover: #1A1E26;
+    --bg-active: #222731;
     --bg-disabled: #171A21;
-    --bg-glass: rgba(6, 7, 9, 0.84);
-    --bg-glass-strong: rgba(14, 16, 20, 0.97);
+    --bg-glass: rgba(5, 6, 8, 0.86);
+    --bg-glass-strong: rgba(12, 14, 18, 0.97);
     --surface-sheen: none;
 
-    --cockpit-bg: #0E1014;
-    --hero-surface: #0E1014;
+    --cockpit-bg: #0C0E12;
+    --hero-surface: #0C0E12;
     --hero-surface-text: #F5F7FA;
-    --hero-surface-muted: #9BA3B0;
+    --hero-surface-muted: #98A1AE;
     --hero-surface-line: rgba(255, 255, 255, 0.085);
-    --hero-surface-well: #14171D;
-    --hero-surface-well-hover: #1C2029;
+    --hero-surface-well: #13161C;
+    --hero-surface-well-hover: #1A1E26;
 
     /* Hairline Borders */
     --line: rgba(255, 255, 255, 0.085);
-    --line-strong: rgba(255, 255, 255, 0.16);
+    --line-strong: rgba(255, 255, 255, 0.17);
     --line-specular: transparent;
 
     /* Ink */
     --text: #F5F7FA;
-    --text-muted: #9BA3B0;
-    --text-faint: #7E8796;
+    --text-muted: #98A1AE;
+    --text-faint: #768090;
     --text-disabled: #656E7C;
-    --text-inverse: #060709;
+    --text-inverse: #050608;
 
     /* Executive Monochrome Primary CTA */
     --cta: #F5F7FA;
     --cta-hover: #FFFFFF;
-    --cta-text: #060709;
+    --cta-text: #050608;
 
     /* Mizan Equilibrium Emerald Accent */
     --accent: #34D399;
     --accent-hover: #4ADEA8;
-    --accent-soft: rgba(52, 211, 153, 0.11);
+    --accent-soft: rgba(52, 211, 153, 0.12);
     --accent-border: rgba(52, 211, 153, 0.28);
     --accent-text: #34D399;
     --accent-glow: transparent;
 
     /* Warm Brass */
     --gold: #D4AF6A;
-    --gold-soft: rgba(212, 175, 106, 0.12);
+    --gold-soft: rgba(212, 175, 106, 0.13);
     --gold-border: rgba(212, 175, 106, 0.28);
+
+    /* Structural / Subscriptions Ice-Blue */
+    --info: #38BDF8;
+    --info-soft: rgba(56, 189, 248, 0.13);
+    --info-border: rgba(56, 189, 248, 0.28);
 
     /* Semantic Financial Signals */
     --positive: #34D399;
-    --positive-soft: rgba(52, 211, 153, 0.11);
-    --negative: #FB7185;
-    --negative-soft: rgba(251, 113, 133, 0.11);
+    --positive-soft: rgba(52, 211, 153, 0.12);
+    --negative: #F4728A;
+    --negative-soft: rgba(244, 114, 138, 0.13);
     --warning: #FBBF24;
-    --warning-soft: rgba(251, 191, 36, 0.12);
+    --warning-soft: rgba(251, 191, 36, 0.13);
 
     /* High-Contrast Chart Series */
     --series-income: #34D399;
@@ -212,6 +228,12 @@
     --series-spend: #F4728A;
     --series-spend-soft: rgba(244, 114, 138, 0.18);
     --series-neutral: #94A3B8;
+
+    /* Spending Calendar Heatmap Intensities */
+    --heat-1: rgba(244, 114, 138, 0.12);
+    --heat-2: rgba(244, 114, 138, 0.25);
+    --heat-3: rgba(244, 114, 138, 0.42);
+    --heat-4: rgba(244, 114, 138, 0.64);
 
     /* Chart Grid & Clean Canvas */
     --grid: rgba(255, 255, 255, 0.065);
@@ -229,62 +251,71 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #060709;
-  --bg-raised: #0E1014;
-  --bg-elevated: #15181F;
-  --bg-sunken: #12151B;
-  --bg-hover: #1B1F27;
-  --bg-active: #232833;
+  --bg: #050608;
+  --bg-raised: #0C0E12;
+  --bg-elevated: #14171E;
+  --bg-sunken: #13161C;
+  --bg-hover: #1A1E26;
+  --bg-active: #222731;
   --bg-disabled: #171A21;
-  --bg-glass: rgba(6, 7, 9, 0.84);
-  --bg-glass-strong: rgba(14, 16, 20, 0.97);
+  --bg-glass: rgba(5, 6, 8, 0.86);
+  --bg-glass-strong: rgba(12, 14, 18, 0.97);
   --surface-sheen: none;
 
-  --cockpit-bg: #0E1014;
-  --hero-surface: #0E1014;
+  --cockpit-bg: #0C0E12;
+  --hero-surface: #0C0E12;
   --hero-surface-text: #F5F7FA;
-  --hero-surface-muted: #9BA3B0;
+  --hero-surface-muted: #98A1AE;
   --hero-surface-line: rgba(255, 255, 255, 0.085);
-  --hero-surface-well: #14171D;
-  --hero-surface-well-hover: #1C2029;
+  --hero-surface-well: #13161C;
+  --hero-surface-well-hover: #1A1E26;
 
   --line: rgba(255, 255, 255, 0.085);
-  --line-strong: rgba(255, 255, 255, 0.16);
+  --line-strong: rgba(255, 255, 255, 0.17);
   --line-specular: transparent;
 
   --text: #F5F7FA;
-  --text-muted: #9BA3B0;
-  --text-faint: #7E8796;
+  --text-muted: #98A1AE;
+  --text-faint: #768090;
   --text-disabled: #656E7C;
-  --text-inverse: #060709;
+  --text-inverse: #050608;
 
   --cta: #F5F7FA;
   --cta-hover: #FFFFFF;
-  --cta-text: #060709;
+  --cta-text: #050608;
 
   --accent: #34D399;
   --accent-hover: #4ADEA8;
-  --accent-soft: rgba(52, 211, 153, 0.11);
+  --accent-soft: rgba(52, 211, 153, 0.12);
   --accent-border: rgba(52, 211, 153, 0.28);
   --accent-text: #34D399;
   --accent-glow: transparent;
 
   --gold: #D4AF6A;
-  --gold-soft: rgba(212, 175, 106, 0.12);
+  --gold-soft: rgba(212, 175, 106, 0.13);
   --gold-border: rgba(212, 175, 106, 0.28);
 
+  --info: #38BDF8;
+  --info-soft: rgba(56, 189, 248, 0.13);
+  --info-border: rgba(56, 189, 248, 0.28);
+
   --positive: #34D399;
-  --positive-soft: rgba(52, 211, 153, 0.11);
-  --negative: #FB7185;
-  --negative-soft: rgba(251, 113, 133, 0.11);
+  --positive-soft: rgba(52, 211, 153, 0.12);
+  --negative: #F4728A;
+  --negative-soft: rgba(244, 114, 138, 0.13);
   --warning: #FBBF24;
-  --warning-soft: rgba(251, 191, 36, 0.12);
+  --warning-soft: rgba(251, 191, 36, 0.13);
 
   --series-income: #34D399;
   --series-income-soft: rgba(52, 211, 153, 0.16);
   --series-spend: #F4728A;
   --series-spend-soft: rgba(244, 114, 138, 0.18);
   --series-neutral: #94A3B8;
+
+  --heat-1: rgba(244, 114, 138, 0.12);
+  --heat-2: rgba(244, 114, 138, 0.25);
+  --heat-3: rgba(244, 114, 138, 0.42);
+  --heat-4: rgba(244, 114, 138, 0.64);
 
   --grid: rgba(255, 255, 255, 0.065);
   --mesh-bg: none;

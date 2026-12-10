@@ -1,18 +1,19 @@
 /* Mizan 4.0 — Pure OLED Cinematic Pre-Login Onboarding & Statement Scan Demo */
 
 .rt-stage {
-  --bg: #000000;
-  --bg-raised: #0D0F13;
+  --bg: #050608;
+  --bg-raised: #0C0E12;
   --bg-sunken: #13161C;
   --bg-hover: #1A1E26;
-  --line: rgba(255, 255, 255, 0.09);
-  --line-strong: rgba(255, 255, 255, 0.18);
+  --line: rgba(255, 255, 255, 0.085);
+  --line-strong: rgba(255, 255, 255, 0.17);
   --text: #F5F7FA;
-  --text-muted: #9BA3B0;
-  --text-faint: #7E8796;
+  --text-muted: #98A1AE;
+  --text-faint: #768090;
   --accent-text: #C5CDD8;
   --positive: #34D399;
-  --negative: #FB7185;
+  --negative: #F4728A;
+  --info: #38BDF8;
 
   min-height: 100vh;
   min-height: 100dvh;
@@ -53,11 +54,11 @@
 .rt-icon-btn {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #0E1014;
+  background: #0C0E12;
   color: #F5F7FA;
   transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
@@ -85,8 +86,9 @@
 }
 
 .rt-skip-btn {
-  min-height: 40px;
-  padding: 0 10px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
   border-radius: 8px;
   font-size: 0.84rem;
   font-weight: 550;
@@ -578,9 +580,11 @@
   text-decoration-color: rgba(255, 255, 255, 0.24);
 }
 
-.rt-legal a:hover {
-  color: #FFFFFF;
-  text-decoration-color: rgba(255, 255, 255, 0.55);
+@media (hover: hover) and (pointer: fine) {
+  .rt-legal a:hover {
+    color: #FFFFFF;
+    text-decoration-color: rgba(255, 255, 255, 0.55);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -219,16 +219,16 @@ export function InteractiveDonutChart({
         <span className="mizan-donut__center-label">
           {activeSlice ? activeSlice.label : totalLabel}
         </span>
-        <span className="mizan-donut__center-value num">
-          {privateMode ? '—' : money2(activeSlice ? activeSlice.value : total)}
+        <span className="mizan-donut__center-value num" data-masked={privateMode ? 'true' : undefined}>
+          {privateMode ? '••••' : money2(activeSlice ? activeSlice.value : total)}
         </span>
-        {shareText && !privateMode && (
-          <span className="mizan-donut__center-share num">
+        {shareText && (
+          <span className="mizan-donut__center-share num" data-masked={privateMode ? 'true' : undefined}>
             <span
               className="h-1.5 w-1.5 rounded-full"
               style={{ background: activeSlice?.color }}
             />
-            {shareText}
+            {privateMode ? '••%' : shareText}
           </span>
         )}
       </div>
@@ -262,7 +262,15 @@ export function CategoryDonut({
 
 /* ── Daily Spend Area Chart ──────────────────────────────────────────────── */
 
-export function DailySpendChart({ data, height = 210 }: { data: DailyPoint[]; height?: number }) {
+export function DailySpendChart({
+  data,
+  height = 210,
+  privateMode = false,
+}: {
+  data: DailyPoint[]
+  height?: number
+  privateMode?: boolean
+}) {
   const gradId = useId().replace(/:/g, '')
   const [animate] = useState(prefersMotion)
   const step = data.length > 400 ? Math.ceil(data.length / 400) : 1
@@ -273,16 +281,20 @@ export function DailySpendChart({ data, height = 210 }: { data: DailyPoint[]; he
       <AreaChart data={series} margin={{ top: 8, right: 6, bottom: 0, left: -6 }}>
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.32} />
-            <stop offset="68%" stopColor="var(--accent)" stopOpacity={0.05} />
-            <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
+            <stop offset="0%" stopColor="var(--series-spend)" stopOpacity={0.28} />
+            <stop offset="68%" stopColor="var(--series-spend)" stopOpacity={0.05} />
+            <stop offset="100%" stopColor="var(--series-spend)" stopOpacity={0} />
           </linearGradient>
         </defs>
         <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="3 5" />
         <XAxis dataKey="label" {...AXIS} minTickGap={28} />
-        <YAxis {...AXIS} width={54} tickFormatter={(v: number) => moneyCompact(v)} />
+        <YAxis
+          {...AXIS}
+          width={54}
+          tickFormatter={(v: number) => (privateMode ? '••' : moneyCompact(v))}
+        />
         <Tooltip
-          cursor={{ stroke: 'var(--accent-border)', strokeWidth: 1.5, strokeDasharray: '3 3' }}
+          cursor={{ stroke: 'var(--line-strong)', strokeWidth: 1.5, strokeDasharray: '3 3' }}
           content={({ active, payload }) => {
             if (!active || !payload?.length) return null
             const point = payload[0].payload as DailyPoint
@@ -290,8 +302,16 @@ export function DailySpendChart({ data, height = 210 }: { data: DailyPoint[]; he
               <ChartTooltipShell
                 title={point.label}
                 rows={[
-                  { label: 'Harcama', value: money(point.amount, { decimals: true }), color: 'var(--accent)' },
-                  { label: '7 günlük ortalama', value: money(point.trend), color: 'var(--text-faint)' },
+                  {
+                    label: 'Harcama',
+                    value: privateMode ? '••••' : money(point.amount, { decimals: true }),
+                    color: 'var(--series-spend)',
+                  },
+                  {
+                    label: '7 günlük ortalama',
+                    value: privateMode ? '••••' : money(point.trend),
+                    color: 'var(--text-faint)',
+                  },
                 ]}
               />
             )
@@ -300,10 +320,10 @@ export function DailySpendChart({ data, height = 210 }: { data: DailyPoint[]; he
         <Area
           type="monotone"
           dataKey="amount"
-          stroke="var(--accent)"
+          stroke="var(--series-spend)"
           strokeWidth={2.2}
           fill={`url(#${gradId})`}
-          activeDot={{ r: 5, fill: 'var(--accent)', stroke: 'var(--bg-raised)', strokeWidth: 2 }}
+          activeDot={{ r: 5, fill: 'var(--series-spend)', stroke: 'var(--bg-raised)', strokeWidth: 2 }}
           isAnimationActive={animate}
           animationDuration={500}
         />
@@ -327,10 +347,12 @@ export function MonthlyFlowChart({
   data,
   height = 230,
   showIncome = false,
+  privateMode = false,
 }: {
   data: MonthlyPoint[]
   height?: number
   showIncome?: boolean
+  privateMode?: boolean
 }) {
   const gradId = useId().replace(/:/g, '')
   const [animate] = useState(prefersMotion)
@@ -341,15 +363,19 @@ export function MonthlyFlowChart({
       <ComposedChart data={data} margin={{ top: 10, right: 6, bottom: 0, left: -6 }} barCategoryGap="28%">
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.95} />
-            <stop offset="100%" stopColor="var(--accent)" stopOpacity={0.45} />
+            <stop offset="0%" stopColor="var(--series-spend)" stopOpacity={0.95} />
+            <stop offset="100%" stopColor="var(--series-spend)" stopOpacity={0.45} />
           </linearGradient>
         </defs>
         <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="3 5" />
         <XAxis dataKey="label" {...AXIS} />
-        <YAxis {...AXIS} width={54} tickFormatter={(v: number) => moneyCompact(v)} />
+        <YAxis
+          {...AXIS}
+          width={54}
+          tickFormatter={(v: number) => (privateMode ? '••' : moneyCompact(v))}
+        />
         <Tooltip
-          cursor={{ fill: 'var(--accent-soft)' }}
+          cursor={{ fill: 'var(--series-spend-soft)' }}
           content={({ active, payload }) => {
             if (!active || !payload?.length) return null
             const point = payload[0].payload as MonthlyPoint
@@ -357,9 +383,25 @@ export function MonthlyFlowChart({
               <ChartTooltipShell
                 title={point.label + (point.partial ? ' (kısmi dönem)' : '')}
                 rows={[
-                  { label: 'Harcama', value: money(point.spend), color: 'var(--accent)' },
-                  ...(hasIncome ? [{ label: 'Gelir', value: money(point.income), color: 'var(--positive)' }] : []),
-                  { label: 'İade', value: money(point.refunds), color: 'var(--positive)' },
+                  {
+                    label: 'Harcama',
+                    value: privateMode ? '••••' : money(point.spend),
+                    color: 'var(--series-spend)',
+                  },
+                  ...(hasIncome
+                    ? [
+                        {
+                          label: 'Gelir',
+                          value: privateMode ? '••••' : money(point.income),
+                          color: 'var(--series-income)',
+                        },
+                      ]
+                    : []),
+                  {
+                    label: 'İade',
+                    value: privateMode ? '••••' : money(point.refunds),
+                    color: 'var(--series-income)',
+                  },
                   { label: 'İşlem', value: point.count },
                 ]}
               />
@@ -379,10 +421,10 @@ export function MonthlyFlowChart({
           <Line
             type="monotone"
             dataKey="income"
-            stroke="var(--positive)"
+            stroke="var(--series-income)"
             strokeWidth={2.2}
-            dot={{ r: 3, fill: 'var(--positive)', stroke: 'var(--bg-raised)', strokeWidth: 1.5 }}
-            activeDot={{ r: 5, fill: 'var(--positive)', stroke: 'var(--bg-raised)', strokeWidth: 2 }}
+            dot={{ r: 3, fill: 'var(--series-income)', stroke: 'var(--bg-raised)', strokeWidth: 1.5 }}
+            activeDot={{ r: 5, fill: 'var(--series-income)', stroke: 'var(--bg-raised)', strokeWidth: 2 }}
             isAnimationActive={animate}
             animationDuration={540}
           />
@@ -394,16 +436,28 @@ export function MonthlyFlowChart({
 
 /* ── Commitments Ladder ──────────────────────────────────────────────────── */
 
-export function CommitmentChart({ data, height = 220 }: { data: CommitmentMonth[]; height?: number }) {
+export function CommitmentChart({
+  data,
+  height = 220,
+  privateMode = false,
+}: {
+  data: CommitmentMonth[]
+  height?: number
+  privateMode?: boolean
+}) {
   const [animate] = useState(prefersMotion)
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 10, right: 6, bottom: 0, left: -6 }} barCategoryGap="30%">
         <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="3 5" />
         <XAxis dataKey="label" {...AXIS} />
-        <YAxis {...AXIS} width={54} tickFormatter={(v: number) => moneyCompact(v)} />
+        <YAxis
+          {...AXIS}
+          width={54}
+          tickFormatter={(v: number) => (privateMode ? '••' : moneyCompact(v))}
+        />
         <Tooltip
-          cursor={{ fill: 'var(--accent-soft)' }}
+          cursor={{ fill: 'var(--series-spend-soft)' }}
           content={({ active, payload }) => {
             if (!active || !payload?.length) return null
             const point = payload[0].payload as CommitmentMonth
@@ -411,16 +465,24 @@ export function CommitmentChart({ data, height = 220 }: { data: CommitmentMonth[
               <ChartTooltipShell
                 title={point.label}
                 rows={[
-                  { label: 'Taksit', value: money(point.installments), color: 'var(--accent)' },
-                  { label: 'Düzenli ödeme', value: money(point.recurring), color: 'var(--gold)' },
-                  { label: 'Toplam', value: money(point.total) },
+                  {
+                    label: 'Taksit',
+                    value: privateMode ? '••••' : money(point.installments),
+                    color: 'var(--series-spend)',
+                  },
+                  {
+                    label: 'Düzenli ödeme',
+                    value: privateMode ? '••••' : money(point.recurring),
+                    color: 'var(--info)',
+                  },
+                  { label: 'Toplam', value: privateMode ? '••••' : money(point.total) },
                 ]}
               />
             )
           }}
         />
-        <Bar dataKey="installments" stackId="c" fill="var(--accent)" maxBarSize={42} isAnimationActive={animate} animationDuration={460} />
-        <Bar dataKey="recurring" stackId="c" fill="var(--gold)" radius={[6, 6, 0, 0]} maxBarSize={42} isAnimationActive={animate} animationDuration={520} />
+        <Bar dataKey="installments" stackId="c" fill="var(--series-spend)" maxBarSize={42} isAnimationActive={animate} animationDuration={460} />
+        <Bar dataKey="recurring" stackId="c" fill="var(--info)" radius={[6, 6, 0, 0]} maxBarSize={42} isAnimationActive={animate} animationDuration={520} />
       </BarChart>
     </ResponsiveContainer>
   )
@@ -428,7 +490,15 @@ export function CommitmentChart({ data, height = 220 }: { data: CommitmentMonth[
 
 /* ── Weekday Profile ─────────────────────────────────────────────────────── */
 
-export function WeekdayChart({ data, height = 170 }: { data: WeekdayPoint[]; height?: number }) {
+export function WeekdayChart({
+  data,
+  height = 170,
+  privateMode = false,
+}: {
+  data: WeekdayPoint[]
+  height?: number
+  privateMode?: boolean
+}) {
   const [animate] = useState(prefersMotion)
   const max = Math.max(...data.map((d) => d.total), 1)
 
@@ -437,9 +507,13 @@ export function WeekdayChart({ data, height = 170 }: { data: WeekdayPoint[]; hei
       <BarChart data={data} margin={{ top: 8, right: 6, bottom: 0, left: -6 }} barCategoryGap="26%">
         <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="3 5" />
         <XAxis dataKey="short" {...AXIS} />
-        <YAxis {...AXIS} width={54} tickFormatter={(v: number) => moneyCompact(v)} />
+        <YAxis
+          {...AXIS}
+          width={54}
+          tickFormatter={(v: number) => (privateMode ? '••' : moneyCompact(v))}
+        />
         <Tooltip
-          cursor={{ fill: 'var(--accent-soft)' }}
+          cursor={{ fill: 'var(--series-spend-soft)' }}
           content={({ active, payload }) => {
             if (!active || !payload?.length) return null
             const point = payload[0].payload as WeekdayPoint
@@ -447,9 +521,13 @@ export function WeekdayChart({ data, height = 170 }: { data: WeekdayPoint[]; hei
               <ChartTooltipShell
                 title={point.label}
                 rows={[
-                  { label: 'Toplam', value: money(point.total), color: 'var(--accent)' },
+                  {
+                    label: 'Toplam',
+                    value: privateMode ? '••••' : money(point.total),
+                    color: 'var(--series-spend)',
+                  },
                   { label: 'İşlem', value: point.count },
-                  { label: 'Ortalama', value: money(point.average) },
+                  { label: 'Ortalama', value: privateMode ? '••••' : money(point.average) },
                 ]}
               />
             )
@@ -459,7 +537,7 @@ export function WeekdayChart({ data, height = 170 }: { data: WeekdayPoint[]; hei
           {data.map((point) => (
             <Cell
               key={point.index}
-              fill={point.index >= 5 ? 'var(--gold)' : 'var(--accent)'}
+              fill={point.index >= 5 ? 'var(--gold)' : 'var(--series-spend)'}
               fillOpacity={0.38 + 0.62 * (point.total / max)}
             />
           ))}
@@ -475,10 +553,12 @@ export function CashFlowChart({
   points,
   height = 230,
   negative,
+  privateMode = false,
 }: {
   points: ForecastPoint[]
   height?: number
   negative: boolean
+  privateMode?: boolean
 }) {
   const gradId = useId().replace(/:/g, '')
   const [animate] = useState(prefersMotion)
@@ -496,7 +576,11 @@ export function CashFlowChart({
         </defs>
         <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="3 5" />
         <XAxis dataKey="label" {...AXIS} minTickGap={28} />
-        <YAxis {...AXIS} width={56} tickFormatter={(v: number) => moneyCompact(v)} />
+        <YAxis
+          {...AXIS}
+          width={56}
+          tickFormatter={(v: number) => (privateMode ? '••' : moneyCompact(v))}
+        />
         <ReferenceLine y={0} stroke="var(--line-strong)" strokeDasharray="4 4" />
         <Tooltip
           cursor={{ stroke: 'var(--line-strong)', strokeDasharray: '3 3' }}
@@ -507,9 +591,17 @@ export function CashFlowChart({
               <ChartTooltipShell
                 title={point.label}
                 rows={[
-                  { label: 'Bakiye', value: money(point.balance), color: tone },
-                  { label: 'Beklenen gelir', value: money(point.in), color: 'var(--positive)' },
-                  { label: 'Beklenen gider', value: money(point.out), color: 'var(--accent)' },
+                  { label: 'Bakiye', value: privateMode ? '••••' : money(point.balance), color: tone },
+                  {
+                    label: 'Beklenen gelir',
+                    value: privateMode ? '••••' : money(point.in),
+                    color: 'var(--series-income)',
+                  },
+                  {
+                    label: 'Beklenen gider',
+                    value: privateMode ? '••••' : money(point.out),
+                    color: 'var(--series-spend)',
+                  },
                 ]}
               />
             )
@@ -536,10 +628,12 @@ export function GoalTrajectoryChart({
   points,
   height = 230,
   onPace,
+  privateMode = false,
 }: {
   points: GoalPoint[]
   height?: number
   onPace: boolean
+  privateMode?: boolean
 }) {
   const [animate] = useState(prefersMotion)
   const actualTone = onPace ? 'var(--positive)' : 'var(--negative)'
@@ -549,7 +643,11 @@ export function GoalTrajectoryChart({
       <ComposedChart data={points} margin={{ top: 10, right: 6, bottom: 0, left: -6 }}>
         <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="3 5" />
         <XAxis dataKey="label" {...AXIS} minTickGap={24} />
-        <YAxis {...AXIS} width={56} tickFormatter={(v: number) => moneyCompact(v)} />
+        <YAxis
+          {...AXIS}
+          width={56}
+          tickFormatter={(v: number) => (privateMode ? '••' : moneyCompact(v))}
+        />
         <Tooltip
           cursor={{ stroke: 'var(--line-strong)', strokeDasharray: '3 3' }}
           content={({ active, payload }) => {
@@ -559,9 +657,19 @@ export function GoalTrajectoryChart({
               <ChartTooltipShell
                 title={point.label}
                 rows={[
-                  { label: 'Gereken birikim', value: money(point.required), color: 'var(--text-faint)' },
+                  {
+                    label: 'Gereken birikim',
+                    value: privateMode ? '••••' : money(point.required),
+                    color: 'var(--text-faint)',
+                  },
                   ...(point.actual !== null
-                    ? [{ label: 'Gerçekleşen', value: money(point.actual), color: actualTone }]
+                    ? [
+                        {
+                          label: 'Gerçekleşen',
+                          value: privateMode ? '••••' : money(point.actual),
+                          color: actualTone,
+                        },
+                      ]
                     : []),
                 ]}
               />
@@ -590,5 +698,70 @@ export function GoalTrajectoryChart({
         />
       </ComposedChart>
     </ResponsiveContainer>
+  )
+}
+
+/* ── Category 6-Month Micro Sparkline ────────────────────────────────────── */
+
+export function CategorySparkline({
+  values,
+  color = 'var(--series-spend)',
+  width = 56,
+  height = 20,
+  privateMode = false,
+}: {
+  values: readonly number[]
+  color?: string
+  width?: number
+  height?: number
+  privateMode?: boolean
+}) {
+  if (privateMode || values.length < 2) {
+    return (
+      <svg
+        width={width}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        className="mizan-sparkline"
+        aria-hidden="true"
+      >
+        <line
+          x1="2"
+          y1={height / 2}
+          x2={width - 2}
+          y2={height / 2}
+          stroke="var(--line-strong)"
+          strokeWidth="1.2"
+          strokeDasharray="2 3"
+        />
+      </svg>
+    )
+  }
+
+  const max = Math.max(...values, 1)
+  const min = Math.min(...values, 0)
+  const span = Math.max(1, max - min)
+  const stepX = (width - 6) / (values.length - 1)
+  const pts = values.map((v, i) => {
+    const x = 3 + i * stepX
+    const y = height - 3 - ((v - min) / span) * (height - 6)
+    return { x, y }
+  })
+  const d = pts
+    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+    .join(' ')
+  const last = pts[pts.length - 1]
+
+  return (
+    <svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      className="mizan-sparkline"
+      aria-hidden="true"
+    >
+      <path d={d} fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={last.x} cy={last.y} r="2.1" fill={color} />
+    </svg>
   )
 }

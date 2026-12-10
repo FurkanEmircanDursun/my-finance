@@ -41,9 +41,11 @@
   display: none;
 }
 
-.account-email-options > summary:hover {
-  background: var(--bg-hover);
-  color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  .account-email-options > summary:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
 }
 
 .account-panel__intro {
@@ -110,9 +112,16 @@
   border-color: #000000 !important;
 }
 
-.apple-connect-button:hover:not(:disabled) {
-  background: #1a1a1a !important;
-  border-color: #1a1a1a !important;
+@media (hover: hover) and (pointer: fine) {
+  .apple-connect-button:hover:not(:disabled) {
+    background: #1a1a1a !important;
+    border-color: #1a1a1a !important;
+  }
+
+  :root[data-theme='dark'] .apple-connect-button:hover:not(:disabled) {
+    background: #ececec !important;
+    border-color: #ececec !important;
+  }
 }
 
 :root[data-theme='dark'] .apple-connect-button {
@@ -121,18 +130,15 @@
   border-color: #ffffff !important;
 }
 
-:root[data-theme='dark'] .apple-connect-button:hover:not(:disabled) {
-  background: #ececec !important;
-  border-color: #ececec !important;
-}
-
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .apple-connect-button {
     background: #ffffff !important;
     color: #0a0a0a !important;
     border-color: #ffffff !important;
   }
+}
 
+@media (prefers-color-scheme: dark) and (hover: hover) and (pointer: fine) {
   :root:not([data-theme='light']) .apple-connect-button:hover:not(:disabled) {
     background: #ececec !important;
     border-color: #ececec !important;

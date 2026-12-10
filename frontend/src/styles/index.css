@@ -179,17 +179,25 @@
     border-top: 1px solid var(--line);
   }
 
-  /* Optical Privacy Veil */
-  :root[data-private='on'] .num,
+  /* Optical Privacy Veil (defense-in-depth on unmasked numerals; crisp masked •••• stays sharp) */
+  :root[data-private='on'] .num:not([data-masked='true']),
   :root[data-private='on'] .recharts-wrapper,
-  :root[data-private='on'] .spending-pulse,
-  :root[data-private='on'] .analysis-chart,
-  :root[data-private='on'] .assets-distribution,
+  :root[data-private='on'] .spending-pulse:not([data-private='true']),
+  :root[data-private='on'] .analysis-chart:not([data-private='true']),
+  :root[data-private='on'] .assets-distribution:not([data-private='true']),
   :root[data-private='on'] .mizan-sankey__value {
     filter: blur(8px);
     user-select: none;
     pointer-events: none;
     transition: filter var(--dur-micro) var(--ease-out);
+  }
+
+  :root[data-private='on'] .money-value[data-masked='true'],
+  :root[data-private='on'] .money-value[data-masked='true'] .num,
+  :root[data-private='on'] [data-private='true'] .recharts-wrapper,
+  :root[data-private='on'] .mizan-sankey[data-private='true'] .mizan-sankey__value {
+    filter: none;
+    pointer-events: auto;
   }
 
   :root[data-private='on'] .money-value__accessible {
@@ -413,6 +421,12 @@
   .mizan-mark--animated .mizan-mark__fulcrum {
     opacity: 1;
     transform: none;
+  }
+}
+
+@media (min-width: 768px) {
+  html {
+    scrollbar-gutter: stable;
   }
 }
 

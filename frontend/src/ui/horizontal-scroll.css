@@ -80,10 +80,12 @@
     transform var(--dur-micro) var(--ease-spring);
 }
 
-.hscroll-btn:hover {
-  background: var(--bg-hover);
-  border-color: var(--accent-border);
-  color: var(--accent-text);
+@media (hover: hover) and (pointer: fine) {
+  .hscroll-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--accent-border);
+    color: var(--accent-text);
+  }
 }
 
 .hscroll-btn:active {

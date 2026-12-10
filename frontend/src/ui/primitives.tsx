@@ -1,6 +1,7 @@
 import { clsx } from 'clsx'
-import { forwardRef } from 'react'
+import { forwardRef, useId } from 'react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+import { m } from 'motion/react'
 
 /* ── Layout ──────────────────────────────────────────────────────────────── */
 
@@ -242,7 +243,7 @@ export function Meter({
     >
       <div
         className="mizan-progress-fill"
-        style={{ width: `${pct}%`, background: color }}
+        style={{ width: '100%', transform: `scaleX(${pct / 100})`, background: color }}
       />
     </div>
   )
@@ -261,24 +262,34 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void
   className?: string
 }) {
+  const pillId = `seg-${useId()}`
   return (
     <div className={clsx('inline-flex max-w-full min-h-[44px] items-center overflow-x-auto scrollbar-none rounded-[var(--radius)] border border-line bg-sunken p-0.5', className)}>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          onClick={() => onChange(option.value)}
-          aria-pressed={value === option.value}
-          className={clsx(
-            'inline-flex min-h-[44px] md:min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-[7px] px-3.5 text-label font-medium whitespace-nowrap transition-[background-color,color,border-color] duration-150',
-            value === option.value
-              ? 'border border-line-strong bg-raised text-ink'
-              : 'border border-transparent text-muted hover:text-ink',
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
+      {options.map((option) => {
+        const active = value === option.value
+        return (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => onChange(option.value)}
+            aria-pressed={active}
+            className={clsx(
+              'relative inline-flex min-h-[44px] md:min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-[7px] px-3.5 text-label font-medium whitespace-nowrap transition-colors duration-150',
+              active ? 'text-ink' : 'text-muted hover:text-ink',
+            )}
+          >
+            {active && (
+              <m.span
+                layoutId={pillId}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-[7px] border border-line-strong bg-raised"
+                transition={{ type: 'spring', duration: 0.24, bounce: 0 }}
+              />
+            )}
+            <span className="relative z-10 inline-flex items-center gap-1.5">{option.label}</span>
+          </button>
+        )
+      })}
     </div>
   )
 }

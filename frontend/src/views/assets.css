@@ -110,6 +110,69 @@
   color: var(--text-muted);
 }
 
+.assets-alloc-bar {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bg-sunken);
+}
+
+.assets-alloc-bar__seg {
+  min-width: 6px;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: opacity var(--dur-micro) var(--ease-out);
+}
+
+.assets-alloc-bar__masked {
+  width: 100%;
+  height: 100%;
+  background: var(--line-strong);
+  opacity: 0.45;
+}
+
+.assets-provenance-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.assets-provenance-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 520;
+  border: 1px solid var(--line);
+  background: var(--bg-sunken);
+  color: var(--text-muted);
+}
+
+.assets-provenance-pill.is-observed::before,
+.assets-provenance-pill.is-estimated::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.assets-provenance-pill.is-observed::before {
+  background: var(--gold);
+}
+
+.assets-provenance-pill.is-estimated::before {
+  background: var(--info);
+}
+
 .assets-strip__cells {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -308,9 +371,11 @@
   transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
 
-.assets-delete:hover {
-  background: var(--negative-soft);
-  color: var(--negative);
+@media (hover: hover) and (pointer: fine) {
+  .assets-delete:hover {
+    background: var(--negative-soft);
+    color: var(--negative);
+  }
 }
 
 .assets-alloc-list {
@@ -340,9 +405,14 @@
   transition: background-color var(--dur-micro) var(--ease-out);
 }
 
-.assets-alloc-list li > button:hover,
 .assets-alloc-list li > button[aria-pressed='true'] {
   background: var(--bg-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .assets-alloc-list li > button:hover {
+    background: var(--bg-hover);
+  }
 }
 
 .assets-alloc-list li i {

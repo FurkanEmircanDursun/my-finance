@@ -305,8 +305,10 @@
   color: var(--negative);
 }
 
-.card-inline-action--danger:hover {
-  background: var(--negative-soft);
+@media (hover: hover) and (pointer: fine) {
+  .card-inline-action--danger:hover {
+    background: var(--negative-soft);
+  }
 }
 
 .card-management {
@@ -460,8 +462,10 @@
   border-radius: var(--radius-sm);
 }
 
-.card-back-button:hover {
-  background: var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .card-back-button:hover {
+    background: var(--accent-soft);
+  }
 }
 
 .card-detail-hero-grid {
@@ -611,8 +615,10 @@
   font-size: 0.84rem;
 }
 
-.statement-actions > summary:hover {
-  background: var(--bg-hover);
+@media (hover: hover) and (pointer: fine) {
+  .statement-actions > summary:hover {
+    background: var(--bg-hover);
+  }
 }
 
 .statement-hero .statement-status {

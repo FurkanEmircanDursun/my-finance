@@ -38,8 +38,18 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [hosts, setHosts] = useState<HTMLElement[]>([])
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
+  const [tabHidden, setTabHidden] = useState(
+    () => typeof document !== 'undefined' && document.visibilityState === 'hidden',
+  )
   const hostsRef = useRef<HTMLElement[]>([])
   const seqRef = useRef(0)
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    const onVisibility = () => setTabHidden(document.visibilityState === 'hidden')
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [])
 
   const registerHost = useCallback((host: HTMLElement) => {
     setHosts((current) => {
@@ -67,15 +77,15 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
-  // Auto-dismiss after 6.5s (with Undo) or 4.2s (info only), pausing on hover/focus
+  // Auto-dismiss after 6.5s (with Undo) or 4.2s (info only), pausing on hover/focus/hidden tab
   useEffect(() => {
-    if (!feedback || hovered || focused) return
+    if (!feedback || hovered || focused || tabHidden) return
     const ttl = feedback.undo ? 6500 : 4200
     const timer = window.setTimeout(() => {
       setFeedback((current) => (current?.id === feedback.id ? null : current))
     }, ttl)
     return () => window.clearTimeout(timer)
-  }, [feedback, hovered, focused])
+  }, [feedback, hovered, focused, tabHidden])
 
   // Only render inside targetHost if that exact host is still mounted; otherwise render on document.body
   const activeHost =

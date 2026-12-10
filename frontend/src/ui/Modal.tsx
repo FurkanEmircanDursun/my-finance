@@ -23,8 +23,10 @@ const FOCUSABLE = 'button, [href], input:not([type="hidden"]), select, textarea,
 const openStack: { layer: HTMLElement; dismiss: () => void }[] = []
 const legacyInert = new Map<HTMLElement, { ariaHidden: string | null; inert: boolean }>()
 const SHEET_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+const SHEET_SPRING_EASE = 'linear(0, 0.44 14%, 0.96 34%, 1.03 52%, 0.99 74%, 1)'
 const SHEET_DISMISS_VELOCITY = 0.42
 const SHEET_DRAG_START_PX = 6
+const APPLE_DECELERATION_RATE = 0.998
 
 function availableControls(panel: HTMLElement) {
   return [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(element =>
@@ -44,17 +46,41 @@ function mergeRefs<T>(...refs: Array<Ref<T> | undefined>) {
 
 /**
  * Pure gesture math for mobile bottom-sheet drag-to-dismiss, exported for deterministic unit tests.
+ * Uses Apple UIScrollView deceleration projection (`project(v, 0.998)`) so natural downward flicks
+ * feel physically continuous while preserving LIFO Android back and iOS visualViewport safety.
  */
 export function applySheetDragResistance(deltaY: number): number {
   if (deltaY >= 0) return deltaY
   return -Math.sqrt(Math.abs(deltaY)) * 2.5
 }
 
-export function shouldDismissSheetDrag(deltaY: number, elapsedMs: number, sheetHeight: number): boolean {
+export function projectSheetPosition(
+  offsetY: number,
+  velocityPxPerMs: number,
+  decelerationRate = APPLE_DECELERATION_RATE,
+): number {
+  const velocityPxPerSec = velocityPxPerMs * 1000
+  const projection = (velocityPxPerSec / 1000) * (decelerationRate / (1 - decelerationRate))
+  return offsetY + projection
+}
+
+export function shouldDismissSheetDrag(
+  deltaY: number,
+  elapsedMs: number,
+  sheetHeight: number,
+  releaseVelocityPxPerMs?: number,
+): boolean {
   if (deltaY <= 0) return false
   const threshold = Math.min(120, Math.max(64, sheetHeight * 0.26))
-  const velocity = deltaY / Math.max(16, elapsedMs)
-  return deltaY >= threshold || (deltaY >= 24 && velocity >= SHEET_DISMISS_VELOCITY)
+  const avgVelocity = deltaY / Math.max(16, elapsedMs)
+  const velocity =
+    releaseVelocityPxPerMs !== undefined ? Math.max(avgVelocity, releaseVelocityPxPerMs) : avgVelocity
+  const projected = projectSheetPosition(deltaY, Math.max(0, velocity))
+  const projectedDismissTarget = Math.max(threshold * 1.4, sheetHeight * 0.38)
+  return (
+    deltaY >= threshold ||
+    (deltaY >= 24 && (velocity >= SHEET_DISMISS_VELOCITY || projected >= projectedDismissTarget))
+  )
 }
 
 function useSheetDragDismiss({
@@ -73,6 +99,9 @@ function useSheetDragDismiss({
     startY: number
     startTime: number
     lastDelta: number
+    prevY: number
+    prevTime: number
+    releaseVelocity: number
     dragging: boolean
     fromInteractive: boolean
   } | null>(null)
@@ -100,31 +129,55 @@ function useSheetDragDismiss({
     if (!enabled || !event.isPrimary || event.button !== 0 || drag.current) return
     const target = event.target instanceof Element ? event.target : null
     const fromInteractive = Boolean(target?.closest('button, a, input, textarea, select, [role="button"]'))
+    // Catch mid-flight snap-back cleanly without jumping to 0
+    if (snapAnimation.current && sheetRef.current) {
+      const computed = window.getComputedStyle(sheetRef.current).transform
+      snapAnimation.current.cancel()
+      snapAnimation.current = null
+      if (computed && computed !== 'none') {
+        const match = computed.match(/matrix\([^,]+,[^,]+,[^,]+,[^,]+,[^,]+,\s*([^)]+)\)/)
+        const currentY = match ? Number.parseFloat(match[1]) || 0 : 0
+        sheetRef.current.style.transform = `translateY(${currentY}px)`
+      }
+    }
+    const now = performance.now()
     drag.current = {
       pointerId: event.pointerId,
       startY: event.clientY,
-      startTime: performance.now(),
+      startTime: now,
       lastDelta: 0,
+      prevY: event.clientY,
+      prevTime: now,
+      releaseVelocity: 0,
       dragging: false,
       fromInteractive,
     }
-  }, [enabled])
+  }, [enabled, sheetRef])
 
   const onPointerMove = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     const state = drag.current
     if (!state || state.pointerId !== event.pointerId) return
+    const now = performance.now()
     const rawDelta = event.clientY - state.startY
     if (!state.dragging) {
       if (state.fromInteractive && rawDelta < 14) return
       if (Math.abs(rawDelta) < SHEET_DRAG_START_PX) return
       if (rawDelta < 0 && state.fromInteractive) return
       state.dragging = true
-      state.startTime = performance.now()
+      state.startTime = now
+      state.prevY = event.clientY
+      state.prevTime = now
       snapAnimation.current?.cancel()
       try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* Ignore synthetic pointers. */ }
     }
     const sheet = sheetRef.current
     if (!sheet) return
+    const dt = Math.max(4, now - state.prevTime)
+    const instVel = (event.clientY - state.prevY) / dt
+    state.releaseVelocity = state.releaseVelocity * 0.45 + instVel * 0.55
+    state.prevY = event.clientY
+    state.prevTime = now
+
     const damped = applySheetDragResistance(rawDelta)
     state.lastDelta = rawDelta
     sheet.style.willChange = 'transform'
@@ -132,7 +185,7 @@ function useSheetDragDismiss({
     const backdrop = backdropRef?.current
     if (backdrop && rawDelta > 0) {
       const ratio = Math.min(1, rawDelta / Math.max(240, sheet.getBoundingClientRect().height))
-      backdrop.style.opacity = String(Math.max(0.2, 1 - ratio * 0.72))
+      backdrop.style.opacity = String(Math.max(0.18, 1 - ratio * 0.78))
     }
   }, [sheetRef, backdropRef])
 
@@ -150,7 +203,8 @@ function useSheetDragDismiss({
     const sheet = sheetRef.current
     const elapsed = performance.now() - state.startTime
     const height = sheet?.getBoundingClientRect().height ?? 420
-    if (!cancelled && shouldDismissSheetDrag(state.lastDelta, elapsed, height)) {
+    const recentVel = performance.now() - state.prevTime < 90 ? state.releaseVelocity : 0
+    if (!cancelled && shouldDismissSheetDrag(state.lastDelta, elapsed, height, recentVel)) {
       hapticTap()
       onDismissRef.current()
       return
@@ -158,10 +212,18 @@ function useSheetDragDismiss({
 
     if (sheet?.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const fromTransform = sheet.style.transform || 'translateY(0px)'
+      const snapDuration = Math.min(380, Math.max(220, 240 + Math.min(140, Math.abs(state.lastDelta) * 0.6)))
       const anim = sheet.animate(
         [{ transform: fromTransform }, { transform: 'translateY(0px)' }],
-        { duration: 240, easing: SHEET_EASE },
+        { duration: snapDuration, easing: SHEET_SPRING_EASE },
       )
+      const backdrop = backdropRef?.current
+      if (backdrop?.animate && backdrop.style.opacity) {
+        backdrop.animate(
+          [{ opacity: backdrop.style.opacity }, { opacity: '1' }],
+          { duration: 200, easing: 'ease-out' },
+        )
+      }
       snapAnimation.current = anim
       void anim.finished.finally(() => {
         if (snapAnimation.current === anim) snapAnimation.current = null
@@ -170,7 +232,7 @@ function useSheetDragDismiss({
     } else {
       resetStyles()
     }
-  }, [sheetRef, resetStyles])
+  }, [sheetRef, backdropRef, resetStyles])
 
   return {
     onPointerDown,

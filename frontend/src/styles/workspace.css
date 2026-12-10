@@ -1,7 +1,7 @@
 /* Mizan 4.0 — Desktop Command Rail, Top Bar, Mobile iOS Dock & Shared Workspaces */
 
 .finance-app {
-  --workspace-rail-width: 232px;
+  --workspace-rail-width: 228px;
   --workspace-gutter: 24px;
   min-height: 100dvh;
   background: var(--bg);
@@ -85,8 +85,7 @@
   font-weight: 600;
 }
 
-.workspace-nav a[aria-current]::before {
-  content: '';
+.workspace-nav__indicator {
   position: absolute;
   left: -1px;
   top: 9px;
@@ -561,23 +560,39 @@
 }
 
 .mizan-cal-day--heat-1 {
-  background: rgba(52, 211, 153, 0.07);
-  border-color: rgba(52, 211, 153, 0.18);
+  background: var(--heat-1);
+  border-color: color-mix(in srgb, var(--series-spend) 22%, var(--line));
 }
 
 .mizan-cal-day--heat-2 {
-  background: rgba(52, 211, 153, 0.14);
-  border-color: rgba(52, 211, 153, 0.28);
+  background: var(--heat-2);
+  border-color: color-mix(in srgb, var(--series-spend) 34%, var(--line));
 }
 
 .mizan-cal-day--heat-3 {
-  background: rgba(251, 191, 36, 0.14);
-  border-color: rgba(251, 191, 36, 0.30);
+  background: var(--heat-3);
+  border-color: color-mix(in srgb, var(--series-spend) 48%, var(--line));
 }
 
 .mizan-cal-day--heat-4 {
-  background: rgba(251, 113, 133, 0.16);
-  border-color: rgba(251, 113, 133, 0.36);
+  background: var(--heat-4);
+  border-color: color-mix(in srgb, var(--series-spend) 68%, var(--line));
+}
+
+.tx-cal-heat-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  color: var(--text-faint);
+}
+
+.tx-cal-heat-legend i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
 }
 
 .mizan-cal-day.is-today {
@@ -797,8 +812,7 @@
     font-weight: 620;
   }
 
-  .workspace-bottom-nav a[aria-current]::after {
-    content: '';
+  .workspace-bottom-nav__indicator {
     position: absolute;
     top: 3px;
     width: 18px;

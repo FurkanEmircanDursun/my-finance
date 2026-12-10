@@ -217,7 +217,7 @@ export function OverviewDaily({
                   />
                   <ReferenceLine y={0} stroke="var(--line-strong)" />
                   <Tooltip
-                    cursor={{ fill: 'var(--accent-soft)' }}
+                    cursor={{ fill: 'var(--series-spend-soft)' }}
                     content={({ active, payload }) => {
                       if (!active || !payload?.length) return null
                       const row = payload[0].payload as (typeof series)[number]
@@ -228,7 +228,7 @@ export function OverviewDaily({
                             {
                               label: 'Net harcama',
                               value: row.net === null ? '—' : money2(row.net),
-                              color: row.netValue < 0 ? 'var(--positive)' : 'var(--accent)',
+                              color: row.netValue < 0 ? 'var(--positive)' : 'var(--series-spend)',
                             },
                             { label: 'Kayıt', value: count(row.count) },
                           ]}
@@ -250,8 +250,8 @@ export function OverviewDaily({
                         <Cell
                           key={entry.date}
                           cursor="pointer"
-                          fill={isRefundDay ? 'var(--positive)' : 'var(--accent)'}
-                          fillOpacity={isSelected ? 1 : entry.count > 0 ? 0.48 : 0.14}
+                          fill={isRefundDay ? 'var(--positive)' : 'var(--series-spend)'}
+                          fillOpacity={isSelected ? 1 : entry.count > 0 ? 0.56 : 0.16}
                         />
                       )
                     })}
@@ -276,9 +276,9 @@ export function OverviewDaily({
                 >
                   <defs>
                     <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.34} />
-                      <stop offset="72%" stopColor="var(--accent)" stopOpacity={0.05} />
-                      <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
+                      <stop offset="0%" stopColor="var(--series-spend)" stopOpacity={0.30} />
+                      <stop offset="72%" stopColor="var(--series-spend)" stopOpacity={0.05} />
+                      <stop offset="100%" stopColor="var(--series-spend)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="3 5" />
@@ -297,7 +297,7 @@ export function OverviewDaily({
                     tickFormatter={(v: number) => moneyCompact(v)}
                   />
                   <Tooltip
-                    cursor={{ stroke: 'var(--accent-border)', strokeDasharray: '3 3' }}
+                    cursor={{ stroke: 'var(--line-strong)', strokeDasharray: '3 3' }}
                     content={({ active, payload }) => {
                       if (!active || !payload?.length) return null
                       const row = payload[0].payload as (typeof series)[number]
@@ -305,7 +305,7 @@ export function OverviewDaily({
                         <ChartTooltipShell
                           title={fullDayLabel(row.date)}
                           rows={[
-                            { label: 'Birikimli', value: money2(row.cumulative), color: 'var(--accent)' },
+                            { label: 'Birikimli', value: money2(row.cumulative), color: 'var(--series-spend)' },
                             { label: 'O gün', value: row.net === null ? '—' : money2(row.net) },
                           ]}
                         />
@@ -315,10 +315,10 @@ export function OverviewDaily({
                   <Area
                     type="monotone"
                     dataKey="cumulative"
-                    stroke="var(--accent)"
+                    stroke="var(--series-spend)"
                     strokeWidth={2.4}
                     fill={`url(#${gradId})`}
-                    activeDot={{ r: 5, fill: 'var(--accent)', stroke: 'var(--bg-raised)', strokeWidth: 2 }}
+                    activeDot={{ r: 5, fill: 'var(--series-spend)', stroke: 'var(--bg-raised)', strokeWidth: 2 }}
                     isAnimationActive={animate}
                     animationDuration={460}
                   />

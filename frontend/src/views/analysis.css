@@ -147,9 +147,11 @@
   transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
 
-.analysis-month-chip:hover {
-  background: var(--bg-hover);
-  color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  .analysis-month-chip:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
 }
 
 .analysis-month-chip.is-in-range {
@@ -286,9 +288,11 @@
   transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
 }
 
-.analysis-top-chip:hover {
-  background: var(--bg-hover);
-  border-color: var(--line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .analysis-top-chip:hover {
+    background: var(--bg-hover);
+    border-color: var(--line-strong);
+  }
 }
 
 .analysis-top-chip.is-active {
@@ -362,8 +366,10 @@
   border-bottom: 0;
 }
 
-.analysis-explorer-tx:hover {
-  background: var(--bg-hover);
+@media (hover: hover) and (pointer: fine) {
+  .analysis-explorer-tx:hover {
+    background: var(--bg-hover);
+  }
 }
 
 .analysis-deep-tabs {
@@ -459,7 +465,7 @@
 
 .analysis-key button {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -472,8 +478,20 @@
   transition: background-color var(--dur-micro) var(--ease-out);
 }
 
-.analysis-key button:hover {
-  background: var(--bg-hover);
+@media (max-width: 440px) {
+  .analysis-key button {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+  }
+
+  .analysis-key .mizan-sparkline {
+    display: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .analysis-key button:hover {
+    background: var(--bg-hover);
+  }
 }
 
 .analysis-key button[aria-pressed='true'] {
@@ -770,9 +788,11 @@
   transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
 
-.mom-pair-nav button:hover:not(:disabled) {
-  background: var(--bg-hover);
-  color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  .mom-pair-nav button:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
 }
 
 .mom-pair-nav button:disabled {
@@ -822,9 +842,11 @@
   transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
 }
 
-.mom-filter-tab:hover {
-  color: var(--text);
-  border-color: var(--line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .mom-filter-tab:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+  }
 }
 
 .mom-filter-tab.is-active {
@@ -857,8 +879,10 @@
   transition: background-color var(--dur-micro) var(--ease-out);
 }
 
-.mom-row:hover {
-  background: var(--bg-hover);
+@media (hover: hover) and (pointer: fine) {
+  .mom-row:hover {
+    background: var(--bg-hover);
+  }
 }
 
 .mom-row__cat {

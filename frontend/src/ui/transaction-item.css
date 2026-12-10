@@ -25,8 +25,10 @@ li:last-child > .transaction-item {
   transition: background-color var(--dur-micro) var(--ease-smooth);
 }
 
-button.transaction-item__main:hover {
-  background: var(--bg-hover);
+@media (hover: hover) and (pointer: fine) {
+  button.transaction-item__main:hover {
+    background: var(--bg-hover);
+  }
 }
 
 .transaction-item__icon {
@@ -192,9 +194,11 @@ button.transaction-item__main:hover {
   transition: background-color var(--dur-micro) var(--ease-smooth), color var(--dur-micro) var(--ease-smooth);
 }
 
-.transaction-item__delete:hover {
-  background: var(--negative-soft);
-  color: var(--negative);
+@media (hover: hover) and (pointer: fine) {
+  .transaction-item__delete:hover {
+    background: var(--negative-soft);
+    color: var(--negative);
+  }
 }
 
 .entry-date-row {

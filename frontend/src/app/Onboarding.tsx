@@ -54,14 +54,14 @@ export function BudgetPlayground() {
 
   const slices = useMemo<DonutSlice[]>(() => {
     const items: DonutSlice[] = [
-      { id: 'daily', label: 'Günlük gider', value: dailySpend, color: '#2BD49B' },
-      { id: 'bills', label: 'Fatura & sabit', value: billsSpend, color: '#38BDF8' },
+      { id: 'daily', label: 'Günlük gider', value: dailySpend, color: 'var(--series-spend)' },
+      { id: 'bills', label: 'Fatura & sabit', value: billsSpend, color: 'var(--info)' },
     ]
     if (withRent) {
-      items.push({ id: 'rent', label: 'Kira & aidat', value: rentSpend, color: '#E2C27D' })
+      items.push({ id: 'rent', label: 'Kira & aidat', value: rentSpend, color: 'var(--gold)' })
     }
     if (remaining > 0) {
-      items.push({ id: 'left', label: 'Sana kalan', value: remaining, color: '#64748B' })
+      items.push({ id: 'left', label: 'Sana kalan', value: remaining, color: 'var(--series-income)' })
     }
     return items
   }, [withRent, rentSpend, remaining])
@@ -92,7 +92,7 @@ export function BudgetPlayground() {
           <p className="onb-stat-note">Kaydedilen gelir eksi gider; banka bakiyesi değil.</p>
           <div className="onb-mini-chips">
             <span>
-              <i style={{ background: '#2BD49B' }} />
+              <i style={{ background: 'var(--series-spend)' }} />
               Gider <strong className="num">{money2(spend)}</strong>
             </span>
           </div>
@@ -129,21 +129,35 @@ export function BudgetPlayground() {
           </span>
           <strong className="num">{money2(dailySpend + billsSpend)}</strong>
         </div>
-        <label className="onb-demo-row onb-rent-toggle">
+        <div className="onb-demo-row onb-rent-toggle">
           <span>
             <Home size={16} /> Kira & aidat
           </span>
           <strong className="num">{money2(1400000)}</strong>
-          <input
-            type="checkbox"
-            checked={withRent}
-            onChange={(event) => {
-              hapticTap()
-              setWithRent(event.target.checked)
-            }}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={withRent}
             aria-label="Örnek bütçeye kirayı dahil et"
-          />
-        </label>
+            onClick={() => {
+              hapticTap()
+              setWithRent((v) => !v)
+            }}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-sm)]"
+          >
+            <span
+              aria-hidden="true"
+              className={`relative inline-flex h-6 w-11 items-center rounded-full border transition-colors ${
+                withRent ? 'border-transparent bg-positive' : 'border-line-strong bg-sunken'
+              }`}
+            >
+              <span
+                className="inline-block h-4 w-4 rounded-full bg-white transition-transform"
+                style={{ transform: withRent ? 'translateX(22px)' : 'translateX(3px)' }}
+              />
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Smart Threshold Limit Slider */}

@@ -54,9 +54,10 @@ export function FutureDisclosure({ title, description, children }: {
   )
 }
 
-export function RecurringPayments({ active, stopped, onOpen }: {
+export function RecurringPayments({ active, stopped, privateMode = false, onOpen }: {
   active: RecurringPayment[]
   stopped: RecurringPayment[]
+  privateMode?: boolean
   onOpen: (payment: RecurringPayment) => void
 }) {
   const [showStopped, setShowStopped] = useState(false)
@@ -71,7 +72,7 @@ export function RecurringPayments({ active, stopped, onOpen }: {
         title="Düzenli ödemeler"
         description={
           active.length > 0
-            ? `${count(active.length)} aktif · ayda ${money(monthly)} · yılda ${money(annual)}`
+            ? `${count(active.length)} aktif · ayda ${privateMode ? '••••' : money(monthly)} · yılda ${privateMode ? '••••' : money(annual)}`
             : 'Tekrarlayan abonelik ve sabit ödemeler'
         }
         actions={stopped.length > 0 && (
@@ -119,7 +120,7 @@ export function RecurringPayments({ active, stopped, onOpen }: {
                         </span>
                       </span>
                       <span className="flex shrink-0 items-center gap-1.5 font-semibold text-ink">
-                        <MoneyValue value={payment.lastAmount} duration={0} />
+                        <MoneyValue value={payment.lastAmount} duration={0} privateMode={privateMode} />
                         <ChevronRight size={15} className="text-faint" aria-hidden="true" />
                       </span>
                     </button>
@@ -138,7 +139,13 @@ export function RecurringPayments({ active, stopped, onOpen }: {
   )
 }
 
-export function UpcomingSection({ payments }: { payments: UpcomingPayment[] }) {
+export function UpcomingSection({
+  payments,
+  privateMode = false,
+}: {
+  payments: UpcomingPayment[]
+  privateMode?: boolean
+}) {
   const [showAll, setShowAll] = useState(false)
   const shown = showAll ? payments : payments.slice(0, 4)
   return (
@@ -163,13 +170,15 @@ export function UpcomingSection({ payments }: { payments: UpcomingPayment[] }) {
                       {payment.daysUntil === 1 ? 'yarın' : `${count(payment.daysUntil)} gün`}
                     </Badge>
                     {payment.minimum !== null && (
-                      <span className="num text-faint">asgari {money(payment.minimum)}</span>
+                      <span className="num text-faint" data-masked={privateMode ? 'true' : undefined}>
+                        asgari {privateMode ? '••••' : money(payment.minimum)}
+                      </span>
                     )}
                   </span>
                 </span>
                 {payment.amount !== null ? (
-                  <span className="num shrink-0 text-body font-semibold text-ink">
-                    {money(payment.amount, { decimals: payment.kind === 'statement' })}
+                  <span className="num shrink-0 text-body font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+                    {privateMode ? '••••' : money(payment.amount, { decimals: payment.kind === 'statement' })}
                   </span>
                 ) : (
                   <span className="shrink-0 text-label text-faint">—</span>

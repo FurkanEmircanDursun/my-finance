@@ -4,11 +4,21 @@ import { fullDayLabel } from '../core/date'
 import type { ProgrammeRewards, RewardLine, RewardsReport } from '../analytics/rewards'
 import { programmeWord } from '../analytics/rewards'
 
-function Lines({ title, sign, lines }: { title: string; sign: '+' | '−'; lines: RewardLine[] }) {
+function Lines({
+  title,
+  sign,
+  lines,
+  privateMode = false,
+}: {
+  title: string
+  sign: '+' | '−'
+  lines: RewardLine[]
+  privateMode?: boolean
+}) {
   if (lines.length === 0) return null
   return (
     <div>
-      <h4 className="mb-1.5 text-micro font-semibold uppercase text-faint">{title}</h4>
+      <h4 className="mb-1.5 text-micro font-semibold text-faint">{title}</h4>
       <ul className="divide-y divide-line">
         {lines.map((line) => (
           <li key={line.label} className="flex min-h-[40px] items-baseline justify-between gap-3 py-1.5">
@@ -16,9 +26,8 @@ function Lines({ title, sign, lines }: { title: string; sign: '+' | '−'; lines
               {line.label}
               {line.count > 1 && <span className="ml-2 text-label text-faint">{count(line.count)} kez</span>}
             </span>
-            <span className="num shrink-0 text-body font-semibold text-ink">
-              {sign}
-              {money2(line.amount)}
+            <span className="num shrink-0 text-body font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+              {privateMode ? '••••' : `${sign}${money2(line.amount)}`}
             </span>
           </li>
         ))}
@@ -27,7 +36,13 @@ function Lines({ title, sign, lines }: { title: string; sign: '+' | '−'; lines
   )
 }
 
-export function RewardsCard({ programme }: { programme: ProgrammeRewards }) {
+export function RewardsCard({
+  programme,
+  privateMode = false,
+}: {
+  programme: ProgrammeRewards
+  privateMode?: boolean
+}) {
   const word = programmeWord(programme.programme)
   return (
     <section className="space-y-4 rounded-[var(--radius-lg)] border border-line bg-raised p-4">
@@ -46,14 +61,19 @@ export function RewardsCard({ programme }: { programme: ProgrammeRewards }) {
         </div>
       </div>
 
-      <dl className="grid grid-cols-3 gap-2.5">
-        <Figure label="Kazanılan" value={`+${money2(programme.earned)}`} tone="positive" />
-        <Figure label="Harcanan" value={`−${money2(programme.spent)}`} />
-        <Figure label="Kalan" value={programme.balance === null ? '—' : money2(programme.balance)} tone="gold" />
+      <dl className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-[var(--radius)] border border-line bg-sunken">
+        <Figure label="Kazanılan" value={privateMode ? '••••' : `+${money2(programme.earned)}`} tone="positive" masked={privateMode} />
+        <Figure label="Harcanan" value={privateMode ? '••••' : `−${money2(programme.spent)}`} masked={privateMode} />
+        <Figure
+          label="Kalan"
+          value={programme.balance === null ? '—' : privateMode ? '••••' : money2(programme.balance)}
+          tone="gold"
+          masked={privateMode}
+        />
       </dl>
 
-      <Lines title={`Nereden ${word} kazandın`} sign="+" lines={programme.earnedBy} />
-      <Lines title={`${programme.programme} nasıl harcandı`} sign="−" lines={programme.spentOn} />
+      <Lines title={`Nereden ${word} kazandın`} sign="+" lines={programme.earnedBy} privateMode={privateMode} />
+      <Lines title={`${programme.programme} nasıl harcandı`} sign="−" lines={programme.spentOn} privateMode={privateMode} />
     </section>
   )
 }
@@ -62,15 +82,18 @@ function Figure({
   label,
   value,
   tone,
+  masked = false,
 }: {
   label: string
   value: string
   tone?: 'positive' | 'gold'
+  masked?: boolean
 }) {
   return (
-    <div className="rounded-[var(--radius)] border border-line bg-sunken px-3 py-2.5">
+    <div className="px-3 py-2.5">
       <dt className="text-label text-muted">{label}</dt>
       <dd
+        data-masked={masked ? 'true' : undefined}
         className={`num mt-1 break-words text-body font-semibold ${
           tone === 'positive' ? 'text-positive' : tone === 'gold' ? 'text-gold' : 'text-ink'
         }`}

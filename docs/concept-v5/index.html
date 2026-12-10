@@ -1,0 +1,2127 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Neta 5.0 — Görsel Konsept ve Modern Finans Grafikleri Önizlemesi</title>
+  <style>
+    /* ── Neta 5.0 Token Sistemi: OLED Obsidian (Koyu) ve Sıcak Taş Porselen (Açık) ── */
+    :root {
+      color-scheme: dark;
+      --font-sans: 'Geist Variable', 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+      --bg: #050608;
+      --bg-raised: #0C0E12;
+      --bg-sunken: #13161C;
+      --bg-hover: #1A1E26;
+      --line: rgba(255, 255, 255, 0.085);
+      --line-strong: rgba(255, 255, 255, 0.17);
+      --text: #F5F7FA;
+      --text-muted: #98A1AE;
+      --text-faint: #768090;
+      --cta: #F5F7FA;
+      --cta-text: #050608;
+      --positive: #34D399;
+      --positive-soft: rgba(52, 211, 153, 0.12);
+      --negative: #F4728A;
+      --negative-soft: rgba(244, 114, 138, 0.13);
+      --warning: #FBBF24;
+      --warning-soft: rgba(251, 191, 36, 0.13);
+      --gold: #D4AF6A;
+      --gold-soft: rgba(212, 175, 106, 0.13);
+      --info: #38BDF8;
+      --info-soft: rgba(56, 189, 248, 0.13);
+      --neutral-series: #94A3B8;
+      --grid: rgba(255, 255, 255, 0.065);
+      --glass: rgba(5, 6, 8, 0.86);
+      --heat-1: rgba(244, 114, 138, 0.12);
+      --heat-2: rgba(244, 114, 138, 0.25);
+      --heat-3: rgba(244, 114, 138, 0.42);
+      --heat-4: rgba(244, 114, 138, 0.64);
+      --shadow-overlay: 0 24px 64px -16px rgba(0, 0, 0, 0.88);
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+      --radius-sm: 8px;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --radius-xl: 18px;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #F5F4EF;
+      --bg-raised: #FFFFFF;
+      --bg-sunken: #ECE9E1;
+      --bg-hover: #E5E1D8;
+      --line: rgba(11, 13, 17, 0.085);
+      --line-strong: rgba(11, 13, 17, 0.18);
+      --text: #0B0D11;
+      --text-muted: #525965;
+      --text-faint: #676F7D;
+      --cta: #0B0D11;
+      --cta-text: #FFFFFF;
+      --positive: #047857;
+      --positive-soft: rgba(4, 120, 87, 0.10);
+      --negative: #C81E45;
+      --negative-soft: rgba(200, 30, 69, 0.10);
+      --warning: #B45309;
+      --warning-soft: rgba(180, 83, 9, 0.10);
+      --gold: #9A6B1A;
+      --gold-soft: rgba(154, 107, 26, 0.11);
+      --info: #0369A1;
+      --info-soft: rgba(3, 105, 161, 0.10);
+      --neutral-series: #475569;
+      --grid: rgba(11, 13, 17, 0.075);
+      --glass: rgba(245, 244, 239, 0.90);
+      --heat-1: rgba(200, 30, 69, 0.08);
+      --heat-2: rgba(200, 30, 69, 0.20);
+      --heat-3: rgba(200, 30, 69, 0.36);
+      --heat-4: rgba(200, 30, 69, 0.76);
+      --shadow-overlay: 0 20px 52px -16px rgba(11, 13, 17, 0.22);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+      overflow-x: clip;
+    }
+
+    .num { font-variant-numeric: tabular-nums lining-nums; }
+    button {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+    }
+    button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible {
+      outline: 2px solid var(--positive);
+      outline-offset: 2px;
+    }
+
+    /* ── Sticky Üst Çubuk (Mobilde kompakt tek satır) ── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar__inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 680;
+      font-size: 1rem;
+      letter-spacing: -0.025em;
+      flex: none;
+    }
+    .brand__badge {
+      font-size: 0.75rem;
+      font-weight: 560;
+      color: var(--positive);
+      background: var(--positive-soft);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .nav-links a:hover { background: var(--bg-hover); color: var(--text); }
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: none;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 13px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--bg-raised);
+      font-size: 0.83rem;
+      font-weight: 560;
+      transition: transform 120ms var(--ease-out), background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .btn:active { transform: scale(0.97); }
+    @media (hover: hover) and (pointer: fine) {
+      .btn:hover { background: var(--bg-hover); border-color: var(--line-strong); }
+    }
+    .btn--primary {
+      background: var(--cta);
+      color: var(--cta-text);
+      border-color: transparent;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .btn--primary:hover { opacity: 0.92; background: var(--cta); }
+    }
+    .btn[aria-pressed="true"] {
+      border-color: var(--positive);
+      background: var(--positive-soft);
+      color: var(--positive);
+    }
+    .kbd {
+      font-size: 0.72rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--line-strong);
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .btn__label-short { display: none; }
+
+    /* Mobilde yapışkan üst barı tek satıra (~64px) sabitle, bölüm bağlantılarını altına kaydırılabilir şerit yap */
+    .mobile-subnav { display: none; }
+    @media (max-width: 960px) {
+      .topbar__inner { padding: 8px 14px; gap: 8px; }
+      .nav-links { display: none; }
+      .brand__badge { display: none; }
+      .btn__label-full { display: none; }
+      .btn__label-short { display: inline; }
+      .btn { padding: 0 10px; font-size: 0.8rem; }
+      .mobile-subnav {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 8px 14px 0;
+        max-width: 1240px;
+        margin: 0 auto;
+        scrollbar-width: none;
+      }
+      .mobile-subnav::-webkit-scrollbar { display: none; }
+      .mobile-subnav a {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 12px;
+        border-radius: var(--radius);
+        border: 1px solid var(--line);
+        background: var(--bg-raised);
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 0.82rem;
+        font-weight: 540;
+      }
+    }
+
+    /* ── Ana İçerik ── */
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 20px 80px;
+      display: grid;
+      gap: 36px;
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 18px 14px 64px; gap: 28px; }
+    }
+    .hero-banner {
+      display: grid;
+      gap: 14px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .hero-banner h1 {
+      margin: 0;
+      font-size: clamp(1.75rem, 3.5vw, 2.6rem);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.09;
+    }
+    .hero-banner p {
+      margin: 0;
+      max-width: 74ch;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+    .swatch-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: var(--bg-raised);
+      overflow: hidden;
+    }
+    .swatch {
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .swatch__dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid var(--line-strong);
+      flex: none;
+    }
+    .swatch strong { display: block; font-size: 0.81rem; font-weight: 600; }
+    .swatch small { display: block; font-size: 0.72rem; color: var(--text-muted); font-family: ui-monospace, monospace; }
+
+    /* ── Paneller ve Izgara ── */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 1.28rem;
+      font-weight: 660;
+      letter-spacing: -0.025em;
+    }
+    .section-head span { font-size: 0.84rem; color: var(--text-muted); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-12 { grid-column: span 12; }
+    @media (max-width: 960px) {
+      .span-7, .span-5, .span-6 { grid-column: span 12; }
+    }
+
+    .panel {
+      background: var(--bg-raised);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+    @media (max-width: 640px) {
+      .panel { padding: 16px; }
+    }
+    .panel__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .panel__title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 640;
+      letter-spacing: -0.015em;
+    }
+    .panel__sub {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--bg-sunken);
+      color: var(--text-muted);
+    }
+    .pill--pos { background: var(--positive-soft); color: var(--positive); }
+    .pill--neg { background: var(--negative-soft); color: var(--negative); }
+    .pill--warn { background: var(--warning-soft); color: var(--warning); }
+    .pill--gold { background: var(--gold-soft); color: var(--gold); }
+    .pill--info { background: var(--info-soft); color: var(--info); }
+
+    /* ── Erişilebilir Açılır Tablo ── */
+    .a11y-table-wrap {
+      border-top: 1px solid var(--line);
+      padding-top: 8px;
+    }
+    .a11y-table-wrap summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      font-size: 0.8rem;
+      font-weight: 550;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .a11y-table-wrap table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      margin-top: 4px;
+    }
+    .a11y-table-wrap th, .a11y-table-wrap td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+    .a11y-table-wrap th:last-child, .a11y-table-wrap td:last-child { text-align: right; }
+    .a11y-table-wrap th { color: var(--text-faint); font-weight: 540; }
+
+    /* ── Grafik 1: İnteraktif Sankey ── */
+    .readout-bar {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      background: var(--bg-sunken);
+      font-size: 0.84rem;
+    }
+    .readout-bar strong { font-size: 1.02rem; letter-spacing: -0.02em; }
+    .sankey-svg { width: 100%; height: auto; display: block; user-select: none; -webkit-user-select: none; }
+    .sankey-ribbon {
+      cursor: pointer;
+      transition: opacity 150ms var(--ease-out);
+    }
+    .sankey-ribbon.is-dim { opacity: 0.14; }
+    .sankey-node { cursor: pointer; transition: opacity 150ms var(--ease-out); }
+    .sankey-node.is-dim { opacity: 0.30; }
+    .sankey-filter-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* ── Grafik 2: Crosshair Scrubbing ── */
+    .scrub-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .scrub-figure {
+      font-size: clamp(1.6rem, 2.8vw, 2.1rem);
+      font-weight: 700;
+      letter-spacing: -0.032em;
+      line-height: 1.08;
+    }
+    .scrub-wrap {
+      position: relative;
+      touch-action: none;
+      cursor: crosshair;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .scrub-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .scrub-tick-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      color: var(--text-faint);
+    }
+    .haptic-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--positive);
+      opacity: 0.35;
+      transition: transform 140ms var(--ease-out), opacity 140ms var(--ease-out);
+    }
+    .haptic-dot.is-pulse { transform: scale(1.85); opacity: 1; }
+
+    /* ── Segment Seçici (≥ 44px dokunma hedefi) ── */
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: var(--radius);
+      background: var(--bg-sunken);
+      border: 1px solid var(--line);
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .seg button {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 560;
+      color: var(--text-muted);
+      transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+    .seg button[aria-pressed="true"] {
+      background: var(--bg-raised);
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    /* ── Grafik 4: Isı Haritası Takvimi ve Gün Çekmecesi ── */
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--text-faint);
+      font-weight: 540;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+    .cal-cell {
+      min-height: 46px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--bg-sunken);
+      padding: 5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      transition: border-color 140ms var(--ease-out), transform 110ms var(--ease-out);
+    }
+    .cal-cell:active { transform: scale(0.95); }
+    .cal-cell.is-selected { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+    .cal-cell[data-heat="1"] { background: var(--heat-1); }
+    .cal-cell[data-heat="2"] { background: var(--heat-2); }
+    .cal-cell[data-heat="3"] { background: var(--heat-3); }
+    .cal-cell[data-heat="4"] { background: var(--heat-4); color: #FFFFFF; }
+    .cal-cell__top { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; font-weight: 600; }
+    .cal-dots { display: flex; gap: 3px; }
+    .cal-dots i { width: 5px; height: 5px; border-radius: 50%; display: block; }
+    .cal-cell__amt { font-size: 0.66rem; opacity: 0.88; }
+    .cal-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+    .heat-scale { display: inline-flex; align-items: center; gap: 4px; }
+    .heat-scale i { width: 14px; height: 8px; border-radius: 3px; display: inline-block; }
+    .day-drawer {
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+      display: grid;
+      gap: 8px;
+    }
+    .tx-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 6px 0;
+    }
+    .tx-row + .tx-row { border-top: 1px solid var(--line); }
+    .monogram {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      flex: none;
+    }
+    .tx-row__meta { flex: 1; min-width: 0; }
+    .tx-row__meta strong { display: block; font-size: 0.86rem; font-weight: 560; }
+    .tx-row__meta small { display: block; font-size: 0.75rem; color: var(--text-muted); }
+
+    /* ── Grafik 5: Kategori Keşfi (Donut + Yatay Çubuk + Sparkline + Liste Senkronu) ── */
+    .explorer-grid {
+      display: grid;
+      grid-template-columns: 184px minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+    }
+    @media (max-width: 640px) {
+      .explorer-grid { grid-template-columns: 1fr; }
+    }
+    .cat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+    .cat-btn {
+      width: 100%;
+      min-height: 48px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) 62px auto;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      text-align: left;
+      transition: background-color 140ms var(--ease-out);
+    }
+    .cat-btn[aria-pressed="true"] { background: var(--bg-hover); }
+    @media (hover: hover) and (pointer: fine) {
+      .cat-btn:hover { background: var(--bg-hover); }
+    }
+    .cat-share-track {
+      margin-top: 4px;
+      height: 3px;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--bg-sunken);
+      overflow: hidden;
+    }
+    .cat-share-fill {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      transform-origin: left center;
+    }
+    .cat-tx-sync {
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+      display: grid;
+      gap: 6px;
+    }
+
+    /* ── Grafik 6: What-If Şelale + Altın/Döviz Portföyü ── */
+    .wf-controls {
+      display: grid;
+      gap: 12px;
+    }
+    .wf-slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.84rem;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--positive);
+      min-height: 44px;
+    }
+    .wf-toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .assets-divider {
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+      display: grid;
+      gap: 14px;
+    }
+    .alloc-bar {
+      display: flex;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      gap: 2px;
+      background: var(--bg-sunken);
+    }
+    .alloc-bar span {
+      height: 100%;
+      border-radius: 3px;
+      transition: opacity 140ms var(--ease-out);
+    }
+    .asset-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+    }
+    .asset-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 54px;
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--bg-sunken);
+      text-align: left;
+      transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+    }
+    .asset-row[aria-pressed="true"] {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    /* ── Görsel Maket Galerisi ── */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .plate {
+      margin: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: var(--bg-raised);
+      overflow: hidden;
+      display: grid;
+      align-content: start;
+    }
+    .plate__media {
+      background: var(--bg-sunken);
+      aspect-ratio: 16 / 10;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .plate img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+      cursor: zoom-in;
+      transition: transform 240ms var(--ease-out);
+    }
+    .plate--mobile img {
+      object-fit: contain;
+      padding: 10px;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .plate:hover img { transform: scale(1.015); }
+    }
+    .plate figcaption {
+      padding: 12px 14px;
+      border-top: 1px solid var(--line);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .plate figcaption strong { display: block; color: var(--text); font-size: 0.88rem; margin-bottom: 2px; }
+
+    /* ── 0ms Anlık Komut Paleti ── */
+    .cmd-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(5, 6, 8, 0.65);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 12vh 16px 24px;
+    }
+    .cmd-backdrop.is-open { display: flex; }
+    .cmd-box {
+      width: min(560px, 100%);
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--line-strong);
+      background: var(--bg-raised);
+      box-shadow: var(--shadow-overlay);
+      overflow: hidden;
+    }
+    .cmd-input {
+      width: 100%;
+      padding: 15px 18px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      font-size: 0.96rem;
+      outline: none;
+    }
+    .cmd-list { list-style: none; margin: 0; padding: 8px; display: grid; gap: 2px; }
+    .cmd-item {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+    }
+    .cmd-item:hover, .cmd-item:focus-visible { background: var(--bg-hover); }
+
+    /* ── Lightbox ── */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(5, 6, 8, 0.92);
+      display: none;
+      place-items: center;
+      padding: 20px;
+      cursor: zoom-out;
+    }
+    .lightbox.is-open { display: grid; }
+    .lightbox img { max-width: 96vw; max-height: 92vh; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16); }
+
+    /* ── Teknik Tablolar ── */
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    .spec-table th, .spec-table td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    .spec-table th { color: var(--text-muted); font-weight: 560; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#0B0D11" stroke="rgba(255,255,255,0.16)"/>
+          <rect x="7" y="7" width="4.5" height="18" rx="1.2" fill="#F5F7FA"/>
+          <rect x="20.5" y="7" width="4.5" height="18" rx="1.2" fill="#F5F7FA"/>
+          <path d="M11.5 7L20.5 25H16.2L7.2 7H11.5Z" fill="#34D399"/>
+        </svg>
+        <span>Neta 5.0</span>
+        <span class="brand__badge">Faz 2 Konsept Önizleme</span>
+      </div>
+
+      <nav class="nav-links" aria-label="Bölümler">
+        <a href="#kimlik">Görsel Kimlik</a>
+        <a href="#grafikler">6 Modern Grafik</a>
+        <a href="#maketler">Ekran Maketleri</a>
+        <a href="#hareket">Hareket ve Paketler</a>
+      </nav>
+
+      <div class="controls">
+        <button id="btn-cmd" class="btn" type="button" title="0ms anlık komut paleti">
+          <span class="btn__label-full">Ara…</span>
+          <span class="kbd">⌘K</span>
+        </button>
+        <button id="btn-privacy" class="btn" type="button" aria-pressed="false">
+          <span class="btn__label-full">Gizlilik Modu: Kapalı</span>
+          <span class="btn__label-short">Gizle</span>
+        </button>
+        <button id="btn-theme" class="btn btn--primary" type="button">
+          <span class="btn__label-full">Tema: OLED Obsidian</span>
+          <span class="btn__label-short">Koyu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-subnav" aria-label="Hızlı bölüm bağlantıları">
+    <a href="#kimlik">Görsel Kimlik</a>
+    <a href="#grafikler">6 Modern Grafik</a>
+    <a href="#maketler">Ekran Maketleri</a>
+    <a href="#hareket">Hareket ve Paketler</a>
+  </nav>
+
+  <main class="wrap">
+    <!-- ── 1. Görsel Kimlik ── -->
+    <section id="kimlik" class="hero-banner">
+      <h1>Ölçü Aleti Disiplini: OLED Obsidian ve Sıcak Taş Porselen</h1>
+      <p>
+        Sıfır mor-neon yapay gradyan, sıfır kart-içi-kart kalabalığı, sıfır istirahat gölgesi, sıfır 11px büyük harf mikro etiket.
+        Monokrom komuta aksiyonları ve yalnızca finansal sinyallere ayrılmış yüksek kontrastlı veri kromatiği. Yukarıdaki
+        <strong>Tema</strong> ve <strong>Gizlilik Modu</strong> düğmeleriyle tüm grafikleri ve erişilebilir tabloları canlı sınayabilirsin.
+      </p>
+      <div class="swatch-strip" aria-label="Temel renk sistemi">
+        <div class="swatch"><span class="swatch__dot" style="background:var(--bg)"></span><div><strong>Zemin (--bg)</strong><small>#050608 / #F5F4EF</small></div></div>
+        <div class="swatch"><span class="swatch__dot" style="background:var(--bg-raised)"></span><div><strong>Yüzey (--bg-raised)</strong><small>#0C0E12 / #FFFFFF</small></div></div>
+        <div class="swatch"><span class="swatch__dot" style="background:var(--cta)"></span><div><strong>Monokrom CTA</strong><small>#F5F7FA / #0B0D11</small></div></div>
+        <div class="swatch"><span class="swatch__dot" style="background:var(--positive)"></span><div><strong>Gelir / Denge</strong><small>#34D399 / #047857</small></div></div>
+        <div class="swatch"><span class="swatch__dot" style="background:var(--negative)"></span><div><strong>Harcama / Aşım</strong><small>#F4728A / #C81E45</small></div></div>
+        <div class="swatch"><span class="swatch__dot" style="background:var(--gold)"></span><div><strong>Altın ve Döviz</strong><small>#D4AF6A / #9A6B1A</small></div></div>
+      </div>
+    </section>
+
+    <!-- ── 2. 6 Modern Etkileşimli Finans Grafiği ── -->
+    <section id="grafikler">
+      <div class="section-head">
+        <h2>Modern Finans Grafikleri — Canlı Etkileşim Prototipi</h2>
+        <span>Tüm grafikler örnek Türkçe verilerle çalışır · Tümü Gizlilik Moduna ve klavyeye duyarlıdır</span>
+      </div>
+
+      <div class="grid-2">
+        <!-- Grafik 1: İnteraktif Nakit Akışı Sankey -->
+        <article class="panel span-7">
+          <div class="panel__head">
+            <div>
+              <h3 class="panel__title">1. İnteraktif Nakit Akışı Sankey</h3>
+              <p class="panel__sub">Şeridin üzerine gel veya dokun: yolu izole eder, tıklayınca kategori işlemlerini doğrudan süzer.</p>
+            </div>
+            <span class="pill">Örnek veri · Kasım 2026</span>
+          </div>
+          <div class="readout-bar" aria-live="polite">
+            <span id="sankey-label">Toplam gelir akışı</span>
+            <strong id="sankey-value" class="num">₺82.000,00</strong>
+          </div>
+          <svg id="sankey-svg" class="sankey-svg" viewBox="0 0 640 316" role="img" aria-label="Kasım 2026 nakit akışı Sankey diyagramı"></svg>
+          <div class="sankey-filter-note">
+            <span id="sankey-filter-text">Süzmek için sağdaki bir kategoriye tıkla veya klavyeyle seç.</span>
+            <button id="sankey-reset" class="btn" style="display:none" type="button">Filtreyi temizle</button>
+          </div>
+          <details class="a11y-table-wrap">
+            <summary>Grafik verilerini tablo olarak aç (erişilebilir görünüm)</summary>
+            <table>
+              <thead><tr><th>Akış kalemi</th><th>Tür</th><th>Pay</th><th>Tutar</th></tr></thead>
+              <tbody id="sankey-table-body"></tbody>
+            </table>
+          </details>
+        </article>
+
+        <!-- Grafik 3: Bütçe Tempo & Burn-Down Eğrisi -->
+        <article class="panel span-5">
+          <div class="panel__head">
+            <div>
+              <h3 class="panel__title">3. Bütçe Tempo ve Burn-Down Eğrisi</h3>
+              <p class="panel__sub">İdeal günlük tempo (kesikli) vs. gerçekleşen kümülatif harcama ve ay sonu projeksiyonu.</p>
+            </div>
+            <span id="pace-badge" class="pill pill--pos">Güvenli · %69</span>
+          </div>
+          <div class="seg" role="group" aria-label="Bütçe senaryosu seç">
+            <button type="button" data-pace="safe" aria-pressed="true">Güvenli</button>
+            <button type="button" data-pace="caution" aria-pressed="false">Dikkat</button>
+            <button type="button" data-pace="over" aria-pressed="false">Limit Aşımı</button>
+          </div>
+          <svg id="pace-svg" viewBox="0 0 420 210" style="width:100%;height:auto;display:block" role="img" aria-label="Bütçe tempo ve burn-down grafiği"></svg>
+          <div class="readout-bar">
+            <span id="pace-note">Gün 22 / 30 · Aylık limit ₺60.000</span>
+            <strong id="pace-proj" class="num">Tahmin: ₺56.450</strong>
+          </div>
+        </article>
+
+        <!-- Grafik 2: Dokunmatik Crosshair Scrubbing Nakit Akışı & Net Değer -->
+        <article class="panel span-12">
+          <div class="panel__head">
+            <div>
+              <h3 class="panel__title">2. Dokunmatik Crosshair Scrubbing Nakit Akışı ve Net Değer</h3>
+              <p class="panel__sub">İmleci veya parmağını grafik üzerinde sürükle (veya ok tuşlarını kullan): saç kılı kılavuzu üstteki tutarı canlı günceller.</p>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <div class="seg" role="group" aria-label="Trend modu seç">
+                <button type="button" data-scrub-mode="cashflow" aria-pressed="true">Nakit Akışı</button>
+                <button type="button" data-scrub-mode="networth" aria-pressed="false">Net Değer</button>
+              </div>
+              <div class="scrub-tick-pill">
+                <span id="haptic-dot" class="haptic-dot"></span>
+                <span>Mobilde ay geçişinde ince haptic tick</span>
+              </div>
+            </div>
+          </div>
+          <div class="scrub-header">
+            <div>
+              <div id="scrub-period" style="font-size:0.82rem;color:var(--text-muted)">Kasım 2026 · Net harcama</div>
+              <div id="scrub-figure" class="scrub-figure num">₺53.500,00</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <span id="scrub-secondary" class="pill pill--pos num">Gelir: ₺82.000</span>
+              <span id="scrub-delta" class="pill pill--neg num">+%3,2 önceki aya göre</span>
+            </div>
+          </div>
+          <div id="scrub-wrap" class="scrub-wrap" tabindex="0" role="slider" aria-label="Dönem seçici" aria-valuemin="0" aria-valuemax="5" aria-valuenow="5">
+            <svg id="scrub-svg" class="scrub-svg" viewBox="0 0 920 235" role="img" aria-label="Aylık nakit akışı ve net değer scrubbing grafiği"></svg>
+          </div>
+          <details class="a11y-table-wrap">
+            <summary>6 aylık dönem tablosunu aç</summary>
+            <table>
+              <thead><tr><th>Dönem</th><th>Gelir</th><th>Net harcama</th><th>Gözlemlenen net değer</th></tr></thead>
+              <tbody id="scrub-table-body"></tbody>
+            </table>
+          </details>
+        </article>
+
+        <!-- Grafik 4: Harcama Isı Haritası & Finansal Takvim -->
+        <article class="panel span-6">
+          <div class="panel__head">
+            <div>
+              <h3 class="panel__title">4. Harcama Isı Haritası ve Finansal Takvim</h3>
+              <p class="panel__sub">Herhangi bir güne dokun: anlık gün çekmecesi harcama ve kesim olaylarını açar.</p>
+            </div>
+            <span class="pill">Kasım 2026</span>
+          </div>
+          <div class="cal-weekdays" aria-hidden="true">
+            <span>Pt</span><span>Sa</span><span>Ça</span><span>Pe</span><span>Cu</span><span>Ct</span><span>Pz</span>
+          </div>
+          <div id="cal-grid" class="cal-grid" role="group" aria-label="Kasım 2026 takvimi"></div>
+          <div class="cal-legend">
+            <div class="heat-scale">
+              <span>Az</span>
+              <i style="background:var(--heat-1)"></i>
+              <i style="background:var(--heat-2)"></i>
+              <i style="background:var(--heat-3)"></i>
+              <i style="background:var(--heat-4)"></i>
+              <span>Yoğun</span>
+            </div>
+            <span>
+              <span style="color:var(--positive)">●</span> Gelir ·
+              <span style="color:var(--warning)">●</span> Kesim ·
+              <span style="color:var(--negative)">●</span> Son ödeme ·
+              <span style="color:var(--info)">●</span> Abonelik
+            </span>
+          </div>
+          <div id="day-drawer" class="day-drawer" aria-live="polite"></div>
+        </article>
+
+        <!-- Grafik 5: Kategori Keşfi, Sparkline ve Liste Senkronizasyonu -->
+        <article class="panel span-6">
+          <div class="panel__head">
+            <div>
+              <h3 class="panel__title">5. Kategori Keşfi ve Dönem Karşılaştırması</h3>
+              <p class="panel__sub">Donut dilimi, yatay pay çubuğu, 6 aylık sparkline ve alt işlem listesi çift yönlü senkronize çalışır.</p>
+            </div>
+            <span id="cat-count-pill" class="pill">5 kategori</span>
+          </div>
+          <div class="explorer-grid">
+            <svg id="donut-svg" viewBox="0 0 180 180" style="width:180px;height:180px;margin:0 auto;display:block" role="img" aria-label="Kategori dağılımı donut grafiği"></svg>
+            <ul id="cat-list" class="cat-list"></ul>
+          </div>
+          <div id="cat-tx-sync" class="cat-tx-sync" aria-live="polite"></div>
+        </article>
+
+        <!-- Grafik 6: Canlı What-If Şelalesi & Altın/Döviz Portföyü -->
+        <article class="panel span-12">
+          <div class="panel__head">
+            <div>
+              <h3 class="panel__title">6. Canlı What-If Senaryo Şelalesi (Waterfall) ve Altın/Döviz Portföyü</h3>
+              <p id="wf-subtitle" class="panel__sub">Kaydırıcıyı ve düğmeleri değiştir: ₺250.000 hedefine kalan ay ve şelale sütunları anında hesaplanır.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <span id="wf-saved-badge" class="pill pill--pos num">18 ay erken</span>
+            </div>
+          </div>
+
+          <div class="grid-2" style="align-items:center">
+            <div class="span-7">
+              <svg id="waterfall-svg" viewBox="0 0 640 250" style="width:100%;height:auto;display:block" role="img" aria-label="What-If senaryo şelale grafiği"></svg>
+            </div>
+            <div class="span-5 wf-controls">
+              <div>
+                <div id="wf-target-label" style="font-size:0.78rem;color:var(--text-muted)">Hedef ₺250.000 için tahmini süre</div>
+                <div id="wf-months" class="scrub-figure num">3 ay</div>
+                <div id="wf-wealth" style="font-size:0.82rem;color:var(--text-muted);margin-top:2px" class="num">12 ay sonu projeksiyon: ₺388.580</div>
+              </div>
+              <div>
+                <div class="wf-slider-row">
+                  <label for="wf-slider">Aylık ek tasarruf</label>
+                  <strong id="wf-slider-val" class="num" style="color:var(--positive)">+₺5.000 / ay</strong>
+                </div>
+                <input id="wf-slider" type="range" min="0" max="20000" step="1000" value="5000" />
+              </div>
+              <div class="wf-toggles">
+                <button id="wf-inc-assets" class="btn" type="button" aria-pressed="true">Altın/Döviz Portföyü (+₺185.000)</button>
+                <button id="wf-deduct-debt" class="btn" type="button" aria-pressed="true">Kart Borcunu Düş (−₺18.420)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Altın / Gümüş / Döviz Portföyü ve Güven Rozeti -->
+          <div class="assets-divider">
+            <div class="panel__head">
+              <div>
+                <h4 class="panel__title">Altın, Gümüş ve Döviz Portföy Dağılımı (Varlıklar)</h4>
+                <p id="assets-provenance-note" class="panel__sub">Geçmiş ay sonu değerleri yalnızca gerçek gözlemlerden okunur; bugünün kuruyla geriye doldurulmaz.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <div class="seg" role="group" aria-label="Kur güven kaynağı">
+                  <button type="button" data-rate-mode="observed" aria-pressed="true">Gözlemlenmiş geçmiş</button>
+                  <button type="button" data-rate-mode="estimated" aria-pressed="false">Tahmini canlı kur</button>
+                </div>
+                <span id="assets-total-pill" class="pill pill--gold num">Toplam: ₺428.650,00</span>
+              </div>
+            </div>
+            <div id="alloc-bar" class="alloc-bar" aria-hidden="true"></div>
+            <div id="asset-list" class="asset-list"></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── 3. Ekran Konsept Maketleri (Stitch + Temiz Konsept Plakaları) ── -->
+    <section id="maketler">
+      <div class="section-head">
+        <h2>Ekran Konsept Maketleri (Dark ve Light — Web ve Mobil)</h2>
+        <span>Tüm maketler sıfır uydurma rozetle üretildi · Büyütmek için görsele tıkla</span>
+      </div>
+      <div class="gallery">
+        <figure class="plate">
+          <div class="plate__media">
+            <img src="assets/stitch-03-web-landing.png" alt="Web Landing ve 50/50 Pre-Login — Light ve OLED" />
+          </div>
+          <figcaption><strong>1. Web Landing ve 50/50 Pre-Login (Light + OLED · 1440×900)</strong>Sıcak taş porselen açılış, 10 Türk bankası PDF şeridi ve canlı OLED Sankey vitrini.</figcaption>
+        </figure>
+        <figure class="plate">
+          <div class="plate__media">
+            <img src="assets/stitch-04-web-landing-dark.png" alt="Web Landing ve Pre-Login — Tam OLED Koyu" />
+          </div>
+          <figcaption><strong>2. Web Landing ve Pre-Login (Tam OLED Koyu · 1440×900)</strong>Karanlık mod açılış deneyimi, canlı Gizlilik Maskesi anahtarı ve 10 banka desteği.</figcaption>
+        </figure>
+        <figure class="plate">
+          <div class="plate__media">
+            <img src="assets/stitch-01-desktop-cockpit.png" alt="Web Masaüstü Komuta Merkezi — Kokpit Dark OLED" />
+          </div>
+          <figcaption><strong>3. Web Masaüstü Komuta Merkezi — Kokpit (Dark OLED · 1440×900)</strong>228px sabit sol ray, ⌘K komut çubuğu, 4 sütunlu saç kılı şerit, Sankey ve Bütçe Temposu.</figcaption>
+        </figure>
+        <figure class="plate">
+          <div class="plate__media">
+            <img src="assets/stitch-05-desktop-analysis-light.png" alt="Web Masaüstü Komuta Merkezi — Analiz Light Porcelain" />
+          </div>
+          <figcaption><strong>4. Web Masaüstü Komuta Merkezi — Analiz (Light Porcelain · 1440×900)</strong>Tutarlı 5 hedefli sol ray, Crosshair Scrubbing, sparkline’lı Kategori Keşfi ve Şelale köprüsü.</figcaption>
+        </figure>
+        <figure class="plate plate--mobile">
+          <div class="plate__media">
+            <img src="assets/stitch-02-mobile-cockpit.png" alt="Mobil Native Kokpit Dark OLED 390x844" />
+          </div>
+          <figcaption><strong>5. Mobil Native — Tek El Kokpiti (Dark OLED · 390×844)</strong>Başparmak hap aksiyonları, bütçe temposu, nakit akışı ve yarı saydam 5 sekmeli alt bar.</figcaption>
+        </figure>
+        <figure class="plate plate--mobile">
+          <div class="plate__media">
+            <img src="assets/stitch-06-mobile-cards-dark.png" alt="Mobil Native Kartlar Cüzdanı Dark OLED 390x844" />
+          </div>
+          <figcaption><strong>6. Mobil Native — Kartlar Cüzdanı (Dark OLED · 390×844)</strong>Yatay kaydırmalı mat fiziksel kart, kuruş mutabakatı onayı ve saç kılı kart dizini.</figcaption>
+        </figure>
+        <figure class="plate plate--mobile">
+          <div class="plate__media">
+            <img src="assets/stitch-07-mobile-transactions-light.png" alt="Mobil Native İşlemler ve Alt Çekmece Light Porcelain 390x844" />
+          </div>
+          <figcaption><strong>7. Mobil Native — İşlemler ve Detay Çekmecesi (Light Porcelain · 390×844)</strong>Liste/Takvim geçişi, gün gruplu defter ve hız duyarlı alt çekmece.</figcaption>
+        </figure>
+        <figure class="plate plate--mobile">
+          <div class="plate__media">
+            <img src="assets/stitch-08-mobile-assets-light.png" alt="Mobil Native Altın ve Döviz Varlıklar Light Porcelain 390x844" />
+          </div>
+          <figcaption><strong>8. Mobil Native — Altın ve Döviz Varlıklar (Light Porcelain · 390×844)</strong>Gram/çeyrek altın, gümüş, USD, EUR dağılımı ve dürüst gözlemlenmiş geçmiş güven rozeti.</figcaption>
+        </figure>
+        <figure class="plate">
+          <div class="plate__media">
+            <img src="assets/04-mobile-suite-dark.jpg" alt="Mobil Native 3 Ekran Birlikte Dark OLED" />
+          </div>
+          <figcaption><strong>9. Mobil Native 3’lü Ekran Akışı (Dark OLED Özet)</strong>Kokpit, Kartlar Cüzdanı ve İşlemler ekranlarının tek elde yan yana görsel uyumu.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ── 4. Hareket Politikası & Paket Önerisi ── -->
+    <section id="hareket">
+      <div class="section-head">
+        <h2>Hareket Politikası ve Önerilen npm Paketleri</h2>
+        <span>Onay vermeden hiçbir paket kurulmaz ve frontend/src/ değiştirilmez</span>
+      </div>
+      <div class="grid-2">
+        <article class="panel span-6">
+          <h3 class="panel__title">Frekans Bazlı Hareket Bütçesi</h3>
+          <table class="spec-table">
+            <thead><tr><th>Etkileşim</th><th>Süre / Fizik</th><th>Gerekçe</th></tr></thead>
+            <tbody>
+              <tr><td><code>⌘K</code> Komut Paleti, hızlı filtreler, dönem değişimi</td><td><strong>0 ms</strong></td><td>Günde 100+ kez kullanılan aksiyonlar asla geciktirilmez.</td></tr>
+              <tr><td>Buton basışı, liste satırı, segment seçici</td><td><strong>120–160 ms</strong> CSS <code>--ease-out</code></td><td>Anlık dokunsal <code>scale(0.97)</code> ve <code>@media (hover:hover)</code>.</td></tr>
+              <tr><td>Aktif sekme göstergesi, alt çekmece, kart sürükleme</td><td><strong>Spring</strong> (<code>bounce: 0</code>)</td><td>Yarıda kesilebilir (interruptible) ve parmak hızını devralır.</td></tr>
+              <tr><td>Scrubbing rakam güncellemeleri</td><td><strong>0 CLS</strong> basamak geçişi</td><td><code>tabular-nums</code> ile kaymasız basamak geçişi.</td></tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article class="panel span-6">
+          <h3 class="panel__title">Paket Önerisi ve Gerçek Maliyet (npm registry)</h3>
+          <table class="spec-table">
+            <thead><tr><th>Paket</th><th>Sürüm / Boyut (gzip tahmini)</th><th>Karar</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><code>motion</code> (<code>LazyMotion + domAnimation</code>)</td>
+                <td class="num">v15.0.2 · ~16 KB gzip (tree-shaken)</td>
+                <td><strong>Önerilir:</strong> <code>layoutId</code> sekme geçişi, yarıda kesilebilir spring ve <code>MotionConfig reducedMotion="user"</code>.</td>
+              </tr>
+              <tr>
+                <td><code>@number-flow/react</code></td>
+                <td class="num">v0.6.2 · ~4.5 KB gzip</td>
+                <td><strong>Önerilir:</strong> Mevcut 60fps React re-render <code>MoneyValue</code> yerine 0-CLS gerçek basamak geçişi.</td>
+              </tr>
+              <tr>
+                <td><code>vaul</code></td>
+                <td class="num">v1.1.2 · ~6 KB gzip</td>
+                <td><strong>Önerilmez (mevcut <code>Modal.tsx</code> güçlendirilir):</strong> Capacitor Android geri tuşu (LIFO overlay) ve <code>visualViewport</code> koruması için mevcut <code>FlowScreen</code>’e Apple <code>project(v, 0.998)</code> eklemek sıfır risklidir.</td>
+              </tr>
+            </tbody>
+          </table>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- 0ms Anlık Komut Paleti -->
+  <div id="cmd-backdrop" class="cmd-backdrop" role="presentation">
+    <div class="cmd-box" role="dialog" aria-modal="true" aria-label="Neta 0ms komut paleti">
+      <input id="cmd-input" class="cmd-input" type="search" placeholder="Komut veya bölüm ara… (0ms anlık açılış — Esc ile kapat)" />
+      <ul class="cmd-list" id="cmd-list">
+        <li><button class="cmd-item" data-cmd="theme" type="button"><span>Tema değiştir (OLED Obsidian ↔ Sıcak Taş Porselen)</span><span class="kbd">T</span></button></li>
+        <li><button class="cmd-item" data-cmd="privacy" type="button"><span>Gizlilik Modunu aç / kapat (••••)</span><span class="kbd">P</span></button></li>
+        <li><button class="cmd-item" data-cmd="#grafikler" type="button"><span>6 Modern Finans Grafiğine git</span><span class="kbd">G</span></button></li>
+        <li><button class="cmd-item" data-cmd="#maketler" type="button"><span>Web ve Mobil Ekran Maketlerine git</span><span class="kbd">M</span></button></li>
+        <li><button class="cmd-item" data-cmd="#hareket" type="button"><span>Hareket Planı ve Paket Önerisine git</span><span class="kbd">H</span></button></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Görsel Büyütme (Lightbox — boş src isteği yok) -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Görsel büyütme"></div>
+
+  <script>
+    (() => {
+      let privateMode = false;
+
+      const fmtTL = (val, dec = false) => {
+        if (privateMode) return '••••';
+        const abs = Math.abs(val);
+        const s = abs.toLocaleString('tr-TR', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 });
+        return (val < 0 ? '−' : '') + '₺' + s;
+      };
+      // frontend/src/core/money.ts moneyCompact ile birebir uyumlu: "−₺18,4 B", "₺250 B"
+      const fmtCompact = (val) => {
+        if (privateMode) return '••';
+        const sign = val < 0 ? '−' : '';
+        const abs = Math.abs(val);
+        if (abs >= 1000000) return `${sign}₺${(abs / 1000000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} Mn`;
+        if (abs >= 1000) {
+          const k = abs / 1000;
+          const frac = abs >= 100000 ? 0 : 1;
+          return `${sign}₺${k.toLocaleString('tr-TR', { maximumFractionDigits: frac })} B`;
+        }
+        return `${sign}₺${abs.toLocaleString('tr-TR', { maximumFractionDigits: 0 })}`;
+      };
+      const fmtPctSigned = (delta) => {
+        if (privateMode) return '••%';
+        if (delta === 0) return 'Sabit';
+        const sign = delta > 0 ? '+' : '−';
+        return `${sign}%${Math.abs(delta).toFixed(1).replace('.', ',')}`;
+      };
+
+      const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+      /* ── Tema ve Gizlilik Kontrolleri ── */
+      const root = document.documentElement;
+      const btnTheme = document.getElementById('btn-theme');
+      const btnPrivacy = document.getElementById('btn-privacy');
+
+      const updateTopControls = () => {
+        const isDark = root.getAttribute('data-theme') !== 'light';
+        btnTheme.querySelector('.btn__label-full').textContent = isDark ? 'Tema: OLED Obsidian' : 'Tema: Sıcak Porselen';
+        btnTheme.querySelector('.btn__label-short').textContent = isDark ? 'Koyu' : 'Açık';
+        btnPrivacy.setAttribute('aria-pressed', String(privateMode));
+        btnPrivacy.querySelector('.btn__label-full').textContent = privateMode ? 'Gizlilik Modu: Açık (••••)' : 'Gizlilik Modu: Kapalı';
+        btnPrivacy.querySelector('.btn__label-short').textContent = privateMode ? '••••' : 'Gizle';
+      };
+
+      const toggleTheme = () => {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        updateTopControls();
+        renderAll();
+      };
+      const togglePrivacy = () => {
+        privateMode = !privateMode;
+        updateTopControls();
+        renderAll();
+      };
+      btnTheme.addEventListener('click', toggleTheme);
+      btnPrivacy.addEventListener('click', togglePrivacy);
+
+      /* ── 0ms Komut Paleti ── */
+      const cmdBackdrop = document.getElementById('cmd-backdrop');
+      const cmdInput = document.getElementById('cmd-input');
+      const lightbox = document.getElementById('lightbox');
+
+      const openCmd = () => { cmdBackdrop.classList.add('is-open'); cmdInput.value = ''; filterCmd(); cmdInput.focus(); };
+      const closeCmd = () => { cmdBackdrop.classList.remove('is-open'); };
+      const closeLightbox = () => { lightbox.classList.remove('is-open'); lightbox.innerHTML = ''; };
+
+      document.getElementById('btn-cmd').addEventListener('click', openCmd);
+      cmdBackdrop.addEventListener('mousedown', (e) => { if (e.target === cmdBackdrop) closeCmd(); });
+      window.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          cmdBackdrop.classList.contains('is-open') ? closeCmd() : openCmd();
+        } else if (e.key === 'Escape') {
+          closeCmd();
+          closeLightbox();
+        }
+      });
+      const filterCmd = () => {
+        const q = cmdInput.value.toLocaleLowerCase('tr');
+        document.querySelectorAll('#cmd-list li').forEach((li) => {
+          li.style.display = li.textContent.toLocaleLowerCase('tr').includes(q) ? '' : 'none';
+        });
+      };
+      cmdInput.addEventListener('input', filterCmd);
+      document.querySelectorAll('.cmd-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const action = btn.dataset.cmd;
+          closeCmd();
+          if (action === 'theme') toggleTheme();
+          else if (action === 'privacy') togglePrivacy();
+          else document.querySelector(action)?.scrollIntoView({ behavior: 'smooth' });
+        });
+      });
+
+      /* ── Lightbox (boş src olmadan) ── */
+      document.querySelectorAll('.plate img').forEach((img) => {
+        img.addEventListener('click', () => {
+          const el = document.createElement('img');
+          el.src = img.src;
+          el.alt = img.alt;
+          lightbox.innerHTML = '';
+          lightbox.appendChild(el);
+          lightbox.classList.add('is-open');
+        });
+      });
+      lightbox.addEventListener('click', closeLightbox);
+
+      /* ── 1. İnteraktif Nakit Akışı Sankey (DOM silmeden sınıf tabanlı izolasyon!) ── */
+      const sankeyIn = [
+        { id: 'maas', label: 'Maaş', amount: 68000, colorVar: '--positive' },
+        { id: 'ek', label: 'Ek gelir', amount: 14000, colorVar: '--positive' },
+      ];
+      const sankeyOut = [
+        { id: 'kira', label: 'Kira ve Aidat', amount: 22000, colorVar: '--negative', sampleTx: 'Konut Kirası ₺20.500 · Apartman Aidatı ₺1.500' },
+        { id: 'market', label: 'Market', amount: 14500, colorVar: '--warning', sampleTx: 'Migros ₺2.914 · Macrocenter ₺1.840 · Getir ₺1.120 (+9 işlem)' },
+        { id: 'yeme', label: 'Yeme ve İçme', amount: 9800, colorVar: '--gold', sampleTx: 'Kahve Dünyası · Lokanta · Yemeksepeti (14 işlem)' },
+        { id: 'ulasim', label: 'Ulaşım', amount: 4200, colorVar: '--info', sampleTx: 'Shell Akaryakıt ₺1.840 · İstanbulkart · HGS' },
+        { id: 'abone', label: 'Abonelikler', amount: 3000, colorVar: '--neutral-series', sampleTx: 'Netflix ₺349,99 · Spotify ₺99,99 · Turkcell · iCloud' },
+        { id: 'kalan', label: 'Gelirden kalan', amount: 28500, colorVar: '--positive', sampleTx: 'Kaydedilen gelir eksi net harcama (%34,8 tasarruf payı)' },
+      ];
+      const sankeyTotal = 82000;
+      let sankeyHover = null;
+      let sankeyLocked = null;
+      const sankeySvg = document.getElementById('sankey-svg');
+
+      function updateSankeyHighlight() {
+        const activeId = sankeyHover || sankeyLocked;
+        const isOutActive = sankeyOut.some((o) => o.id === activeId);
+        const isInActive = sankeyIn.some((i) => i.id === activeId);
+
+        sankeySvg.querySelectorAll('[data-sankey-in]').forEach((el) => {
+          const id = el.getAttribute('data-sankey-in');
+          const dim = Boolean(activeId && id !== activeId && !isOutActive);
+          el.classList.toggle('is-dim', dim);
+        });
+        sankeySvg.querySelectorAll('[data-sankey-out]').forEach((el) => {
+          const id = el.getAttribute('data-sankey-out');
+          const dim = Boolean(activeId && id !== activeId && !isInActive);
+          el.classList.toggle('is-dim', dim);
+        });
+
+        const targetNode = [...sankeyIn, ...sankeyOut].find((x) => x.id === activeId);
+        document.getElementById('sankey-label').textContent = targetNode ? targetNode.label : 'Toplam gelir akışı';
+        document.getElementById('sankey-value').textContent = targetNode
+          ? (privateMode ? '••••' : `${fmtTL(targetNode.amount, true)} · %${Math.round((targetNode.amount / sankeyTotal) * 100)}`)
+          : fmtTL(sankeyTotal, true);
+
+        const lockedNode = sankeyOut.find((x) => x.id === sankeyLocked);
+        const resetBtn = document.getElementById('sankey-reset');
+        document.getElementById('sankey-filter-text').textContent = lockedNode
+          ? (privateMode ? `${lockedNode.label} seçildi (tutarlar gizli)` : `${lockedNode.label}: ${lockedNode.sampleTx}`)
+          : 'Süzmek için sağdaki bir kategoriye tıkla veya klavyeyle seç.';
+        resetBtn.style.display = lockedNode ? 'inline-flex' : 'none';
+      }
+
+      function renderSankey() {
+        const txtColor = cssVar('--text');
+        const mutedColor = cssVar('--text-muted');
+        const faintColor = cssVar('--text-faint');
+        const posColor = cssVar('--positive');
+        const leftX = 12, spineX = 200, rightX = 412, barW = 10;
+        const padTop = 18, usableH = 278;
+
+        const layoutCol = (items, gap) => {
+          const sum = items.reduce((s, x) => s + x.amount, 0);
+          const avail = usableH - (items.length - 1) * gap;
+          let y = padTop;
+          const nodes = items.map((it) => {
+            const h = Math.max(12, (it.amount / sum) * avail);
+            const node = { ...it, color: cssVar(it.colorVar), y, h, cy: y + h / 2, labelY: y + h / 2 };
+            y += h + gap;
+            return node;
+          });
+          const minStep = 40;
+          for (let i = 1; i < nodes.length; i++) {
+            if (nodes[i].labelY < nodes[i - 1].labelY + minStep) {
+              nodes[i].labelY = nodes[i - 1].labelY + minStep;
+            }
+          }
+          const maxY = 294;
+          if (nodes.length && nodes[nodes.length - 1].labelY > maxY) {
+            nodes[nodes.length - 1].labelY = maxY;
+            for (let i = nodes.length - 2; i >= 0; i--) {
+              if (nodes[i].labelY > nodes[i + 1].labelY - minStep) {
+                nodes[i].labelY = nodes[i + 1].labelY - minStep;
+              }
+            }
+          }
+          return nodes;
+        };
+
+        const inNodes = layoutCol(sankeyIn, 16);
+        const outNodes = layoutCol(sankeyOut, 14);
+        const spineH = 242, spineTop = 37;
+
+        const pathD = (x0, y0t, y0b, x1, y1t, y1b) => {
+          const cx = (x0 + x1) / 2;
+          return `M${x0},${y0t} C${cx},${y0t} ${cx},${y1t} ${x1},${y1t} L${x1},${y1b} C${cx},${y1b} ${cx},${y0b} ${x0},${y0b} Z`;
+        };
+
+        let html = '<defs>';
+        inNodes.forEach((n) => {
+          html += `<linearGradient id="sin-${n.id}" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="${posColor}" stop-opacity="0.48"/><stop offset="100%" stop-color="${posColor}" stop-opacity="0.62"/></linearGradient>`;
+        });
+        outNodes.forEach((n) => {
+          html += `<linearGradient id="sout-${n.id}" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="${posColor}" stop-opacity="0.44"/><stop offset="100%" stop-color="${n.color}" stop-opacity="0.76"/></linearGradient>`;
+        });
+        html += '</defs>';
+
+        let sCur = spineTop;
+        inNodes.forEach((n) => {
+          const sh = (n.amount / sankeyTotal) * spineH;
+          html += `<path class="sankey-ribbon" data-sankey-in="${n.id}" d="${pathD(leftX + barW, n.y, n.y + n.h, spineX, sCur, sCur + sh)}" fill="url(#sin-${n.id})"/>`;
+          sCur += sh;
+        });
+
+        let oCur = spineTop;
+        outNodes.forEach((n) => {
+          const sh = (n.amount / sankeyTotal) * spineH;
+          html += `<path class="sankey-ribbon" data-sankey-out="${n.id}" d="${pathD(spineX + barW, oCur, oCur + sh, rightX, n.y, n.y + n.h)}" fill="url(#sout-${n.id})"/>`;
+          oCur += sh;
+        });
+
+        inNodes.forEach((n) => {
+          html += `<g class="sankey-node" data-sankey-in="${n.id}" tabindex="0" role="button" aria-label="${n.label}: ${fmtTL(n.amount)}">
+            <rect x="${leftX}" y="${n.y}" width="${barW}" height="${n.h}" rx="3" fill="${posColor}"/>
+            <text x="${leftX + 18}" y="${n.cy - 2}" fill="${txtColor}" font-size="12" font-weight="600">${n.label}</text>
+            <text x="${leftX + 18}" y="${n.cy + 13}" fill="${mutedColor}" font-size="11" class="num">${fmtTL(n.amount)}</text>
+          </g>`;
+        });
+
+        html += `<rect x="${spineX}" y="${spineTop}" width="${barW}" height="${spineH}" rx="3" fill="${posColor}"/>`;
+
+        outNodes.forEach((n) => {
+          const pct = Math.round((n.amount / sankeyTotal) * 100);
+          const needsLeader = Math.abs(n.labelY - n.cy) > 5;
+          const labelX = rightX + 26;
+          const leader = needsLeader
+            ? `<path d="M${rightX + barW + 2},${n.cy} L${rightX + 17},${n.cy} L${rightX + 21},${n.labelY} L${labelX - 3},${n.labelY}" fill="none" stroke="${faintColor}" stroke-opacity="0.55" stroke-width="1"/>`
+            : '';
+          html += `<g class="sankey-node" data-sankey-out="${n.id}" tabindex="0" role="button" aria-label="${n.label}: ${privateMode ? 'gizli' : fmtTL(n.amount)}">
+            <rect x="${rightX}" y="${n.y}" width="${barW}" height="${n.h}" rx="3" fill="${n.color}"/>
+            ${leader}
+            <text x="${labelX}" y="${n.labelY - 2}" fill="${txtColor}" font-size="12" font-weight="600">${n.label}</text>
+            <text x="${labelX}" y="${n.labelY + 13}" fill="${mutedColor}" font-size="11" class="num">${privateMode ? '••••' : `${fmtTL(n.amount)} · %${pct}`}</text>
+          </g>`;
+        });
+
+        sankeySvg.setAttribute('aria-label', privateMode ? 'Kasım 2026 nakit akışı Sankey diyagramı (tutarlar gizli)' : `Kasım 2026 nakit akışı: ${fmtTL(sankeyTotal)}`);
+        sankeySvg.innerHTML = html;
+        updateSankeyHighlight();
+
+        // Erişilebilir HTML tablo
+        document.getElementById('sankey-table-body').innerHTML = [
+          ...sankeyIn.map((n) => `<tr><td>${n.label}</td><td>Gelir</td><td class="num">${privateMode ? '••%' : '%' + Math.round((n.amount / sankeyTotal) * 100)}</td><td class="num">${fmtTL(n.amount)}</td></tr>`),
+          ...sankeyOut.map((n) => `<tr><td>${n.label}</td><td>${n.id === 'kalan' ? 'Kalan' : 'Gider'}</td><td class="num">${privateMode ? '••%' : '%' + Math.round((n.amount / sankeyTotal) * 100)}</td><td class="num">${fmtTL(n.amount)}</td></tr>`),
+        ].join('');
+      }
+
+      // Tek seferlik olay delegasyonu (hover/click sırasında DOM asla yok edilmez!)
+      const findSankeyTarget = (node) => node?.closest?.('[data-sankey-out], [data-sankey-in]') || null;
+      sankeySvg.addEventListener('pointerover', (e) => {
+        const hit = findSankeyTarget(e.target);
+        const nextId = hit ? (hit.getAttribute('data-sankey-out') || hit.getAttribute('data-sankey-in')) : null;
+        if (nextId !== sankeyHover) {
+          sankeyHover = nextId;
+          updateSankeyHighlight();
+        }
+      });
+      sankeySvg.addEventListener('pointerleave', () => {
+        if (sankeyHover !== null) {
+          sankeyHover = null;
+          updateSankeyHighlight();
+        }
+      });
+      sankeySvg.addEventListener('click', (e) => {
+        const hit = e.target?.closest?.('[data-sankey-out]');
+        if (!hit) return;
+        const id = hit.getAttribute('data-sankey-out');
+        sankeyLocked = sankeyLocked === id ? null : id;
+        updateSankeyHighlight();
+      });
+      sankeySvg.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const hit = e.target?.closest?.('[data-sankey-out]');
+        if (!hit) return;
+        e.preventDefault();
+        const id = hit.getAttribute('data-sankey-out');
+        sankeyLocked = sankeyLocked === id ? null : id;
+        updateSankeyHighlight();
+      });
+      document.getElementById('sankey-reset').addEventListener('click', () => {
+        sankeyLocked = null;
+        updateSankeyHighlight();
+      });
+
+      /* ── 2. Dokunmatik Crosshair Scrubbing (Nakit Akışı ve Net Değer) ── */
+      const monthsData = [
+        { label: 'Haziran 2026', short: 'Haz', income: 76000, spend: 48200, netWorth: 342000 },
+        { label: 'Temmuz 2026', short: 'Tem', income: 76000, spend: 54900, netWorth: 358500 },
+        { label: 'Ağustos 2026', short: 'Ağu', income: 78000, spend: 46100, netWorth: 384200 },
+        { label: 'Eylül 2026', short: 'Eyl', income: 80000, spend: 56600, netWorth: 396400 },
+        { label: 'Ekim 2026', short: 'Eki', income: 82000, spend: 51840, netWorth: 412900 },
+        { label: 'Kasım 2026', short: 'Kas', income: 82000, spend: 53500, netWorth: 428650 },
+      ];
+      let scrubIdx = monthsData.length - 1;
+      let scrubMode = 'cashflow';
+
+      function renderScrub() {
+        const svg = document.getElementById('scrub-svg');
+        const pos = cssVar('--positive');
+        const neg = cssVar('--negative');
+        const gold = cssVar('--gold');
+        const grid = cssVar('--grid');
+        const faint = cssVar('--text-faint');
+        const txt = cssVar('--text');
+        const lineStrong = cssVar('--line-strong');
+        const raised = cssVar('--bg-raised');
+
+        const W = 920, H = 235, padL = 68, padR = 24, padT = 18, padB = 32;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        const isNetWorth = scrubMode === 'networth';
+        const maxVal = isNetWorth ? 480000 : 92000;
+        const minVal = isNetWorth ? 300000 : 0;
+        const xOf = (i) => padL + (i / (monthsData.length - 1)) * plotW;
+        const yOf = (v) => padT + plotH - ((v - minVal) / (maxVal - minVal)) * plotH;
+
+        const smoothPath = (pts) => pts.map((p, i) => {
+          if (i === 0) return `M${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+          const prev = pts[i - 1];
+          const cx = (prev.x + p.x) / 2;
+          return `C${cx.toFixed(1)},${prev.y.toFixed(1)} ${cx.toFixed(1)},${p.y.toFixed(1)} ${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+        }).join(' ');
+
+        const ticks = isNetWorth ? [300000, 360000, 420000, 480000] : [0, 30000, 60000, 90000];
+        let html = `<defs>
+          <linearGradient id="spGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${isNetWorth ? gold : neg}" stop-opacity="0.24"/>
+            <stop offset="100%" stop-color="${isNetWorth ? gold : neg}" stop-opacity="0"/>
+          </linearGradient>
+        </defs>`;
+
+        ticks.forEach((v) => {
+          const y = yOf(v);
+          html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${grid}" stroke-dasharray="3 5"/>`;
+          html += `<text x="${padL - 10}" y="${y + 4}" text-anchor="end" fill="${faint}" font-size="11.5" class="num">${fmtCompact(v)}</text>`;
+        });
+
+        monthsData.forEach((m, i) => {
+          html += `<text x="${xOf(i)}" y="${H - 8}" text-anchor="middle" fill="${i === scrubIdx ? txt : faint}" font-size="11.5" font-weight="${i === scrubIdx ? 650 : 400}">${m.short}</text>`;
+        });
+
+        const ax = xOf(scrubIdx);
+        const m = monthsData[scrubIdx];
+        const prev = monthsData[Math.max(0, scrubIdx - 1)];
+
+        if (isNetWorth) {
+          const nwPts = monthsData.map((d, i) => ({ x: xOf(i), y: yOf(d.netWorth) }));
+          const nwLine = smoothPath(nwPts);
+          const nwArea = `${nwLine} L${nwPts[nwPts.length - 1].x},${padT + plotH} L${nwPts[0].x},${padT + plotH} Z`;
+          html += `<path d="${nwArea}" fill="url(#spGrad)"/>`;
+          html += `<path d="${nwLine}" fill="none" stroke="${gold}" stroke-width="2.6"/>`;
+          html += `<line x1="${ax}" y1="${padT}" x2="${ax}" y2="${padT + plotH}" stroke="${lineStrong}" stroke-width="1.2"/>`;
+          html += `<circle cx="${ax}" cy="${yOf(m.netWorth)}" r="6" fill="${gold}" stroke="${raised}" stroke-width="2.5"/>`;
+
+          const deltaPct = prev.netWorth > 0 ? ((m.netWorth - prev.netWorth) / prev.netWorth) * 100 : 0;
+          document.getElementById('scrub-period').textContent = `${m.label} · Gözlemlenen net değer`;
+          document.getElementById('scrub-figure').textContent = fmtTL(m.netWorth, true);
+          const secEl = document.getElementById('scrub-secondary');
+          secEl.className = 'pill pill--gold num';
+          secEl.textContent = privateMode ? 'Aylık fark: ••••' : `Aylık değişim: ${m.netWorth - prev.netWorth >= 0 ? '+' : ''}${fmtTL(m.netWorth - prev.netWorth)}`;
+          const deltaEl = document.getElementById('scrub-delta');
+          if (scrubIdx === 0) {
+            deltaEl.className = 'pill num';
+            deltaEl.textContent = 'Baz dönem';
+          } else {
+            deltaEl.className = `pill num ${deltaPct >= 0 ? 'pill--pos' : 'pill--neg'}`;
+            deltaEl.textContent = privateMode ? '••% değişim' : `${fmtPctSigned(deltaPct)} önceki aya göre`;
+          }
+        } else {
+          const incPts = monthsData.map((d, i) => ({ x: xOf(i), y: yOf(d.income) }));
+          const spPts = monthsData.map((d, i) => ({ x: xOf(i), y: yOf(d.spend) }));
+          const incLine = smoothPath(incPts);
+          const spLine = smoothPath(spPts);
+          const spArea = `${spLine} L${spPts[spPts.length - 1].x},${padT + plotH} L${spPts[0].x},${padT + plotH} Z`;
+
+          html += `<path d="${spArea}" fill="url(#spGrad)"/>`;
+          html += `<path d="${incLine}" fill="none" stroke="${pos}" stroke-width="2.2" stroke-dasharray="6 4"/>`;
+          html += `<path d="${spLine}" fill="none" stroke="${neg}" stroke-width="2.6"/>`;
+          html += `<line x1="${ax}" y1="${padT}" x2="${ax}" y2="${padT + plotH}" stroke="${lineStrong}" stroke-width="1.2"/>`;
+          html += `<circle cx="${ax}" cy="${yOf(m.income)}" r="5" fill="${pos}" stroke="${raised}" stroke-width="2"/>`;
+          html += `<circle cx="${ax}" cy="${yOf(m.spend)}" r="6" fill="${neg}" stroke="${raised}" stroke-width="2.5"/>`;
+
+          const deltaPct = prev.spend > 0 ? ((m.spend - prev.spend) / prev.spend) * 100 : 0;
+          document.getElementById('scrub-period').textContent = `${m.label} · Net harcama`;
+          document.getElementById('scrub-figure').textContent = fmtTL(m.spend, true);
+          const secEl = document.getElementById('scrub-secondary');
+          secEl.className = 'pill pill--pos num';
+          secEl.textContent = privateMode ? 'Gelir: ••••' : `Gelir: ${fmtTL(m.income)}`;
+          const deltaEl = document.getElementById('scrub-delta');
+          if (scrubIdx === 0) {
+            deltaEl.className = 'pill num';
+            deltaEl.textContent = 'Baz dönem';
+          } else {
+            deltaEl.className = `pill num ${deltaPct > 0 ? 'pill--neg' : 'pill--pos'}`;
+            deltaEl.textContent = privateMode ? '••% değişim' : `${fmtPctSigned(deltaPct)} önceki aya göre`;
+          }
+        }
+
+        svg.innerHTML = html;
+        document.getElementById('scrub-wrap').setAttribute('aria-valuenow', String(scrubIdx));
+        document.getElementById('scrub-table-body').innerHTML = monthsData.map((d) => `
+          <tr>
+            <td>${d.label}</td>
+            <td class="num">${fmtTL(d.income)}</td>
+            <td class="num">${fmtTL(d.spend)}</td>
+            <td class="num">${fmtTL(d.netWorth)}</td>
+          </tr>
+        `).join('');
+      }
+
+      const scrubWrap = document.getElementById('scrub-wrap');
+      const hapticDot = document.getElementById('haptic-dot');
+      const pulseHaptic = () => {
+        hapticDot.classList.add('is-pulse');
+        setTimeout(() => hapticDot.classList.remove('is-pulse'), 140);
+      };
+      const handleScrubPointer = (e) => {
+        const rect = document.getElementById('scrub-svg').getBoundingClientRect();
+        // ViewBox oranıyla 1:1 ölçekli padding (hem 1440px hem 390px mobilde tam hizalı)
+        const leftPx = rect.width * (68 / 920);
+        const rightPx = rect.width * (24 / 920);
+        const plotPx = Math.max(1, rect.width - leftPx - rightPx);
+        const rel = Math.max(0, Math.min(1, (e.clientX - rect.left - leftPx) / plotPx));
+        const nextIdx = Math.round(rel * (monthsData.length - 1));
+        if (nextIdx !== scrubIdx) {
+          scrubIdx = nextIdx;
+          pulseHaptic();
+          renderScrub();
+        }
+      };
+      scrubWrap.addEventListener('pointermove', handleScrubPointer);
+      scrubWrap.addEventListener('pointerdown', (e) => {
+        try { scrubWrap.setPointerCapture(e.pointerId); } catch {}
+        handleScrubPointer(e);
+      });
+      scrubWrap.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' && scrubIdx > 0) {
+          e.preventDefault(); scrubIdx--; pulseHaptic(); renderScrub();
+        } else if (e.key === 'ArrowRight' && scrubIdx < monthsData.length - 1) {
+          e.preventDefault(); scrubIdx++; pulseHaptic(); renderScrub();
+        }
+      });
+      document.querySelectorAll('[data-scrub-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          scrubMode = btn.dataset.scrubMode;
+          document.querySelectorAll('[data-scrub-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          renderScrub();
+        });
+      });
+
+      /* ── 3. Bütçe Tempo & Burn-Down Eğrisi (Matematiksel olarak %100 tutarlı) ── */
+      const paceLimit = 60000;
+      const paceDay = 22;
+      const paceScenarios = {
+        safe: {
+          title: 'Güvenli',
+          cls: 'pill--pos',
+          toneVar: '--positive',
+          actual: [1800, 8200, 14500, 21000, 27400, 34200, 41400], // 41.400 / 60.000 = %69; 41.400/22*30 = 56.455
+        },
+        caution: {
+          title: 'Dikkat',
+          cls: 'pill--warn',
+          toneVar: '--warning',
+          actual: [2400, 11000, 19200, 27600, 35800, 43600, 51000], // 51.000 / 60.000 = %85; 51.000/22*30 = 69.545
+        },
+        over: {
+          title: 'Limit Aşımı',
+          cls: 'pill--neg',
+          toneVar: '--negative',
+          actual: [3200, 14000, 24000, 35500, 46800, 56200, 63600], // 63.600 / 60.000 = %106; 63.600/22*30 = 86.727
+        },
+      };
+      let paceMode = 'safe';
+
+      function renderPace() {
+        const sc = paceScenarios[paceMode];
+        const svg = document.getElementById('pace-svg');
+        const tone = cssVar(sc.toneVar);
+        const grid = cssVar('--grid');
+        const faint = cssVar('--text-faint');
+        const raised = cssVar('--bg-raised');
+
+        const curVal = sc.actual[sc.actual.length - 1];
+        const pctUsed = Math.round((curVal / paceLimit) * 100);
+        const projVal = Math.round((curVal / paceDay) * 30 / 10) * 10;
+
+        const W = 420, H = 210, padL = 54, padR = 18, padT = 16, padB = 28;
+        const pW = W - padL - padR, pH = H - padT - padB;
+        const maxY = 92000;
+        const xDay = (d) => padL + ((d - 1) / 29) * pW;
+        const yVal = (v) => padT + pH - (v / maxY) * pH;
+        const days = [1, 5, 9, 13, 17, 20, 22];
+
+        const actPts = days.map((d, i) => `${i === 0 ? 'M' : 'L'}${xDay(d).toFixed(1)},${yVal(sc.actual[i]).toFixed(1)}`).join(' ');
+        const areaD = `${actPts} L${xDay(paceDay).toFixed(1)},${padT + pH} L${xDay(1).toFixed(1)},${padT + pH} Z`;
+        const limY = yVal(paceLimit);
+
+        svg.setAttribute('aria-label', privateMode ? 'Bütçe tempo grafiği (tutarlar gizli)' : `Bütçe temposu: ${sc.title}, limit kullanımı yüzde ${pctUsed}`);
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="paceGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${tone}" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="${tone}" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <line x1="${padL}" y1="${limY}" x2="${W - padR}" y2="${limY}" stroke="${grid}" stroke-dasharray="4 4"/>
+          <text x="${padL - 8}" y="${limY + 4}" text-anchor="end" fill="${faint}" font-size="10.5" class="num">${fmtCompact(paceLimit)}</text>
+          <text x="${padL - 8}" y="${padT + pH}" text-anchor="end" fill="${faint}" font-size="10.5" class="num">${privateMode ? '••' : '₺0'}</text>
+          <line x1="${xDay(1)}" y1="${yVal(0)}" x2="${xDay(30)}" y2="${limY}" stroke="${faint}" stroke-width="1.4" stroke-dasharray="4 4"/>
+          <path d="${areaD}" fill="url(#paceGrad)"/>
+          <path d="${actPts}" fill="none" stroke="${tone}" stroke-width="2.5" stroke-linejoin="round"/>
+          <line x1="${xDay(paceDay)}" y1="${yVal(curVal)}" x2="${xDay(30)}" y2="${yVal(Math.min(maxY, projVal))}" stroke="${tone}" stroke-width="2" stroke-dasharray="3 4"/>
+          <circle cx="${xDay(paceDay)}" cy="${yVal(curVal)}" r="4.8" fill="${tone}" stroke="${raised}" stroke-width="2"/>
+          <circle cx="${xDay(30)}" cy="${yVal(Math.min(maxY, projVal))}" r="4" fill="none" stroke="${tone}" stroke-width="2"/>
+          <text x="${xDay(1)}" y="${H - 6}" fill="${faint}" font-size="10.5">1 Kas</text>
+          <text x="${xDay(paceDay)}" y="${H - 6}" text-anchor="middle" fill="${tone}" font-size="10.5" font-weight="600">Bugün (22)</text>
+          <text x="${xDay(30)}" y="${H - 6}" text-anchor="end" fill="${faint}" font-size="10.5">30 Kas</text>
+        `;
+
+        const badge = document.getElementById('pace-badge');
+        badge.className = `pill ${sc.cls}`;
+        badge.textContent = privateMode ? 'Durum gizli' : `${sc.title} · %${pctUsed}`;
+        document.getElementById('pace-note').textContent = privateMode ? 'Gün 22 / 30 · Limit gizli' : `Gün 22 / 30 · Aylık limit ${fmtTL(paceLimit)}`;
+        document.getElementById('pace-proj').textContent = privateMode ? 'Tahmin: ••••' : `Ay sonu tahmini: ${fmtTL(projVal)}`;
+      }
+      document.querySelectorAll('[data-pace]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          paceMode = btn.dataset.pace;
+          document.querySelectorAll('[data-pace]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          renderPace();
+        });
+      });
+
+      /* ── 4. Harcama Isı Haritası & Anlık Gün Çekmecesi ── */
+      const calData = {
+        1: { spend: 22000, heat: 4, dots: ['pos'], txs: [{ m: 'K', bg: '#C81E45', name: 'Konut Kirası ve Aidat', cat: 'Kira ve Aidat', amt: -22000 }] },
+        4: { spend: 1420, heat: 1, dots: [], txs: [{ m: 'G', bg: '#0F766E', name: 'Getir Büyük', cat: 'Market', amt: -1420 }] },
+        6: { spend: 4850, heat: 3, dots: ['info'], txs: [{ m: 'M', bg: '#EA580C', name: 'Migros Sanal Market', cat: 'Market', amt: -2914 }, { m: 'SH', bg: '#B45309', name: 'Shell Akaryakıt', cat: 'Ulaşım', amt: -1936 }] },
+        10: { spend: 450, heat: 1, dots: ['info'], txs: [{ m: 'N', bg: '#DC2626', name: 'Netflix Türkiye', cat: 'Abonelik', amt: -349.99 }, { m: 'S', bg: '#047857', name: 'Spotify', cat: 'Abonelik', amt: -99.99 }] },
+        14: { spend: 3680, heat: 3, dots: ['warn'], txs: [{ m: 'M', bg: '#EA580C', name: 'Migros', cat: 'Market · Akbank Axess', amt: -1840 }, { m: 'SH', bg: '#B45309', name: 'Shell Akaryakıt', cat: 'Ulaşım · Garanti Bonus', amt: -1840 }] },
+        18: { spend: 5900, heat: 4, dots: ['neg'], txs: [{ m: 'ty', bg: '#EA580C', name: 'Trendyol (Taksit 2/3)', cat: 'Alışveriş', amt: -3900 }, { m: 'TT', bg: '#0369A1', name: 'Türk Telekom + Enerjisa', cat: 'Faturalar', amt: -2000 }] },
+        22: { spend: 1920, heat: 2, dots: ['warn'], txs: [{ m: 'M', bg: '#EA580C', name: 'Macrocenter', cat: 'Market', amt: -1920 }] },
+      };
+      let selectedDay = 14;
+
+      function renderCalendar() {
+        const grid = document.getElementById('cal-grid');
+        // 1 Kasım 2026 Pazar (Pazartesi başlangıçlı TR takviminde 6 boş hücre)
+        let html = Array.from({ length: 6 }).map(() => '<span></span>').join('');
+        for (let d = 1; d <= 30; d++) {
+          const info = calData[d];
+          const heat = privateMode ? 0 : (info?.heat || 0);
+          const dots = (info?.dots || []).map((t) => {
+            const col = t === 'pos' ? 'var(--positive)' : t === 'warn' ? 'var(--warning)' : t === 'neg' ? 'var(--negative)' : 'var(--info)';
+            return `<i style="background:${col}"></i>`;
+          }).join('');
+          const ariaTxt = info
+            ? `${d} Kasım 2026, ${info.txs.length} işlem, ${privateMode ? 'tutar gizli' : fmtTL(info.spend)}`
+            : `${d} Kasım 2026, kayıt yok`;
+          html += `<button type="button" class="cal-cell ${d === selectedDay ? 'is-selected' : ''}" data-day="${d}" data-heat="${heat}" aria-label="${ariaTxt}">
+            <span class="cal-cell__top"><span class="num">${d}</span><span class="cal-dots">${dots}</span></span>
+            <span class="cal-cell__amt num">${!privateMode && info ? fmtCompact(info.spend) : ''}</span>
+          </button>`;
+        }
+        grid.innerHTML = html;
+        grid.querySelectorAll('[data-day]').forEach((btn) => {
+          btn.addEventListener('click', () => { selectedDay = Number(btn.dataset.day); renderCalendar(); });
+        });
+
+        const drawer = document.getElementById('day-drawer');
+        const info = calData[selectedDay];
+        if (!info) {
+          drawer.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:0.84rem"><strong>${selectedDay} Kasım 2026</strong><span style="color:var(--text-muted)">Kayıt yok</span></div>`;
+          return;
+        }
+        drawer.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:0.86rem">
+            <strong>${selectedDay} Kasım 2026 · ${info.txs.length} işlem</strong>
+            <strong class="num" style="color:var(--negative)">${fmtTL(-info.spend, true)}</strong>
+          </div>
+          ${info.txs.map((tx) => `
+            <div class="tx-row">
+              <span class="monogram" style="background:${tx.bg}">${tx.m}</span>
+              <div class="tx-row__meta"><strong>${tx.name}</strong><small>${tx.cat}</small></div>
+              <strong class="num">${fmtTL(tx.amt, true)}</strong>
+            </div>
+          `).join('')}
+        `;
+      }
+
+      /* ── 5. Kategori Keşfi (Donut + Yatay Pay Çubuğu + Sparkline + Senkron İşlem Listesi) ── */
+      const cats = [
+        {
+          id: 'kira', label: 'Kira ve Aidat', val: 22000, pct: 41.1, delta: 0, colorVar: '--negative',
+          spark: [22, 22, 22, 22, 22, 22],
+          txs: [
+            { m: 'K', bg: '#C81E45', name: 'Konut Kirası', meta: '1 Kas · Banka Havalesi', amt: -20500 },
+            { m: 'A', bg: '#475569', name: 'Apartman Aidatı', meta: '1 Kas · Otomatik ödeme', amt: -1500 },
+          ],
+        },
+        {
+          id: 'market', label: 'Market', val: 14500, pct: 27.1, delta: -6.4, colorVar: '--warning',
+          spark: [13, 15, 16, 15.5, 15.4, 14.5],
+          txs: [
+            { m: 'M', bg: '#EA580C', name: 'Migros Sanal Market', meta: '6 Kas · Akbank Axess', amt: -2914 },
+            { m: 'MC', bg: '#B45309', name: 'Macrocenter', meta: '22 Kas · Garanti Bonus', amt: -1920 },
+          ],
+        },
+        {
+          id: 'yeme', label: 'Yeme ve İçme', val: 9800, pct: 18.3, delta: 11.2, colorVar: '--info',
+          spark: [7.2, 8.4, 8.1, 9.0, 8.8, 9.8],
+          txs: [
+            { m: 'KD', bg: '#9A6B1A', name: 'Kahve Dünyası', meta: '19 Kas · Akbank Axess', amt: -310 },
+            { m: 'YS', bg: '#C81E45', name: 'Yemeksepeti', meta: '18 Kas · Enpara', amt: -420 },
+          ],
+        },
+        {
+          id: 'ulasim', label: 'Ulaşım', val: 4200, pct: 7.9, delta: -4.1, colorVar: '--positive',
+          spark: [4.8, 4.5, 4.9, 4.3, 4.4, 4.2],
+          txs: [
+            { m: 'SH', bg: '#B45309', name: 'Shell Akaryakıt', meta: '14 Kas · Garanti Bonus', amt: -1840 },
+            { m: 'İK', bg: '#0369A1', name: 'İstanbulkart Yükleme', meta: '11 Kas · İş Bankası Maximum', amt: -600 },
+          ],
+        },
+        {
+          id: 'abone', label: 'Abonelik', val: 3000, pct: 5.6, delta: 8.5, colorVar: '--gold',
+          spark: [2.4, 2.5, 2.6, 2.7, 2.8, 3.0],
+          txs: [
+            { m: 'N', bg: '#DC2626', name: 'Netflix Türkiye', meta: '10 Kas · Düzenli', amt: -349.99 },
+            { m: 'S', bg: '#047857', name: 'Spotify', meta: '10 Kas · Düzenli', amt: -99.99 },
+          ],
+        },
+      ];
+      let activeCat = 'market';
+
+      function renderExplorer() {
+        const donut = document.getElementById('donut-svg');
+        const list = document.getElementById('cat-list');
+        const syncBox = document.getElementById('cat-tx-sync');
+        document.getElementById('cat-count-pill').textContent = `${cats.length} kategori`;
+
+        const total = cats.reduce((s, c) => s + c.val, 0);
+        const R = 66, r = 46, cx = 90, cy = 90;
+        let angle = -Math.PI / 2;
+        let dHtml = '';
+
+        cats.forEach((c) => {
+          const color = cssVar(c.colorVar);
+          const sliceAngle = (c.val / total) * Math.PI * 2;
+          const isAct = c.id === activeCat;
+          const outR = isAct ? R + 6 : R;
+          const x1 = cx + outR * Math.cos(angle), y1 = cy + outR * Math.sin(angle);
+          const x2 = cx + outR * Math.cos(angle + sliceAngle - 0.04), y2 = cy + outR * Math.sin(angle + sliceAngle - 0.04);
+          const x3 = cx + r * Math.cos(angle + sliceAngle - 0.04), y3 = cy + r * Math.sin(angle + sliceAngle - 0.04);
+          const x4 = cx + r * Math.cos(angle), y4 = cy + r * Math.sin(angle);
+          const large = sliceAngle > Math.PI ? 1 : 0;
+          dHtml += `<path data-cat="${c.id}" tabindex="0" role="button" aria-label="${c.label}: ${privateMode ? 'gizli' : fmtTL(c.val)}" style="cursor:pointer;transition:opacity 160ms var(--ease-out)" opacity="${isAct ? 1 : 0.42}" fill="${color}" d="M${x1},${y1} A${outR},${outR} 0 ${large},1 ${x2},${y2} L${x3},${y3} A${r},${r} 0 ${large},0 ${x4},${y4} Z"/>`;
+          angle += sliceAngle;
+        });
+
+        const cur = cats.find((c) => c.id === activeCat) || cats[0];
+        const curColor = cssVar(cur.colorVar);
+        dHtml += `<text x="${cx}" y="${cy - 8}" text-anchor="middle" fill="${cssVar('--text-muted')}" font-size="11">${cur.label}</text>`;
+        dHtml += `<text x="${cx}" y="${cy + 12}" text-anchor="middle" fill="${cssVar('--text')}" font-size="15" font-weight="700" class="num">${fmtTL(cur.val)}</text>`;
+        dHtml += `<text x="${cx}" y="${cy + 27}" text-anchor="middle" fill="${curColor}" font-size="11" font-weight="600" class="num">${privateMode ? '••%' : '%' + cur.pct.toString().replace('.', ',')}</text>`;
+        donut.setAttribute('aria-label', privateMode ? 'Kategori dağılımı (tutarlar gizli)' : `Seçili kategori: ${cur.label}, ${fmtTL(cur.val)}`);
+        donut.innerHTML = dHtml;
+
+        list.innerHTML = cats.map((c) => {
+          const color = cssVar(c.colorVar);
+          const minS = Math.min(...c.spark), maxS = Math.max(...c.spark) || 1;
+          const pts = c.spark.map((v, i) => `${(i / 5) * 56 + 3},${21 - ((v - minS) / (maxS - minS || 1)) * 15}`).join(' ');
+          const dColor = c.delta > 0 ? 'var(--negative)' : c.delta < 0 ? 'var(--positive)' : 'var(--text-faint)';
+          return `<li>
+            <button type="button" class="cat-btn" data-cat="${c.id}" aria-pressed="${c.id === activeCat}">
+              <span style="min-width:0">
+                <span style="display:flex;align-items:center;gap:8px;min-width:0">
+                  <i style="width:8px;height:8px;border-radius:50%;background:${color};flex:none"></i>
+                  <span style="font-size:0.85rem;font-weight:560;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.label}</span>
+                </span>
+                <span class="cat-share-track" aria-hidden="true">
+                  <span class="cat-share-fill" style="background:${color};transform:scaleX(${(c.pct / 100).toFixed(3)})"></span>
+                </span>
+              </span>
+              <svg width="62" height="26" viewBox="0 0 62 26" aria-hidden="true">
+                <polyline fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>
+              </svg>
+              <span style="text-align:right">
+                <strong class="num" style="display:block;font-size:0.85rem">${fmtTL(c.val)}</strong>
+                <small class="num" style="font-size:0.72rem;color:${dColor}">${fmtPctSigned(c.delta)}</small>
+              </span>
+            </button>
+          </li>`;
+        }).join('');
+
+        // Senkronize işlem önizlemesi
+        syncBox.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:baseline;font-size:0.84rem">
+            <strong>${cur.label} · Öne çıkan kayıtlar</strong>
+            <span class="num" style="color:var(--text-muted)">${fmtTL(cur.val)} (${privateMode ? '••%' : '%' + cur.pct.toString().replace('.', ',')})</span>
+          </div>
+          ${cur.txs.map((tx) => `
+            <div class="tx-row">
+              <span class="monogram" style="background:${tx.bg}">${tx.m}</span>
+              <div class="tx-row__meta"><strong>${tx.name}</strong><small>${tx.meta}</small></div>
+              <strong class="num">${fmtTL(tx.amt, true)}</strong>
+            </div>
+          `).join('')}
+        `;
+
+        document.querySelectorAll('[data-cat]').forEach((el) => {
+          const select = () => { activeCat = el.dataset.cat; renderExplorer(); };
+          el.addEventListener('click', select);
+          el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(); }
+          });
+        });
+      }
+
+      /* ── 6. Canlı What-If Şelalesi ve Altın/Döviz Portföyü ── */
+      let extraMonthly = 5000;
+      let incAssets = true;
+      let deductDebt = true;
+      let rateMode = 'observed';
+      let activeAssetId = 'gram';
+
+      const assetsData = [
+        { id: 'gram', label: 'Gram Altın', qty: '32,5 g', val: 214500, colorVar: '--gold', pct: 50.0 },
+        { id: 'ceyrek', label: 'Çeyrek Altın', qty: '4 adet', val: 44800, colorVar: '--warning', pct: 10.5 },
+        { id: 'gumus', label: 'Gümüş', qty: '180 g', val: 9350, colorVar: '--neutral-series', pct: 2.2 },
+        { id: 'usd', label: 'ABD Doları', qty: '$3.400', val: 116200, colorVar: '--positive', pct: 27.1 },
+        { id: 'eur', label: 'Euro', qty: '€1.200', val: 43800, colorVar: '--info', pct: 10.2 },
+      ];
+      const assetsTotal = 428650; // 214500 + 44800 + 9350 + 116200 + 43800
+
+      function renderWaterfall() {
+        const svg = document.getElementById('waterfall-svg');
+        const pos = cssVar('--positive');
+        const neg = cssVar('--negative');
+        const gold = cssVar('--gold');
+        const info = cssVar('--info');
+        const faint = cssVar('--text-faint');
+        const txt = cssVar('--text');
+        const grid = cssVar('--grid');
+
+        const target = 250000;
+        const baseCash = 42000;
+        const assets = incAssets ? 185000 : 0;
+        const debt = deductDebt ? -18420 : 0;
+        const basePace = 10000;
+        const totalPace = basePace + extraMonthly;
+        const startCap = Math.max(0, baseCash + assets + debt);
+        const remaining = Math.max(0, target - startCap);
+        const baseMonths = Math.ceil(Math.max(0, target - baseCash) / basePace);
+        const simMonths = remaining === 0 ? 0 : Math.ceil(remaining / totalPace);
+        const savedMonths = Math.max(0, baseMonths - simMonths);
+        const annualBase = basePace * 12;
+        const annualExtra = extraMonthly * 12;
+        const total12m = startCap + annualBase + annualExtra;
+
+        const steps = [
+          { label: 'Başlangıç', delta: baseCash, start: 0, end: baseCash, color: faint },
+          { label: '+Portföy', delta: assets, start: baseCash, end: baseCash + assets, color: gold },
+          { label: '−Kart Borcu', delta: debt, start: baseCash + assets, end: baseCash + assets + debt, color: neg },
+          { label: '+Mevcut Tempo', delta: annualBase, start: startCap, end: startCap + annualBase, color: pos },
+          { label: '+Ek Tasarruf', delta: annualExtra, start: startCap + annualBase, end: total12m, color: info },
+          { label: '12 Ay Sonu', delta: total12m, start: 0, end: total12m, color: txt, isTotal: true },
+        ];
+
+        const W = 640, H = 250, padL = 62, padR = 16, padT = 28, padB = 34;
+        const pW = W - padL - padR, pH = H - padT - padB;
+        const maxVal = Math.max(target * 1.15, total12m * 1.12, 320000);
+        const yOf = (v) => padT + pH - (Math.max(0, v) / maxVal) * pH;
+        const colW = pW / steps.length;
+        const barW = Math.min(62, colW * 0.56);
+
+        let html = '';
+        const ty = yOf(target);
+        html += `<line x1="${padL}" y1="${ty}" x2="${W - padR}" y2="${ty}" stroke="${pos}" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+        html += `<text x="${W - padR}" y="${ty - 5}" text-anchor="end" fill="${pos}" font-size="11" font-weight="600" class="num">Hedef ${fmtCompact(target)}</text>`;
+
+        [0, 150000, 300000].forEach((v) => {
+          const y = yOf(v);
+          html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${grid}"/>`;
+          html += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="${faint}" font-size="10.5" class="num">${fmtCompact(v)}</text>`;
+        });
+
+        steps.forEach((s, i) => {
+          const x = padL + i * colW + (colW - barW) / 2;
+          const yTop = yOf(Math.max(s.start, s.end));
+          const yBot = yOf(Math.min(s.start, s.end));
+          const h = Math.max(3, yBot - yTop);
+          html += `<rect x="${x}" y="${yTop}" width="${barW}" height="${h}" rx="5" fill="${s.color}" fill-opacity="${s.isTotal ? 0.92 : 0.84}"/>`;
+          if (i < steps.length - 1 && !s.isTotal) {
+            const nextX = padL + (i + 1) * colW + (colW - barW) / 2;
+            const cy = yOf(s.end);
+            html += `<line x1="${x + barW}" y1="${cy}" x2="${nextX}" y2="${cy}" stroke="${faint}" stroke-opacity="0.4" stroke-dasharray="2 3"/>`;
+          }
+          const valLbl = privateMode ? '••' : (s.delta > 0 && !s.isTotal && i > 0 ? `+${fmtCompact(s.delta)}` : fmtCompact(s.delta));
+          html += `<text x="${x + barW / 2}" y="${yTop - 6}" text-anchor="middle" fill="${s.color}" font-size="10.5" font-weight="650" class="num">${valLbl}</text>`;
+          html += `<text x="${x + barW / 2}" y="${H - 10}" text-anchor="middle" fill="${faint}" font-size="10.5">${s.label}</text>`;
+        });
+
+        svg.setAttribute('aria-label', privateMode ? 'What-If şelale grafiği (tutarlar gizli)' : `What-If senaryosu: 12 ay sonu ${fmtTL(total12m)}`);
+        svg.innerHTML = html;
+
+        // Tüm metin ve düğmeler Gizlilik Moduna tam uyumlu!
+        document.getElementById('wf-subtitle').textContent = privateMode
+          ? 'Kaydırıcıyı ve düğmeleri değiştir: hedefe kalan ay ve şelale sütunları gizlilik modunda güncellenir.'
+          : 'Kaydırıcıyı ve düğmeleri değiştir: ₺250.000 hedefine kalan ay ve şelale sütunları anında hesaplanır.';
+        document.getElementById('wf-target-label').textContent = privateMode
+          ? 'Hedef •••• için tahmini süre'
+          : `Hedef ${fmtTL(target)} için tahmini süre`;
+        document.getElementById('wf-slider-val').textContent = privateMode ? '+•••• / ay' : `+${fmtTL(extraMonthly)} / ay`;
+        document.getElementById('wf-months').textContent = privateMode ? '•• ay' : (simMonths === 0 ? 'Hedefe ulaşıldı' : `${simMonths} ay`);
+        document.getElementById('wf-wealth').textContent = `12 ay sonu projeksiyon: ${fmtTL(total12m)}`;
+        document.getElementById('wf-saved-badge').textContent = privateMode ? '•• ay erken' : (savedMonths > 0 ? `${savedMonths} ay erken` : 'Baz tempo');
+        document.getElementById('wf-inc-assets').textContent = privateMode
+          ? 'Altın/Döviz Portföyü (+••••)'
+          : 'Altın/Döviz Portföyü (+₺185.000)';
+        document.getElementById('wf-deduct-debt').textContent = privateMode
+          ? 'Kart Borcunu Düş (−••••)'
+          : 'Kart Borcunu Düş (−₺18.420)';
+      }
+
+      function renderAssets() {
+        const bar = document.getElementById('alloc-bar');
+        const list = document.getElementById('asset-list');
+        const note = document.getElementById('assets-provenance-note');
+        const totalPill = document.getElementById('assets-total-pill');
+
+        note.textContent = rateMode === 'observed'
+          ? 'Gözlemlenmiş geçmiş · Kasım 2026 kapanış kaydı. Değer değişimi miktar hareketlerini içerir; geçmiş asla bugünün kuruyla doldurulmaz.'
+          : 'Tahmini canlı kur (Truncgil / ECB yedekli önbellek) · Çeyrek altın yalnızca metal değerini yansıtır; yatırım tavsiyesi değildir.';
+        totalPill.textContent = `Toplam: ${fmtTL(assetsTotal, true)}`;
+
+        bar.innerHTML = assetsData.map((a) => {
+          const color = cssVar(a.colorVar);
+          const isAct = a.id === activeAssetId;
+          return `<span style="flex:${a.pct};background:${color};opacity:${isAct ? 1 : 0.42}"></span>`;
+        }).join('');
+
+        list.innerHTML = assetsData.map((a) => {
+          const color = cssVar(a.colorVar);
+          const isAct = a.id === activeAssetId;
+          return `<button type="button" class="asset-row" data-asset="${a.id}" aria-pressed="${isAct}">
+            <span style="display:flex;align-items:center;gap:9px;min-width:0">
+              <i style="width:9px;height:9px;border-radius:50%;background:${color};flex:none"></i>
+              <span>
+                <strong style="display:block;font-size:0.85rem;font-weight:600">${a.label}</strong>
+                <small class="num" style="display:block;font-size:0.74rem;color:var(--text-muted)">${privateMode ? '•••' : a.qty} · ${privateMode ? '••%' : '%' + a.pct.toFixed(1).replace('.', ',')}</small>
+              </span>
+            </span>
+            <strong class="num" style="font-size:0.88rem">${fmtTL(a.val)}</strong>
+          </button>`;
+        }).join('');
+
+        document.querySelectorAll('[data-asset]').forEach((el) => {
+          el.addEventListener('click', () => { activeAssetId = el.dataset.asset; renderAssets(); });
+        });
+      }
+
+      document.getElementById('wf-slider').addEventListener('input', (e) => {
+        extraMonthly = Number(e.target.value);
+        renderWaterfall();
+      });
+      document.getElementById('wf-inc-assets').addEventListener('click', (e) => {
+        incAssets = !incAssets;
+        e.currentTarget.setAttribute('aria-pressed', String(incAssets));
+        renderWaterfall();
+      });
+      document.getElementById('wf-deduct-debt').addEventListener('click', (e) => {
+        deductDebt = !deductDebt;
+        e.currentTarget.setAttribute('aria-pressed', String(deductDebt));
+        renderWaterfall();
+      });
+      document.querySelectorAll('[data-rate-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          rateMode = btn.dataset.rateMode;
+          document.querySelectorAll('[data-rate-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          renderAssets();
+        });
+      });
+
+      function renderAll() {
+        renderSankey();
+        renderScrub();
+        renderPace();
+        renderCalendar();
+        renderExplorer();
+        renderWaterfall();
+        renderAssets();
+      }
+      updateTopControls();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

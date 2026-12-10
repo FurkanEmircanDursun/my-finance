@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { CalendarClock, ChevronLeft, ChevronRight, CreditCard, Repeat } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Button, Skeleton } from '../../ui/primitives'
+import { Modal } from '../../ui/Modal'
 import { MoneyValue } from '../../ui/MoneyValue'
+import { useMobileWorkspace } from '../../app/ResponsiveFlowHost'
 import { count, money2, moneyCompact } from '../../core/money'
 import {
   WEEKDAY_SHORT,
@@ -36,6 +38,7 @@ export function FinancialCalendarView({ privateMode }: { privateMode: boolean })
   const { filters, historyReady, loadedPeriods, requestPeriod } = usePeriodStore()
   const { overall } = useDerivedAnalytics()
   const { sync, syncNow } = useAuthSync()
+  const mobile = useMobileWorkspace()
   const today = todayKey()
   const initialMonth: MonthKey =
     filters.month === 'all' ? monthOf(today) : filters.month
@@ -43,6 +46,7 @@ export function FinancialCalendarView({ privateMode }: { privateMode: boolean })
   const [selectedDay, setSelectedDay] = useState<DayKey>(() =>
     initialMonth === monthOf(today) ? today : `${initialMonth}-01`,
   )
+  const [mobileDayDrawer, setMobileDayDrawer] = useState(false)
   const [expandedTx, setExpandedTx] = useState<string | null>(null)
   const monthReady = historyReady || loadedPeriods.has(calMonth)
 
@@ -223,11 +227,22 @@ export function FinancialCalendarView({ privateMode }: { privateMode: boolean })
             </div>
 
             {monthReady && (
-              <div className="tx-cal-legend">
-                <span><i className="bg-positive" /> Gelir</span>
-                <span><i className="bg-warning" /> Kesim</span>
-                <span><i className="bg-negative" /> Ödeme</span>
-                <span><i className="bg-[#38BDF8]" /> Abonelik</span>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="tx-cal-legend">
+                  <span><i className="bg-positive" /> Gelir</span>
+                  <span><i className="bg-warning" /> Kesim</span>
+                  <span><i className="bg-negative" /> Ödeme</span>
+                  <span><i className="bg-info" /> Abonelik</span>
+                </div>
+                <div className="tx-cal-heat-legend" aria-label="Harcama yoğunluk ölçeği: Az'dan Yoğun'a">
+                  <span>Az</span>
+                  <i style={{ background: 'var(--bg-sunken)' }} aria-hidden="true" />
+                  <i style={{ background: 'var(--heat-1)' }} aria-hidden="true" />
+                  <i style={{ background: 'var(--heat-2)' }} aria-hidden="true" />
+                  <i style={{ background: 'var(--heat-3)' }} aria-hidden="true" />
+                  <i style={{ background: 'var(--heat-4)' }} aria-hidden="true" />
+                  <span>Yoğun</span>
+                </div>
               </div>
             )}
           </div>
@@ -283,6 +298,7 @@ export function FinancialCalendarView({ privateMode }: { privateMode: boolean })
                       onClick={() => {
                         hapticTap()
                         setSelectedDay(key)
+                        if (mobile) setMobileDayDrawer(true)
                       }}
                       aria-pressed={isSelected}
                       aria-current={isToday ? 'date' : undefined}
@@ -307,7 +323,7 @@ export function FinancialCalendarView({ privateMode }: { privateMode: boolean })
                           {income > 0 && <i className="bg-positive" title="Gelir" />}
                           {hasCutoff && <i className="bg-warning" title="Kart ekstre kesimi" />}
                           {hasDue && <i className="bg-negative" title="Son ödeme tarihi" />}
-                          {hasRecurring && <i className="bg-[#38BDF8]" title="Beklenen abonelik" />}
+                          {hasRecurring && <i className="bg-info" title="Beklenen abonelik" />}
                         </span>
                       </div>
 
@@ -350,7 +366,7 @@ export function FinancialCalendarView({ privateMode }: { privateMode: boolean })
                     >
                       <span className="tx-cal-event__label">
                         {ev.type === 'recurring' ? (
-                          <Repeat size={15} className="text-[#38BDF8]" />
+                          <Repeat size={15} className="text-info" />
                         ) : ev.type === 'due' ? (
                           <CalendarClock size={15} className="text-negative" />
                         ) : (
@@ -394,6 +410,75 @@ export function FinancialCalendarView({ privateMode }: { privateMode: boolean })
           </section>
         )}
       </div>
+
+      {/* Mobile Instant Day Detail Drawer (velocity-dismissible Apple-momentum sheet) */}
+      <Modal
+        open={mobile && mobileDayDrawer && monthReady}
+        onClose={() => setMobileDayDrawer(false)}
+        title={fullDayLabel(selectedDay)}
+        description={
+          selectedCell && !privateMode && selectedCell.spend > 0
+            ? `Günlük net harcama: −${money2(selectedCell.spend)}`
+            : privateMode
+              ? 'Günlük tutarlar gizli'
+              : undefined
+        }
+      >
+        <div className="space-y-4">
+          {selectedCell && selectedCell.events.filter((e) => e.type !== 'income').length > 0 && (
+            <ul className="tx-cal-events">
+              {selectedCell.events
+                .filter((e) => e.type !== 'income')
+                .map((ev, idx) => (
+                  <li
+                    key={`mob-${ev.label}-${idx}`}
+                    className={clsx('tx-cal-event', ev.type === 'due' && 'is-due')}
+                  >
+                    <span className="tx-cal-event__label">
+                      {ev.type === 'recurring' ? (
+                        <Repeat size={15} className="text-info" />
+                      ) : ev.type === 'due' ? (
+                        <CalendarClock size={15} className="text-negative" />
+                      ) : (
+                        <CreditCard size={15} className="text-warning" />
+                      )}
+                      <span>{ev.label}</span>
+                    </span>
+                    {!privateMode && ev.amount !== undefined && (
+                      <strong className="num">{money2(ev.amount)}</strong>
+                    )}
+                  </li>
+                ))}
+            </ul>
+          )}
+
+          {selectedCell && selectedCell.txs.length > 0 ? (
+            <div className="tx-cal-txs">
+              <p className="tx-cal-txs__count">{count(selectedCell.txs.length)} kayıt</p>
+              <ul className="divide-y divide-line">
+                {selectedCell.txs.map((tx) => (
+                  <TransactionRow
+                    key={`mob-${tx.id}`}
+                    tx={tx}
+                    hideAmount={privateMode}
+                    hideDate
+                    open={expandedTx === tx.id}
+                    onToggle={() => {
+                      hapticTap()
+                      setExpandedTx((prev) => (prev === tx.id ? null : tx.id))
+                    }}
+                    onDone={() => setExpandedTx(null)}
+                  />
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="tx-cal-empty">
+              Bu güne ait harcama veya gelir kaydı bulunmuyor.
+            </p>
+          )}
+        </div>
+      </Modal>
     </div>
   )
 }

@@ -72,7 +72,13 @@ function latestStatement(statements: CardPeriod['statements']) {
   )
 }
 
-export function CardsView({ onOpenCard }: { onOpenCard: (cardId: string) => void }) {
+export function CardsView({
+  onOpenCard,
+  privateMode = false,
+}: {
+  onOpenCard: (cardId: string) => void
+  privateMode?: boolean
+}) {
   const { state, dispatch } = useStore()
   const { openImport, openRewards } = useSheets()
   const feedback = useFeedback()
@@ -173,21 +179,23 @@ export function CardsView({ onOpenCard }: { onOpenCard: (cardId: string) => void
             <div className="cards-wallet-strip__head">
               <span className="cards-wallet-label">Toplam kart borcu</span>
               {limitPct !== null && (
-                <span className="cards-wallet-limit-tag num">Limit %{limitPct}</span>
+                <span className="cards-wallet-limit-tag num" data-masked={privateMode ? 'true' : undefined}>
+                  {privateMode ? 'Limit ••%' : `Limit %${limitPct}`}
+                </span>
               )}
             </div>
             <div className="cards-wallet-total num">
-              <MoneyValue value={walletStats.totalDebt} duration={0} />
+              <MoneyValue value={walletStats.totalDebt} duration={0} privateMode={privateMode} />
             </div>
             <p className="cards-wallet-note">
               {walletStats.totalMinPayment > 0
-                ? <>Asgari ödeme <MoneyValue value={walletStats.totalMinPayment} duration={0} /></>
+                ? <>Asgari ödeme <MoneyValue value={walletStats.totalMinPayment} duration={0} privateMode={privateMode} /></>
                 : periodLabel}
               {walletStats.totalCreditLimit > 0 && (
-                <> · Limit <MoneyValue value={walletStats.totalCreditLimit} decimals={false} duration={0} /></>
+                <> · Limit <MoneyValue value={walletStats.totalCreditLimit} decimals={false} duration={0} privateMode={privateMode} /></>
               )}
             </p>
-            {walletStats.totalCreditLimit > 0 && (
+            {walletStats.totalCreditLimit > 0 && !privateMode && (
               <div className="mt-2.5">
                 <AnimatedProgress
                   value={walletStats.totalDebt}
@@ -202,7 +210,7 @@ export function CardsView({ onOpenCard }: { onOpenCard: (cardId: string) => void
             <div className="cards-wallet-cell">
               <dt>Dönem harcaması</dt>
               <dd className="num">
-                <MoneyValue value={walletStats.totalSpend} duration={0} />
+                <MoneyValue value={walletStats.totalSpend} duration={0} privateMode={privateMode} />
               </dd>
               <span className="cards-wallet-cell__sub">{periodLabel}</span>
             </div>
@@ -227,7 +235,7 @@ export function CardsView({ onOpenCard }: { onOpenCard: (cardId: string) => void
                 Puan & ödüller <Gift size={13} className="text-gold" aria-hidden="true" />
               </dt>
               <dd className="num">
-                <MoneyValue value={walletStats.rewardTotal} duration={0} />
+                <MoneyValue value={walletStats.rewardTotal} duration={0} privateMode={privateMode} />
               </dd>
               <span className="cards-wallet-cell__sub">
                 {walletStats.rewardProgrammes > 0
@@ -286,6 +294,7 @@ export function CardsView({ onOpenCard }: { onOpenCard: (cardId: string) => void
                       }
                       badge={<CardStatementStatus period={period} />}
                       animatedAmount={false}
+                      privateMode={privateMode}
                       interactive
                     />
                   </RouteLink>
@@ -371,8 +380,8 @@ export function CardsView({ onOpenCard }: { onOpenCard: (cardId: string) => void
                               : ''}
                         </small>
                       </span>
-                      <strong className="cards-directory-row__amount num">
-                        {money2(debt ?? period.netSpend)}
+                      <strong className="cards-directory-row__amount num" data-masked={privateMode ? 'true' : undefined}>
+                        {privateMode ? '••••' : money2(debt ?? period.netSpend)}
                       </strong>
                       <ChevronRight size={16} className="text-faint shrink-0" aria-hidden="true" />
                     </RouteLink>

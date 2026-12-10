@@ -21,10 +21,12 @@ import {
 import { money2 } from '../core/money'
 import { hapticTap } from '../platform/haptics'
 import { Brand } from '../ui/Brand'
+import { CashflowSankey } from '../ui/CashflowSankey'
 import { MoneyValue } from '../ui/MoneyValue'
 import { AnimatedProgress } from '../ui/motion'
 import { Badge, Button } from '../ui/primitives'
 import { BudgetPlayground } from './Onboarding'
+import { DEMO_SANKEY_INFLOWS, DEMO_SANKEY_OUTFLOWS } from './PreLoginShowcase'
 import { PrivacyPolicyLink } from './legalLinks'
 import './web-landing.css'
 
@@ -115,10 +117,14 @@ const SAMPLE_SCENARIOS: SampleScenario[] = [
 const SUPPORTED_BANKS = [
   'Akbank · Axess / Wings',
   'Garanti BBVA · Bonus',
-  'Halkbank · Paraf',
   'İş Bankası · Maximum',
+  'Halkbank · Paraf',
   'QNB',
+  'Enpara',
+  'VakıfBank · World',
+  'Albaraka',
   'Dünya Katılım',
+  'TOM Bank',
   'Genel CSV / TXT',
 ]
 
@@ -133,7 +139,7 @@ const FAQS = [
   },
   {
     q: 'Hangi bankalar ve dosya biçimleri destekleniyor?',
-    a: 'Akbank, Garanti BBVA, Halkbank, İş Bankası, QNB ve Dünya Katılım PDF ekstreleri doğrudan desteklenir. Ayrıca standart CSV ve metin ekstreleri ile elden nakit/kira/gelir kayıtları eklenebilir.',
+    a: 'Akbank, Garanti BBVA, İş Bankası, Halkbank, QNB, Enpara, VakıfBank, Albaraka, Dünya Katılım ve TOM Bank PDF ekstreleri doğrudan desteklenir. Ayrıca standart CSV ve metin ekstreleri ile elden nakit, kira ve gelir kayıtları eklenebilir.',
   },
   {
     q: 'Kart karnesi ve asgari ödeme simülatörü kesin banka hesabı mıdır?',
@@ -154,7 +160,8 @@ export function WebLanding({
   legalLinks,
 }: WebLandingProps) {
   const [scenarioIdx, setScenarioIdx] = useState(0)
-  const [simTab, setSimTab] = useState<'cockpit' | 'fees' | 'scorecard'>('cockpit')
+  const [simTab, setSimTab] = useState<'sankey' | 'cockpit' | 'fees' | 'scorecard'>('sankey')
+  const [simPrivate, setSimPrivate] = useState(false)
   const [privacyHidden, setPrivacyHidden] = useState(false)
 
   const scenario = SAMPLE_SCENARIOS[scenarioIdx]
@@ -185,10 +192,10 @@ export function WebLanding({
         <section className="neta-landing__hero">
           <div className="neta-landing__container neta-landing__hero-grid">
             <div className="neta-landing__hero-copy">
-              <span className="neta-landing__eyebrow">
+              <p className="neta-landing__trust-pill">
                 <LockKeyhole size={14} aria-hidden="true" />
-                Banka şifresi istemez · Cihazda yerel PDF ayrıştırma
-              </span>
+                10 Türk bankası PDF · Sıfır şifre · %100 cihaz içi
+              </p>
               <h1>Ayın dengesi, tek ekstreyle senin elinde.</h1>
               <p className="neta-landing__lead">
                 Kredi kartı PDF ekstrelerini, kira ve nakit harcamalarını tek sakin kokpitte topla.
@@ -249,7 +256,7 @@ export function WebLanding({
               </div>
             </div>
 
-            {/* Interactive Forest-Green Cockpit Simulator */}
+            {/* Interactive OLED Obsidian Cockpit Simulator (AA+ contrast in both Light & Dark themes) */}
             <aside className="neta-sim" aria-label="Etkileşimli örnek ekstre simülatörü">
               <div className="neta-sim__top">
                 <div className="neta-sim__banks" role="group" aria-label="Örnek banka ekstresi seç">
@@ -268,12 +275,39 @@ export function WebLanding({
                     </button>
                   ))}
                 </div>
-                <span className="neta-sim__badge">
-                  <Check size={13} aria-hidden="true" /> %100 mutabakat
-                </span>
+                <div className="neta-sim__top-right">
+                  <button
+                    type="button"
+                    className="neta-sim__privacy-btn"
+                    aria-pressed={simPrivate}
+                    aria-label={simPrivate ? 'Örnek tutarları göster' : 'Örnek tutarları gizle'}
+                    onClick={() => {
+                      hapticTap()
+                      setSimPrivate((v) => !v)
+                    }}
+                  >
+                    {simPrivate ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
+                    <span>{simPrivate ? 'Gizli' : 'Maske'}</span>
+                  </button>
+                  <span className="neta-sim__badge">
+                    <Check size={13} aria-hidden="true" /> %100 mutabakat
+                  </span>
+                </div>
               </div>
 
               <div className="neta-sim__tabs" role="tablist" aria-label="Örnek ekstre görünümü">
+                <button
+                  type="button"
+                  role="tab"
+                  className="neta-sim__tab"
+                  aria-selected={simTab === 'sankey'}
+                  onClick={() => {
+                    hapticTap()
+                    setSimTab('sankey')
+                  }}
+                >
+                  Nakit Akışı
+                </button>
                 <button
                   type="button"
                   role="tab"
@@ -313,16 +347,27 @@ export function WebLanding({
               </div>
 
               <div className="neta-sim__panel" key={`${scenario.id}-${simTab}`} role="tabpanel">
+                {simTab === 'sankey' && (
+                  <CashflowSankey
+                    inflows={DEMO_SANKEY_INFLOWS}
+                    outflows={DEMO_SANKEY_OUTFLOWS}
+                    totalLabel="Örnek aylık nakit akışı"
+                    privateMode={simPrivate}
+                    showTable={false}
+                    sample
+                  />
+                )}
+
                 {simTab === 'cockpit' && (
                   <>
                     <div className="neta-sim__kpi-row">
                       <div className="neta-sim__kpi neta-sim__kpi--jade">
                         <span>Gelirden kalan</span>
-                        <strong className="num">{money2(scenario.remaining)}</strong>
+                        <strong className="num">{simPrivate ? '••••' : money2(scenario.remaining)}</strong>
                       </div>
-                      <div className="neta-sim__kpi">
+                      <div className="neta-sim__kpi neta-sim__kpi--rose">
                         <span>Net harcama ({scenario.txCount} işlem)</span>
-                        <strong className="num">{money2(scenario.spend)}</strong>
+                        <strong className="num">{simPrivate ? '••••' : money2(scenario.spend)}</strong>
                       </div>
                     </div>
                     <ul className="neta-sim__list">
@@ -330,9 +375,9 @@ export function WebLanding({
                         <li key={cat.name}>
                           <span>
                             {cat.name}
-                            <small>Toplamın %{cat.share}’i</small>
+                            <small>{simPrivate ? 'Pay gizli' : `Toplamın %${cat.share}’i`}</small>
                           </span>
-                          <strong className="num">{money2(cat.amount)}</strong>
+                          <strong className="num">{simPrivate ? '••••' : money2(cat.amount)}</strong>
                         </li>
                       ))}
                     </ul>
@@ -344,11 +389,11 @@ export function WebLanding({
                     <div className="neta-sim__kpi-row">
                       <div className="neta-sim__kpi neta-sim__kpi--rose">
                         <span>Tespit edilen kesinti</span>
-                        <strong className="num">{money2(scenario.feesTotal)}</strong>
+                        <strong className="num">{simPrivate ? '••••' : money2(scenario.feesTotal)}</strong>
                       </div>
                       <div className="neta-sim__kpi neta-sim__kpi--amber">
                         <span>Yıllık tahmini yük</span>
-                        <strong className="num">{money2(scenario.feesTotal * 12)}</strong>
+                        <strong className="num">{simPrivate ? '••••' : money2(scenario.feesTotal * 12)}</strong>
                       </div>
                     </div>
                     <ul className="neta-sim__list">
@@ -358,11 +403,15 @@ export function WebLanding({
                             {fee.label}
                             <small>{fee.detail}</small>
                           </span>
-                          <strong className="num">{money2(fee.amount)}</strong>
+                          <strong className="num">{simPrivate ? '••••' : money2(fee.amount)}</strong>
                         </li>
                       ))}
                     </ul>
-                    <p className="neta-sim__tip">{scenario.feeTip}</p>
+                    <p className="neta-sim__tip">
+                      {simPrivate
+                        ? 'Otomatik fatura veya devreden bakiye maliyeti tespit edildiğinde tahmini tasarruf tutarı gizlilik modunda maskelenir.'
+                        : scenario.feeTip}
+                    </p>
                   </>
                 )}
 
@@ -371,27 +420,29 @@ export function WebLanding({
                     <div className="neta-sim__kpi-row">
                       <div className="neta-sim__kpi neta-sim__kpi--jade">
                         <span>Net kart dengesi</span>
-                        <strong className="num">+{money2(scenario.rewardsEarned - scenario.feesTotal)}</strong>
+                        <strong className="num">
+                          {simPrivate ? '••••' : `+${money2(scenario.rewardsEarned - scenario.feesTotal)}`}
+                        </strong>
                       </div>
                       <div className="neta-sim__kpi neta-sim__kpi--amber">
                         <span>Limit kullanımı</span>
-                        <strong className="num">%{scenario.utilizationPct}</strong>
+                        <strong className="num">{simPrivate ? '••%' : `%${scenario.utilizationPct}`}</strong>
                       </div>
                     </div>
                     <AnimatedProgress
-                      value={scenario.utilizationPct}
+                      value={simPrivate ? 0 : scenario.utilizationPct}
                       max={100}
-                      color={scenario.utilizationPct <= 30 ? '#65D6AA' : '#F2C579'}
+                      color={scenario.utilizationPct <= 30 ? '#34D399' : '#FBBF24'}
                       height={6}
                     />
                     <ul className="neta-sim__list">
                       <li>
                         <span>Puan & kampanya kazancı</span>
-                        <strong className="num">+{money2(scenario.rewardsEarned)}</strong>
+                        <strong className="num">{simPrivate ? '••••' : `+${money2(scenario.rewardsEarned)}`}</strong>
                       </li>
                       <li>
                         <span>Asgari ödersen (+%{scenario.interestMonthly} + vergi)</span>
-                        <strong className="num">+{money2(scenario.minPayExtraCost)} / ay</strong>
+                        <strong className="num">{simPrivate ? '••••' : `+${money2(scenario.minPayExtraCost)} / ay`}</strong>
                       </li>
                     </ul>
                   </>
@@ -418,11 +469,10 @@ export function WebLanding({
           </div>
         </section>
 
-        {/* ── How It Works ──────────────────────────────────────────────── */}
+        {/* ── How It Works (Clean Hairline Sequence — Zero Template Numbered Boxes) ── */}
         <section id="nasil-calisir" className="neta-landing__section">
           <div className="neta-landing__container">
             <div className="neta-landing__section-head">
-              <span className="neta-landing__kicker">Nasıl çalışır?</span>
               <h2>Karmaşık hesap tabloları yok; üç sakin adım.</h2>
               <p>
                 Günlük fiş girme yükü olmadan, yalnızca bankandan indirdiğin PDF ekstreni ekleyerek
@@ -431,7 +481,6 @@ export function WebLanding({
             </div>
             <div className="neta-landing__steps">
               <article className="neta-landing__step-card">
-                <span className="neta-landing__step-num num">01</span>
                 <h3>PDF ekstreni cihazında seç</h3>
                 <p>
                   Banka şifreni paylaşmadan ekstre PDF’ini sürükle veya mobilde doğrudan paylaş.
@@ -439,7 +488,6 @@ export function WebLanding({
                 </p>
               </article>
               <article className="neta-landing__step-card">
-                <span className="neta-landing__step-num num">02</span>
                 <h3>Kuruşuna kadar doğrulansın</h3>
                 <p>
                   Neta harcamaları, iadeleri, taksitleri, puanları ve gizli banka faizlerini
@@ -447,7 +495,6 @@ export function WebLanding({
                 </p>
               </article>
               <article className="neta-landing__step-card">
-                <span className="neta-landing__step-num num">03</span>
                 <h3>Dengeni ve geleceğini gör</h3>
                 <p>
                   Gelirinden kalan gerçek payı, tek tıkla önerilen kategori limitlerini, gelecek ay
@@ -458,90 +505,83 @@ export function WebLanding({
           </div>
         </section>
 
-        {/* ── Real Data-Backed Features Bento ───────────────────────────── */}
+        {/* ── Architectural Hairline Capabilities Matrix (Zero Template Bento Slop) ── */}
         <section id="ozellikler" className="neta-landing__section neta-landing__section--tinted">
           <div className="neta-landing__container">
             <div className="neta-landing__section-head">
-              <span className="neta-landing__kicker">Gerçek ekstre zekâsı</span>
               <h2>Sadece “ne harcadım” değil, gözden kaçan her detayı gör.</h2>
               <p>
                 Gerçek kredi kartı ekstrelerinin anatomisine göre tasarlandı: her özellik mevcut
                 ekstre satırlarından sıfır ekstra eforla çalışır.
               </p>
             </div>
-            <div className="neta-landing__bento">
-              <article className="neta-landing__feature neta-landing__feature--highlight">
+            <div className="neta-landing__capabilities">
+              <article className="neta-landing__feature">
                 <span className="neta-landing__feature-icon">
-                  <ShieldAlert size={20} aria-hidden="true" />
+                  <ShieldAlert size={19} aria-hidden="true" />
                 </span>
-                <h3>Gizli Faiz & Banka Kesintisi Radarı</h3>
+                <h3>Gizli Faiz &amp; Banka Kesintisi Radarı</h3>
                 <p>
                   Otomatik fatura talimatının kestiği işlem faizlerini, dönem/gecikme faizini,
                   KKDF/BSMV vergilerini ve kart aidatlarını ekstre içinden tek tek yakalar; yıllık
                   maliyetini ve nasıl durdurabileceğini gösterir.
                 </p>
-                <span className="neta-landing__feature-tag">Ekstreden otomatik tespit</span>
               </article>
 
               <article className="neta-landing__feature">
                 <span className="neta-landing__feature-icon">
-                  <Gauge size={20} aria-hidden="true" />
+                  <Gauge size={19} aria-hidden="true" />
                 </span>
-                <h3>Kart Karnesi & Asgari Simülatörü</h3>
+                <h3>Kart Karnesi &amp; Asgari Simülatörü</h3>
                 <p>
                   Her kartın puan kazanımını banka maliyetleriyle kıyaslar. %30 limit kullanım
                   eşiğini izler ve asgari ödemenin gelecek aya bindireceği tahmini faiz + vergiyi
                   hesaplar.
                 </p>
-                <span className="neta-landing__feature-tag">Puan vs. Maliyet dengesi</span>
               </article>
 
               <article className="neta-landing__feature">
                 <span className="neta-landing__feature-icon">
-                  <SlidersHorizontal size={20} aria-hidden="true" />
+                  <SlidersHorizontal size={19} aria-hidden="true" />
                 </span>
                 <h3>Ekstreden Tek-Tıkla Akıllı Bütçe</h3>
                 <p>
                   Boş formlarla uğraşma: Neta son aylarındaki gerçek harcama ritmine bakarak
                   Market, Yeme-İçme ve E-Ticaret için ulaşılabilir limitleri tek tıkla önerir.
                 </p>
-                <span className="neta-landing__feature-tag">Sıfır kurulum yükü</span>
               </article>
 
               <article className="neta-landing__feature">
                 <span className="neta-landing__feature-icon">
-                  <CalendarClock size={20} aria-hidden="true" />
+                  <CalendarClock size={19} aria-hidden="true" />
                 </span>
-                <h3>Taksit & Abonelik Öngörüsü</h3>
+                <h3>Taksit &amp; Abonelik Öngörüsü</h3>
                 <p>
                   Önümüzdeki aylara sarkan taksit yükünü ve fiyatı sessizce artan dijital
                   aboneliklerini tek takvimde önceden gör.
                 </p>
-                <span className="neta-landing__feature-tag">12 aylık yük haritası</span>
               </article>
 
               <article className="neta-landing__feature">
                 <span className="neta-landing__feature-icon">
-                  <Coins size={20} aria-hidden="true" />
+                  <Coins size={19} aria-hidden="true" />
                 </span>
-                <h3>Altın, Gümüş & Döviz Varlık Takibi</h3>
+                <h3>Altın, Gümüş &amp; Döviz Varlık Takibi</h3>
                 <p>
                   Altın ve gümüş varlıklarını girdiğin fiyatlarla, USD ve EUR varlıklarını ECB’nin
                   yayımladığı kurlarla takip et. Aylık değer geçmişini incele.
                 </p>
-                <span className="neta-landing__feature-tag">Aylık portföy geçmişi</span>
               </article>
 
               <article className="neta-landing__feature">
                 <span className="neta-landing__feature-icon">
-                  <Sparkles size={20} aria-hidden="true" />
+                  <Sparkles size={19} aria-hidden="true" />
                 </span>
-                <h3>Türkçe İşyeri Zekâsı & Öğrenen Kurallar</h3>
+                <h3>Türkçe İşyeri Zekâsı &amp; Öğrenen Kurallar</h3>
                 <p>
                   Bozuk banka karakterlerini ve uzun POS kodlarını temizler; tek bir kategori
                   düzeltmeni öğrenip sonraki tüm ekstrelerinde uygular.
                 </p>
-                <span className="neta-landing__feature-tag">Öğrenen sınıflandırma</span>
               </article>
             </div>
           </div>
@@ -551,7 +591,6 @@ export function WebLanding({
         <section id="butce-dene" className="neta-landing__section">
           <div className="neta-landing__container">
             <div className="neta-landing__section-head">
-              <span className="neta-landing__kicker">Canlı etkileşim</span>
               <h2>Gelir, kira ve limitini değiştir; ay sonunu anında gör.</h2>
               <p>
                 Aşağıdaki oyun alanı tamamen temsili verilerle çalışır — hesap açmadan Neta’nın
@@ -566,7 +605,6 @@ export function WebLanding({
         <section id="gizlilik" className="neta-landing__section neta-landing__section--tinted">
           <div className="neta-landing__container">
             <div className="neta-landing__section-head">
-              <span className="neta-landing__kicker">Gizlilik & Güven</span>
               <h2>Verin senin mülkiyetin; görünürlük senin kontrolünde.</h2>
             </div>
 
@@ -654,7 +692,7 @@ export function WebLanding({
                       </strong>
                       <small>App Store ve Google Play</small>
                     </div>
-                    <a className="text-label text-accent-text underline" href="/neta#neta-ac">Yayın durumu</a>
+                    <a className="inline-flex min-h-11 items-center text-label text-accent-text underline underline-offset-4" href="/neta#neta-ac">Yayın durumu</a>
                   </div>
                 </div>
               </div>
@@ -666,7 +704,6 @@ export function WebLanding({
         <section id="sss" className="neta-landing__section">
           <div className="neta-landing__container">
             <div className="neta-landing__section-head">
-              <span className="neta-landing__kicker">Sıkça sorulan sorular</span>
               <h2>Aklındaki temel soruların net yanıtları.</h2>
             </div>
             <div className="neta-landing__faq">
@@ -693,9 +730,15 @@ export function WebLanding({
                   Banka şifresi gerekmez. Google, Apple veya e-posta hesabınla hemen başla.
                 </p>
               </div>
-              <Button variant="primary" onClick={onStart} disabled={pending} aria-busy={pending}>
+              <button
+                type="button"
+                className="neta-landing__closing-cta"
+                onClick={onStart}
+                disabled={pending}
+                aria-busy={pending}
+              >
                 {ctaLabel} <ArrowRight size={17} aria-hidden="true" />
-              </Button>
+              </button>
             </div>
           </div>
         </section>

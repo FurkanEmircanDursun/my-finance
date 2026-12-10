@@ -14,8 +14,10 @@ import { MoneyTooltip, Panel, Summary, amount, axis, coverageLabels, pct, shortM
 
 export function AnalysisTablesTab({
   report,
+  privateMode = false,
 }: {
   report: LongitudinalAnalysis
+  privateMode?: boolean
   onEditAssetHistory?: () => void
 }) {
   return (
@@ -24,20 +26,22 @@ export function AnalysisTablesTab({
         <dl className="analysis-habits">
           <Summary
             label="Alışveriş başına ortalama"
-            value={amount(report.habits.averageTicket)}
+            value={privateMode ? '••••' : amount(report.habits.averageTicket)}
             note={`${report.totals.purchases} alışveriş`}
           />
           <Summary
             label="Ortanca alışveriş"
-            value={amount(report.habits.medianTicket)}
+            value={privateMode ? '••••' : amount(report.habits.medianTicket)}
             note="Büyük tutarlardan daha az etkilenir"
           />
           <Summary
             label="Hafta sonu payı"
             value={
-              report.habits.weekendShare === null
-                ? '—'
-                : Math.round(report.habits.weekendShare * 100) + '%'
+              privateMode
+                ? '••%'
+                : report.habits.weekendShare === null
+                  ? '—'
+                  : Math.round(report.habits.weekendShare * 100) + '%'
             }
             note="Brüt alışveriş tutarı içinde"
           />
@@ -83,7 +87,9 @@ export function AnalysisTablesTab({
                     <th>{row.label}</th>
                     <td>{row.count}</td>
                     <td>{row.months}</td>
-                    <td className="num font-semibold">{amount(row.net)}</td>
+                    <td className="num font-semibold" data-masked={privateMode ? 'true' : undefined}>
+                      {privateMode ? '••••' : amount(row.net)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -120,9 +126,14 @@ export function AnalysisTablesTab({
                       {row.label}
                       <small>{coverageLabels[row.status]}</small>
                     </th>
-                    <td className="num">{row.hasIncome ? amount(row.income) : '—'}</td>
-                    <td className="num">{row.hasSpendingEvidence ? amount(row.netSpend) : '—'}</td>
+                    <td className="num" data-masked={privateMode ? 'true' : undefined}>
+                      {privateMode ? '••••' : row.hasIncome ? amount(row.income) : '—'}
+                    </td>
+                    <td className="num" data-masked={privateMode ? 'true' : undefined}>
+                      {privateMode ? '••••' : row.hasSpendingEvidence ? amount(row.netSpend) : '—'}
+                    </td>
                     <td
+                      data-masked={privateMode ? 'true' : undefined}
                       className={`num font-semibold ${
                         row.hasIncome
                           ? row.recordedSurplus >= 0
@@ -131,7 +142,7 @@ export function AnalysisTablesTab({
                           : ''
                       }`}
                     >
-                      {row.hasIncome ? amount(row.recordedSurplus) : '—'}
+                      {privateMode ? '••••' : row.hasIncome ? amount(row.recordedSurplus) : '—'}
                     </td>
                     <td>
                       {row.coverageDays ? `${row.coverageDays} / ${row.elapsedDays} gün` : 'Bilinmiyor'}
@@ -154,7 +165,13 @@ export function AnalysisTablesTab({
   )
 }
 
-export function AssetHistoryChart({ report }: { report: LongitudinalAnalysis }) {
+export function AssetHistoryChart({
+  report,
+  privateMode = false,
+}: {
+  report: LongitudinalAnalysis
+  privateMode?: boolean
+}) {
   const gradId = useId().replace(/:/g, '')
   const history = report.assetHistory
   const latest = history[history.length - 1]
@@ -171,13 +188,18 @@ export function AssetHistoryChart({ report }: { report: LongitudinalAnalysis }) 
       <div className="analysis-history-heading">
         <h3>Aylık varlık değeri</h3>
         {latest?.deltaMinor !== null && latest?.deltaMinor !== undefined && (
-          <span className="num">
-            {money2(latest.deltaMinor, { sign: true })} · {pct(latest.deltaPct)}
+          <span className="num" data-masked={privateMode ? 'true' : undefined}>
+            {privateMode ? '•••• · ••%' : `${money2(latest.deltaMinor, { sign: true })} · ${pct(latest.deltaPct)}`}
           </span>
         )}
       </div>
       {history.length ? (
-        <div className="analysis-chart" role="img" aria-label="Kaydedilen aylık portföy değerleri.">
+        <div
+          className="analysis-chart"
+          data-private={privateMode ? 'true' : undefined}
+          role="img"
+          aria-label={privateMode ? 'Kaydedilen aylık portföy değerleri, tutarlar gizli.' : 'Kaydedilen aylık portföy değerleri.'}
+        >
           <ResponsiveContainer width="100%" height={210}>
             <ComposedChart data={points} margin={{ top: 14, right: 12, bottom: 0, left: -6 }}>
               <defs>
@@ -188,8 +210,8 @@ export function AssetHistoryChart({ report }: { report: LongitudinalAnalysis }) 
               </defs>
               <CartesianGrid vertical={false} stroke="var(--grid)" strokeDasharray="3 5" />
               <XAxis {...axis} dataKey="month" tickFormatter={shortMonth} minTickGap={28} />
-              <YAxis {...axis} width={60} tickFormatter={(value) => moneyCompact(value)} />
-              <Tooltip content={<MoneyTooltip />} />
+              <YAxis {...axis} width={60} tickFormatter={(value) => (privateMode ? '••' : moneyCompact(value))} />
+              <Tooltip content={<MoneyTooltip privateMode={privateMode} />} />
               <Area
                 type="monotone"
                 dataKey="value"
@@ -232,9 +254,11 @@ export function AssetHistoryChart({ report }: { report: LongitudinalAnalysis }) 
                         {row.origin === 'manual' ? 'Kullanıcının eklediği toplam' : 'Miktar ve kur gözlemi'}
                       </small>
                     </th>
-                    <td className="num">{amount(row.totalMinor)}</td>
-                    <td className="num">
-                      {row.deltaMinor === null ? '—' : money2(row.deltaMinor, { sign: true })}
+                    <td className="num" data-masked={privateMode ? 'true' : undefined}>
+                      {privateMode ? '••••' : amount(row.totalMinor)}
+                    </td>
+                    <td className="num" data-masked={privateMode ? 'true' : undefined}>
+                      {privateMode ? '••••' : row.deltaMinor === null ? '—' : money2(row.deltaMinor, { sign: true })}
                     </td>
                   </tr>
                 ))}

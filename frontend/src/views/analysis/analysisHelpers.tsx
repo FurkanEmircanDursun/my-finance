@@ -113,11 +113,13 @@ export function MoneyTooltip({
   payload,
   label,
   pie,
+  privateMode = false,
 }: {
   active?: boolean
   payload?: readonly { value?: unknown; name?: string; color?: string }[]
   label?: unknown
   pie?: boolean
+  privateMode?: boolean
 }) {
   if (!active || !payload?.length) return null
   const title =
@@ -135,7 +137,7 @@ export function MoneyTooltip({
         .filter((row) => row.value !== null && row.value !== undefined)
         .map((row) => ({
           label: row.name ?? '',
-          value: amount(Number(row.value)),
+          value: privateMode ? '••••' : amount(Number(row.value)),
           color: row.color,
         }))}
     />

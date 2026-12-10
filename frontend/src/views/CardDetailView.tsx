@@ -20,7 +20,15 @@ import { hapticTap } from '../platform/haptics'
 import { CardStatementStatus, useCardPeriods } from './CardsView'
 import '../styles/cards.css'
 
-export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () => void }) {
+export function CardDetailView({
+  cardId,
+  onBack,
+  privateMode = false,
+}: {
+  cardId: string
+  onBack: () => void
+  privateMode?: boolean
+}) {
   const { state } = useStore()
   const sheets = useSheets()
   const remove = useTransactionDelete()
@@ -136,6 +144,7 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
               amountLabel="Takvim ayı net harcama"
               badge={<CardStatementStatus period={period} />}
               animatedAmount={false}
+              privateMode={privateMode}
             />
 
             <section className="neta-surface card-period-summary" aria-labelledby="card-period-heading">
@@ -149,7 +158,7 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
           </div>
 
           {scorecard && (scorecard.statementCount > 0 || scorecard.feesPaid > 0 || scorecard.rewardsEarned > 0) && (
-            <section className="bento-card space-y-5" aria-labelledby="card-scorecard-heading">
+            <section className="neta-surface space-y-5 p-5" aria-labelledby="card-scorecard-heading">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2 id="card-scorecard-heading" className="flex items-center gap-2 text-title font-semibold text-ink">
@@ -161,43 +170,45 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
                   </p>
                 </div>
                 <Badge tone={scorecard.netCardValue >= 0 ? 'positive' : 'negative'}>
-                  Net {scorecard.netCardValue >= 0 ? '+' : '−'}{money2(Math.abs(scorecard.netCardValue))}
+                  {privateMode
+                    ? 'Net ••••'
+                    : `Net ${scorecard.netCardValue >= 0 ? '+' : '−'}${money2(Math.abs(scorecard.netCardValue))}`}
                 </Badge>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
-                  <span className="text-label text-muted">
+              <dl className="grid divide-y divide-line overflow-hidden rounded-[var(--radius)] border border-line bg-sunken sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <div className="p-3.5">
+                  <dt className="text-label text-muted">
                     {scorecard.programme ? `${scorecard.programme} kazanımı` : 'Puan / kampanya'}
-                  </span>
-                  <div className="mt-1 text-figure font-semibold text-positive num">
-                    <MoneyValue value={scorecard.rewardsEarned} />
-                  </div>
+                  </dt>
+                  <dd className="mt-1 text-figure font-semibold text-positive num">
+                    <MoneyValue value={scorecard.rewardsEarned} privateMode={privateMode} />
+                  </dd>
                   {scorecard.rewardsBalance !== null && (
-                    <span className="mt-0.5 block text-micro text-faint num">
-                      Güncel puan bakiyesi: {money2(scorecard.rewardsBalance)}
+                    <span className="mt-0.5 block text-micro text-faint num" data-masked={privateMode ? 'true' : undefined}>
+                      Güncel puan bakiyesi: {privateMode ? '••••' : money2(scorecard.rewardsBalance)}
                     </span>
                   )}
                 </div>
 
-                <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
-                  <span className="text-label text-muted">Faiz ve banka kesintisi</span>
-                  <div className={`mt-1 text-figure font-semibold num ${scorecard.feesPaid > 0 ? 'text-negative' : 'text-ink'}`}>
-                    <MoneyValue value={scorecard.feesPaid} />
-                  </div>
+                <div className="p-3.5">
+                  <dt className="text-label text-muted">Faiz ve banka kesintisi</dt>
+                  <dd className={`mt-1 text-figure font-semibold num ${scorecard.feesPaid > 0 ? 'text-negative' : 'text-ink'}`}>
+                    <MoneyValue value={scorecard.feesPaid} privateMode={privateMode} />
+                  </dd>
                   <span className="mt-0.5 block text-micro text-faint">
                     {scorecard.feeCount > 0 ? `${scorecard.feeCount} kesinti/faiz kaydı` : 'Kesinti tespit edilmedi'}
                   </span>
                 </div>
 
-                <div className="rounded-[var(--radius)] border border-line bg-sunken p-3.5">
-                  <span className="flex items-center justify-between text-label text-muted">
+                <div className="p-3.5">
+                  <dt className="flex items-center justify-between text-label text-muted">
                     <span>Limit kullanımı</span>
                     <Gauge size={14} aria-hidden="true" />
-                  </span>
-                  <div className="mt-1 flex items-baseline gap-2">
-                    <strong className="text-figure font-semibold text-ink num">
-                      {scorecard.utilizationPct !== null ? `%${scorecard.utilizationPct}` : '—'}
+                  </dt>
+                  <dd className="mt-1 flex items-baseline gap-2">
+                    <strong className="text-figure font-semibold text-ink num" data-masked={privateMode ? 'true' : undefined}>
+                      {scorecard.utilizationPct !== null ? (privateMode ? '••%' : `%${scorecard.utilizationPct}`) : '—'}
                     </strong>
                     {scorecard.utilizationPct !== null && (
                       <Badge
@@ -216,31 +227,33 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
                             : 'Yüksek (>%60)'}
                       </Badge>
                     )}
-                  </div>
+                  </dd>
                   {scorecard.creditLimit !== null && (
                     <div className="mt-2">
-                      <AnimatedProgress
-                        value={Math.min(100, scorecard.utilizationPct ?? 0)}
-                        max={100}
-                        color={
-                          scorecard.utilizationStatus === 'high'
-                            ? 'var(--negative)'
-                            : scorecard.utilizationStatus === 'elevated'
-                              ? 'var(--warning)'
-                              : 'var(--positive)'
-                        }
-                        height={5}
-                      />
-                      <span className="mt-1 block text-micro text-faint num">
-                        Limit: {money(scorecard.creditLimit)}
+                      {!privateMode && (
+                        <AnimatedProgress
+                          value={Math.min(100, scorecard.utilizationPct ?? 0)}
+                          max={100}
+                          color={
+                            scorecard.utilizationStatus === 'high'
+                              ? 'var(--negative)'
+                              : scorecard.utilizationStatus === 'elevated'
+                                ? 'var(--warning)'
+                                : 'var(--positive)'
+                          }
+                          height={5}
+                        />
+                      )}
+                      <span className="mt-1 block text-micro text-faint num" data-masked={privateMode ? 'true' : undefined}>
+                        Limit: {privateMode ? '••••' : money(scorecard.creditLimit)}
                       </span>
                     </div>
                   )}
                 </div>
-              </div>
+              </dl>
 
               {minPaySim && scorecard.totalDebt !== null && scorecard.totalDebt > 0 && (
-                <div className="rounded-[var(--radius)] border border-line bg-sunken p-4 space-y-3">
+                <div className="space-y-3 border-t border-line pt-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h3 className="flex items-center gap-1.5 text-body font-semibold text-ink">
@@ -258,7 +271,7 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
                           variant={effectiveSimPayment === scorecard.minPayment ? 'primary' : undefined}
                           onClick={() => setSimPayment(scorecard.minPayment!)}
                         >
-                          Asgari ({money(scorecard.minPayment)})
+                          {privateMode ? 'Asgari' : `Asgari (${money(scorecard.minPayment)})`}
                         </Button>
                       )}
                       <Button
@@ -281,7 +294,9 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
                   <div>
                     <div className="flex items-center justify-between text-label">
                       <label htmlFor="card-minpay-range" className="text-muted">Yapacağın ödeme</label>
-                      <strong className="num text-ink">{money2(minPaySim.paymentAmount)}</strong>
+                      <strong className="num text-ink" data-masked={privateMode ? 'true' : undefined}>
+                        {privateMode ? '••••' : money2(minPaySim.paymentAmount)}
+                      </strong>
                     </div>
                     <input
                       id="card-minpay-range"
@@ -291,27 +306,38 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
                       max={scorecard.totalDebt}
                       step={Math.max(10_000, Math.round(scorecard.totalDebt / 40))}
                       value={minPaySim.paymentAmount}
-                      aria-valuetext={money2(minPaySim.paymentAmount)}
+                      aria-valuetext={privateMode ? 'Tutar gizli' : money2(minPaySim.paymentAmount)}
                       onChange={(e) => setSimPayment(Number(e.target.value))}
                     />
                   </div>
 
-                  <div className="grid gap-2 text-label sm:grid-cols-3">
-                    <div className="rounded-[var(--radius-sm)] bg-raised px-3 py-2">
-                      <span className="text-micro text-muted">Devreden borç</span>
-                      <strong className="mt-0.5 block num text-ink">{money2(minPaySim.unpaidBalance)}</strong>
+                  <dl className="grid divide-y divide-line overflow-hidden rounded-[var(--radius-sm)] border border-line bg-sunken text-label sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                    <div className="px-3 py-2.5">
+                      <dt className="text-micro text-muted">Devreden borç</dt>
+                      <dd className="mt-0.5 block num font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+                        {privateMode ? '••••' : money2(minPaySim.unpaidBalance)}
+                      </dd>
                     </div>
-                    <div className="rounded-[var(--radius-sm)] bg-raised px-3 py-2">
-                      <span className="text-micro text-muted">Tahmini 1 aylık faiz + vergi</span>
-                      <strong className={`mt-0.5 block num ${minPaySim.totalExtraCost > 0 ? 'text-negative' : 'text-positive'}`}>
-                        {minPaySim.totalExtraCost > 0 ? `+${money2(minPaySim.totalExtraCost)}` : '₺0,00'}
-                      </strong>
+                    <div className="px-3 py-2.5">
+                      <dt className="text-micro text-muted">Tahmini 1 aylık faiz + vergi</dt>
+                      <dd
+                        data-masked={privateMode ? 'true' : undefined}
+                        className={`mt-0.5 block num font-semibold ${minPaySim.totalExtraCost > 0 ? 'text-negative' : 'text-positive'}`}
+                      >
+                        {privateMode
+                          ? '••••'
+                          : minPaySim.totalExtraCost > 0
+                            ? `+${money2(minPaySim.totalExtraCost)}`
+                            : '₺0,00'}
+                      </dd>
                     </div>
-                    <div className="rounded-[var(--radius-sm)] bg-raised px-3 py-2">
-                      <span className="text-micro text-muted">Sonraki aya devir</span>
-                      <strong className="mt-0.5 block num text-ink">{money2(minPaySim.nextMonthCarryover)}</strong>
+                    <div className="px-3 py-2.5">
+                      <dt className="text-micro text-muted">Sonraki aya devir</dt>
+                      <dd className="mt-0.5 block num font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+                        {privateMode ? '••••' : money2(minPaySim.nextMonthCarryover)}
+                      </dd>
                     </div>
-                  </div>
+                  </dl>
                   <p className="text-micro text-faint">
                     Bilgilendirme amaçlı tahmindir; yatırım veya mali tavsiye değildir. Kesin faiz bankanın gün bazlı hesabına göre değişir.
                   </p>
@@ -349,8 +375,8 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
                             </small>
                           </span>
                           <span>
-                            <strong className="num font-semibold text-ink">
-                              {debt === null ? '—' : money2(debt)}
+                            <strong className="num font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+                              {debt === null ? '—' : privateMode ? '••••' : money2(debt)}
                             </strong>
                             <small>Dönem borcu</small>
                           </span>
@@ -372,7 +398,7 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
               <ul>
                 {rows.map((tx) => (
                   <li key={tx.id}>
-                    <TransactionItem transaction={tx} onDelete={() => remove(tx)} />
+                    <TransactionItem transaction={tx} hideAmount={privateMode} onDelete={() => remove(tx)} />
                   </li>
                 ))}
               </ul>
@@ -396,6 +422,7 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
                   height={200}
                   activeId={activeCat}
                   onSelect={setActiveCat}
+                  privateMode={privateMode}
                   totalLabel="Kart harcaması"
                 />
                 <ul className="divide-y divide-line">
@@ -403,7 +430,9 @@ export function CardDetailView({ cardId, onBack }: { cardId: string; onBack: () 
                     <li key={cat.id} className="flex items-center gap-3 py-2.5 text-body">
                       <CategoryBadge category={cat.id} size="xs" />
                       <span className="min-w-0 flex-1 break-words text-ink">{cat.label}</span>
-                      <strong className="num font-semibold text-ink">{money2(cat.total)}</strong>
+                      <strong className="num font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+                        {privateMode ? '••••' : money2(cat.total)}
+                      </strong>
                     </li>
                   ))}
                 </ul>

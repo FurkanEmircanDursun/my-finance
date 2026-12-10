@@ -7,6 +7,9 @@ import type { Config } from 'tailwindcss'
  * with zero scattered `dark:` overrides.
  */
 export default {
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
@@ -55,6 +58,10 @@ export default {
           DEFAULT: 'var(--warning)',
           soft: 'var(--warning-soft)',
         },
+        info: {
+          DEFAULT: 'var(--info)',
+          soft: 'var(--info-soft)',
+        },
         'series-spend': 'var(--series-spend)',
         'series-income': 'var(--series-income)',
       },
@@ -74,6 +81,7 @@ export default {
       fontFamily: {
         sans: [
           'Geist Variable',
+          'Geist Fallback',
           '-apple-system',
           'BlinkMacSystemFont',
           'SF Pro Text',

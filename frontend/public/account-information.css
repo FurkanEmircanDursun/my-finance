@@ -2,17 +2,17 @@
 
 :root {
   color-scheme: light;
-  --bg: #F7F6F2;
+  --bg: #F5F4EF;
   --bg-raised: #FFFFFF;
-  --bg-hover: #EAE6DE;
-  --line: rgba(12, 14, 18, 0.09);
-  --line-strong: rgba(12, 14, 18, 0.18);
-  --text: #0C0E12;
-  --text-muted: #555C68;
+  --bg-hover: #E5E1D8;
+  --line: rgba(11, 13, 17, 0.085);
+  --line-strong: rgba(11, 13, 17, 0.18);
+  --text: #0B0D11;
+  --text-muted: #525965;
   --text-inverse: #FFFFFF;
-  --accent: #046848;
-  --accent-hover: #03543A;
-  --accent-text: #046243;
+  --accent: #047857;
+  --accent-hover: #065F46;
+  --accent-text: #047857;
   --radius: 10px;
   --radius-lg: 14px;
 }
@@ -20,14 +20,14 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #060709;
-    --bg-raised: #0E1014;
-    --bg-hover: #1B1F27;
+    --bg: #050608;
+    --bg-raised: #0C0E12;
+    --bg-hover: #1A1E26;
     --line: rgba(255, 255, 255, 0.085);
-    --line-strong: rgba(255, 255, 255, 0.16);
+    --line-strong: rgba(255, 255, 255, 0.17);
     --text: #F5F7FA;
-    --text-muted: #9BA3B0;
-    --text-inverse: #060709;
+    --text-muted: #98A1AE;
+    --text-inverse: #050608;
     --accent: #34D399;
     --accent-hover: #4ADEA8;
     --accent-text: #34D399;

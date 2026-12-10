@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import NumberFlow, { useCanAnimate } from '@number-flow/react'
 import { money, money2 } from '../core/money'
 
 function splitTurkishMoney(formatted: string): [string, string] {
@@ -8,9 +8,42 @@ function splitTurkishMoney(formatted: string): [string, string] {
 }
 
 /**
- * Rolling odometer currency display.
- * Smoothly interpolates integer kuruş on mount/change using quartic ease-out,
- * preserving strict `tabular-nums` alignment and exact screen-reader labels.
+ * Pure helper computing currency formatting parts for MoneyValue, exported for unit tests.
+ */
+export function resolveMoneyDisplay(
+  value: number,
+  {
+    decimals = true,
+    sign = false,
+    privateMode = false,
+  }: { decimals?: boolean; sign?: boolean; privateMode?: boolean } = {},
+) {
+  if (privateMode) {
+    return {
+      exact: 'Gizli tutar',
+      visual: '••••',
+      signPrefix: '',
+      majorAbs: 0,
+      masked: true,
+    }
+  }
+  const exact = decimals ? money2(value, { sign }) : money(value, { sign })
+  const neg = value < 0
+  const signPrefix = sign && !neg && value !== 0 ? '+' : neg ? '−' : ''
+  return {
+    exact,
+    visual: exact,
+    signPrefix,
+    majorAbs: Math.abs(value) / 100,
+    masked: false,
+  }
+}
+
+/**
+ * Zero-CLS rolling odometer currency display powered by @number-flow/react.
+ * Renders the exact value immediately on mount (zero 84%→100% jump and zero 60fps React re-renders),
+ * smoothly rolls changed digits on scrubbing / period / scenario updates,
+ * respects prefers-reduced-motion, and completely masks amounts under privateMode.
  */
 export function MoneyValue({
   value,
@@ -18,7 +51,8 @@ export function MoneyValue({
   decimals = true,
   sign = false,
   splitFraction = true,
-  duration = 520,
+  duration = 420,
+  privateMode = false,
 }: {
   value: number
   className?: string
@@ -26,107 +60,119 @@ export function MoneyValue({
   sign?: boolean
   splitFraction?: boolean
   duration?: number
+  privateMode?: boolean
 }) {
-  const [display, setDisplay] = useState(value)
-  const displayed = useRef(value)
-  const mounted = useRef(false)
+  const canAnimate = useCanAnimate({ respectMotionPreference: true })
+  const display = resolveMoneyDisplay(value, { decimals, sign, privateMode })
 
-  useEffect(() => {
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (display.masked) {
+    return (
+      <span className={`money-value num ${className}`.trim()} data-masked="true">
+        <span className="sr-only money-value__accessible">{display.exact}</span>
+        <span aria-hidden="true">{display.visual}</span>
+      </span>
+    )
+  }
 
-    // Subtle count-up from 84% on first mount for hero tactile polish; snap immediately when zeroed
-    const from = mounted.current ? displayed.current : Math.round(value * 0.84)
-    mounted.current = true
+  const useFlow = canAnimate && duration > 0
+  const timingMs = Math.min(460, Math.max(200, duration))
 
-    if (reduced || duration <= 0 || from === value || value === 0) {
-      displayed.current = value
-      setDisplay(value)
-      return
-    }
-
-    const start = performance.now()
-    let frame = 0
-    const tick = (time: number) => {
-      const t = Math.min(1, (time - start) / duration)
-      const eased = 1 - Math.pow(1 - t, 4)
-      displayed.current = Math.round(from + (value - from) * eased)
-      setDisplay(displayed.current)
-      if (t < 1) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [value, duration])
-
-  const format = (v: number) =>
-    decimals ? money2(v, { sign }) : money(v, { sign })
-
-  const formatted = format(display)
-  const exact = format(value)
-  const [whole, fraction] = splitFraction && decimals
-    ? splitTurkishMoney(formatted)
-    : [formatted, '']
+  if (!useFlow) {
+    const [whole, fraction] =
+      splitFraction && decimals ? splitTurkishMoney(display.visual) : [display.visual, '']
+    return (
+      <span className={`money-value num ${className}`.trim()}>
+        <span className="sr-only money-value__accessible">{display.exact}</span>
+        <span aria-hidden="true">
+          {whole}
+          {fraction && <span className="money-value__fraction">{fraction}</span>}
+        </span>
+      </span>
+    )
+  }
 
   return (
-    <span className={`money-value num ${className}`.trim()}>
-      <span className="sr-only money-value__accessible">{exact}</span>
-      <span aria-hidden="true">
-        {whole}
-        {fraction && <span className="money-value__fraction">{fraction}</span>}
+    <span
+      className={`money-value num ${className}`.trim()}
+      data-split={splitFraction && decimals ? 'true' : undefined}
+    >
+      <span className="sr-only money-value__accessible">{display.exact}</span>
+      <span aria-hidden="true" className="money-value__flow">
+        <NumberFlow
+          value={display.majorAbs}
+          prefix={`${display.signPrefix}₺`}
+          locales="tr-TR"
+          format={{
+            minimumFractionDigits: decimals ? 2 : 0,
+            maximumFractionDigits: decimals ? 2 : 0,
+          }}
+          transformTiming={{ duration: timingMs, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }}
+          spinTiming={{ duration: timingMs, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }}
+          opacityTiming={{ duration: 160, easing: 'ease-out' }}
+          respectMotionPreference
+        />
       </span>
     </span>
   )
 }
 
-/** Smooth count-up integer for habit scores, percentages, and KPI counters. */
+/** Zero-CLS rolling integer for habit scores, percentages, and KPI counters. */
 export function RollingNumber({
   value,
   suffix = '',
   prefix = '',
   className = '',
-  duration = 480,
+  duration = 380,
+  privateMode = false,
 }: {
   value: number
   suffix?: string
   prefix?: string
   className?: string
   duration?: number
+  privateMode?: boolean
 }) {
-  const [display, setDisplay] = useState(value)
-  const displayed = useRef(value)
-  const mounted = useRef(false)
+  const canAnimate = useCanAnimate({ respectMotionPreference: true })
 
-  useEffect(() => {
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const from = mounted.current ? displayed.current : 0
-    mounted.current = true
-    if (reduced || from === value) {
-      displayed.current = value
-      setDisplay(value)
-      return
-    }
-    const start = performance.now()
-    let frame = 0
-    const tick = (time: number) => {
-      const t = Math.min(1, (time - start) / duration)
-      displayed.current = Math.round(from + (value - from) * (1 - Math.pow(1 - t, 4)))
-      setDisplay(displayed.current)
-      if (t < 1) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [value, duration])
+  if (privateMode) {
+    return (
+      <span className={`num ${className}`.trim()} data-masked="true">
+        <span className="sr-only money-value__accessible">Gizli değer</span>
+        <span aria-hidden="true">••{suffix}</span>
+      </span>
+    )
+  }
+
+  const useFlow = canAnimate && duration > 0
+  const timingMs = Math.min(440, Math.max(180, duration))
 
   return (
     <span className={`num ${className}`.trim()}>
-      <span className="sr-only money-value__accessible">{prefix}{value}{suffix}</span>
-      <span aria-hidden="true">
+      <span className="sr-only money-value__accessible">
         {prefix}
-        {display}
+        {value}
         {suffix}
+      </span>
+      <span aria-hidden="true">
+        {useFlow ? (
+          <NumberFlow
+            value={value}
+            prefix={prefix}
+            suffix={suffix}
+            locales="tr-TR"
+            format={{ maximumFractionDigits: 0 }}
+            transformTiming={{ duration: timingMs, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }}
+            spinTiming={{ duration: timingMs, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }}
+            opacityTiming={{ duration: 160, easing: 'ease-out' }}
+            respectMotionPreference
+          />
+        ) : (
+          <>
+            {prefix}
+            {value}
+            {suffix}
+          </>
+        )}
       </span>
     </span>
   )

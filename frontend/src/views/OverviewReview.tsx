@@ -69,7 +69,12 @@ export function OverviewCategories({
               </span>
               {!privateMode && (
                 <span className="overview-category-track" aria-hidden="true">
-                  <i style={{ width: `${item.share}%`, backgroundColor: item.color }} />
+                  <i
+                    style={{
+                      transform: `scaleX(${Math.max(0.01, Math.min(1, item.share / 100))})`,
+                      backgroundColor: item.color,
+                    }}
+                  />
                 </span>
               )}
             </button>

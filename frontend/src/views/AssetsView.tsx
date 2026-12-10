@@ -55,7 +55,13 @@ const quoteStamp = (value: AssetQuote) =>
 const currencyInstruments = ASSET_INSTRUMENTS.filter(({ id }) => !isManualAsset(id))
 const unitPriceInput = (value?: number) => value === undefined ? '' : (value / 100).toFixed(2).replace('.', ',')
 
-export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: ViewId) => void }) {
+export function AssetsView({
+  onNavigate = navigateTo,
+  privateMode = false,
+}: {
+  onNavigate?: (view: ViewId) => void
+  privateMode?: boolean
+}) {
   const { state, dispatch, overall } = useStore()
   const feedback = useFeedback()
   const now = useNow(60_000)
@@ -269,7 +275,7 @@ export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: Vi
               {ratesLoading && portfolio.total === null ? (
                 <Skeleton className="h-9 w-36" />
               ) : portfolio.total !== null || portfolio.knownValue !== null ? (
-                <MoneyValue value={(portfolio.total ?? portfolio.knownValue)!} duration={0} />
+                <MoneyValue value={(portfolio.total ?? portfolio.knownValue)!} duration={0} privateMode={privateMode} />
               ) : (
                 <span>—</span>
               )}
@@ -282,15 +288,59 @@ export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: Vi
                   ? `${portfolio.missing} varlık için fiyat bulunamadı.`
                   : `${holdings.length} birikim kaleminin tahmini TL karşılığı`}
             </p>
+
+            {distribution.length > 0 && portfolio.knownValue && portfolio.knownValue > 0 && (
+              <div
+                className="assets-alloc-bar"
+                role="img"
+                aria-label={
+                  privateMode
+                    ? 'Portföy dağılım çubuğu, tutarlar gizli.'
+                    : `Portföy dağılımı: ${distribution
+                        .map((item) => `${item.label} %${Math.round((item.value / portfolio.knownValue!) * 100)}`)
+                        .join(', ')}`
+                }
+              >
+                {privateMode ? (
+                  <span className="assets-alloc-bar__masked" />
+                ) : (
+                  distribution.map((item) => {
+                    const pctShare = (item.value / portfolio.knownValue!) * 100
+                    const isSelected = activeInstrument === item.id
+                    const isDimmed = activeInstrument !== null && !isSelected
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="assets-alloc-bar__seg"
+                        style={{
+                          flexGrow: Math.max(0.5, pctShare),
+                          backgroundColor: item.color,
+                          opacity: isDimmed ? 0.3 : 1,
+                        }}
+                        title={`${item.label}: %${Math.round(pctShare)}`}
+                        aria-label={`${item.label}: %${Math.round(pctShare)}`}
+                        onClick={() => {
+                          hapticTap()
+                          setActiveInstrument(isSelected ? null : item.id)
+                        }}
+                      />
+                    )
+                  })
+                )}
+              </div>
+            )}
           </div>
 
           <dl className="assets-strip__cells">
             <div className="assets-strip__cell">
               <dt>Ekstre borcu</dt>
               <dd className="num">
-                <MoneyValue value={liabilities.statementDebt} duration={0} />
+                <MoneyValue value={liabilities.statementDebt} duration={0} privateMode={privateMode} />
               </dd>
-              <span>Açık taksit <MoneyValue value={liabilities.installmentRemaining} duration={0} /></span>
+              <span>
+                Açık taksit <MoneyValue value={liabilities.installmentRemaining} duration={0} privateMode={privateMode} />
+              </span>
             </div>
 
             <div className="assets-strip__cell">
@@ -299,7 +349,7 @@ export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: Vi
                 {portfolio.total === null && portfolio.knownValue === null ? (
                   '—'
                 ) : (
-                  <MoneyValue value={netWorthMinor} duration={0} />
+                  <MoneyValue value={netWorthMinor} duration={0} privateMode={privateMode} />
                 )}
               </dd>
               <span>Portföy eksi borç</span>
@@ -346,16 +396,20 @@ export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: Vi
                       </span>
                       <span className="assets-holding-copy">
                         <strong>{instrument.label}</strong>
-                        <small className="num">
-                          {formatAssetQuantity(holding.quantityMicros)} {instrument.unit}
+                        <small className="num" data-masked={privateMode ? 'true' : undefined}>
+                          {privateMode
+                            ? `••• ${instrument.unit}`
+                            : `${formatAssetQuantity(holding.quantityMicros)} ${instrument.unit}`}
                           {currentQuote && ' · ECB'}
                           {isManualAsset(holding.instrument) && (holding.manualUnitPriceMinor === undefined
                             ? ' · Birim fiyat gir'
-                            : ` · Manuel fiyat ${money2(holding.manualUnitPriceMinor)}`)}
+                            : privateMode
+                              ? ' · Manuel fiyat'
+                              : ` · Manuel fiyat ${money2(holding.manualUnitPriceMinor)}`)}
                         </small>
                       </span>
-                      <span className="assets-holding-value num">
-                        <strong>{value === null ? '—' : money2(value)}</strong>
+                      <span className="assets-holding-value num" data-masked={privateMode ? 'true' : undefined}>
+                        <strong>{value === null ? '—' : privateMode ? '••••' : money2(value)}</strong>
                       </span>
                     </button>
                     <button
@@ -385,6 +439,7 @@ export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: Vi
                     height={196}
                     activeId={activeInstrument}
                     onSelect={setActiveInstrument}
+                    privateMode={privateMode}
                     totalLabel="Portföy"
                   />
                 </div>
@@ -398,8 +453,8 @@ export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: Vi
                       >
                         <i aria-hidden="true" style={{ background: item.color }} />
                         <strong>{item.label}</strong>
-                        <span className="num">
-                          %{Math.round((item.value / portfolio.knownValue!) * 100)}
+                        <span className="num" data-masked={privateMode ? 'true' : undefined}>
+                          {privateMode ? '••%' : `%${Math.round((item.value / portfolio.knownValue!) * 100)}`}
                         </span>
                       </button>
                     </li>
@@ -424,15 +479,25 @@ export function AssetsView({ onNavigate = navigateTo }: { onNavigate?: (view: Vi
         />
       )}
 
-      {/* Portfolio History (naturally lives inside Assets, no longer hidden in Analysis tables) */}
+      {/* Portfolio History with explicit observed vs estimated provenance */}
       <section className="neta-surface assets-card" aria-label="Varlık geçmişi">
         <div className="assets-section-heading">
-          <h2>Varlık geçmişi</h2>
+          <div>
+            <h2>Varlık geçmişi</h2>
+            <div className="assets-provenance-row">
+              <span className="assets-provenance-pill is-observed">
+                Gözlemlenmiş geçmiş ({historyReport.assetHistory.length} ay)
+              </span>
+              <span className="assets-provenance-pill is-estimated">
+                Tahmini canlı kur (ECB / Manuel)
+              </span>
+            </div>
+          </div>
           <Button size="sm" variant="secondary" onClick={() => setHistoryEditor(true)}>
             <Plus size={14} aria-hidden="true" /> Geçmiş ay ekle
           </Button>
         </div>
-        <AssetHistoryChart report={historyReport} />
+        <AssetHistoryChart report={historyReport} privateMode={privateMode} />
       </section>
 
       <details className="neta-surface assets-converter">

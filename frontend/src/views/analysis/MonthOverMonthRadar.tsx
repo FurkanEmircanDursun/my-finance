@@ -11,9 +11,11 @@ import { pct, shortMonth } from './analysisHelpers'
 
 export function MonthOverMonthCategoryRadar({
   monthly,
+  privateMode = false,
   onSelectCategory,
 }: {
   monthly: readonly LongitudinalMonth[]
+  privateMode?: boolean
   onSelectCategory: (category: CategoryId) => void
 }) {
   const spendingMonths = useMemo(
@@ -126,14 +128,15 @@ export function MonthOverMonthCategoryRadar({
               Toplam Net Harcama ({monthLabel(prevMonth.month)} → {monthLabel(currentMonth.month)})
             </span>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
-              <span className="num text-body font-medium text-muted">
-                {money2(prevMonth.netSpend)}
+              <span className="num text-body font-medium text-muted" data-masked={privateMode ? 'true' : undefined}>
+                {privateMode ? '••••' : money2(prevMonth.netSpend)}
               </span>
               <span className="text-faint">→</span>
-              <strong className="num text-body font-semibold text-ink">
-                {money2(currentMonth.netSpend)}
+              <strong className="num text-body font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+                {privateMode ? '••••' : money2(currentMonth.netSpend)}
               </strong>
               <span
+                data-masked={privateMode ? 'true' : undefined}
                 className={clsx(
                   'mom-pct-badge num',
                   totalDelta > 0 ? 'is-up' : totalDelta < 0 ? 'is-down' : 'is-flat',
@@ -144,7 +147,9 @@ export function MonthOverMonthCategoryRadar({
                 ) : totalDelta < 0 ? (
                   <TrendingDown size={13} />
                 ) : null}
-                {totalPct !== null ? pct(totalPct) : 'Yeni'} ({money2(totalDelta, { sign: true })})
+                {privateMode
+                  ? '••%'
+                  : `${totalPct !== null ? pct(totalPct) : 'Yeni'} (${money2(totalDelta, { sign: true })})`}
               </span>
             </div>
           </div>
@@ -218,8 +223,14 @@ export function MonthOverMonthCategoryRadar({
                       <strong className="block truncate text-body font-medium text-ink">
                         {row.label}
                       </strong>
-                      <span className="num block text-xs text-muted">
-                        {money2(row.before)} → <strong className="font-medium text-ink">{money2(row.after)}</strong>
+                      <span className="num block text-xs text-muted" data-masked={privateMode ? 'true' : undefined}>
+                        {privateMode ? (
+                          '•••• → ••••'
+                        ) : (
+                          <>
+                            {money2(row.before)} → <strong className="font-medium text-ink">{money2(row.after)}</strong>
+                          </>
+                        )}
                       </span>
                     </div>
                   </div>
@@ -228,7 +239,9 @@ export function MonthOverMonthCategoryRadar({
                     <div
                       className="mom-row__bar-fill"
                       style={{
-                        width: `${widthPct}%`,
+                        width: '100%',
+                        transform: `scaleX(${privateMode ? 0 : widthPct / 100})`,
+                        transformOrigin: 'left',
                         background: isUp
                           ? 'var(--negative)'
                           : isDown
@@ -240,25 +253,29 @@ export function MonthOverMonthCategoryRadar({
 
                   <div className="mom-row__delta">
                     <span
+                      data-masked={privateMode ? 'true' : undefined}
                       className={clsx(
                         'mom-pct-badge num',
                         isUp ? 'is-up' : isDown ? 'is-down' : 'is-flat',
                       )}
                     >
                       {isUp ? <ArrowUp size={12} /> : isDown ? <ArrowDown size={12} /> : null}
-                      {row.before === 0 && row.after > 0
-                        ? 'Yeni'
-                        : row.after === 0 && row.before > 0
-                          ? '−%100'
-                          : pct(row.deltaPct)}
+                      {privateMode
+                        ? '••%'
+                        : row.before === 0 && row.after > 0
+                          ? 'Yeni'
+                          : row.after === 0 && row.before > 0
+                            ? '−%100'
+                            : pct(row.deltaPct)}
                     </span>
                     <span
+                      data-masked={privateMode ? 'true' : undefined}
                       className={clsx(
                         'num text-xs font-medium',
                         isUp ? 'text-negative' : isDown ? 'text-positive' : 'text-muted',
                       )}
                     >
-                      {money2(row.delta, { sign: true })}
+                      {privateMode ? '••••' : money2(row.delta, { sign: true })}
                     </span>
                   </div>
                 </button>

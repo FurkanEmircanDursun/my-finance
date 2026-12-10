@@ -4,6 +4,8 @@ import { clsx } from 'clsx'
 import { Badge, Button } from '../../ui/primitives'
 import { MoneyValue } from '../../ui/MoneyValue'
 import { AnimatedProgress } from '../../ui/motion'
+import { WhatIfWaterfallChart } from '../../ui/WhatIfWaterfallChart'
+import { hapticTap } from '../../platform/haptics'
 import type { GoalProgress } from '../../analytics/goal'
 import { simulateWhatIf } from '../../analytics/whatIf'
 import { portfolioValue } from '../../domain/assets'
@@ -33,10 +35,12 @@ export function WhatIfScenarioBridge({
   goal,
   monthlyIncome,
   monthlySpend,
+  privateMode = false,
 }: {
   goal: GoalProgress | null
   monthlyIncome: number
   monthlySpend: number
+  privateMode?: boolean
 }) {
   const headingId = useId()
   const { profile, statements, dispatch } = useFinancialData()
@@ -143,8 +147,8 @@ export function WhatIfScenarioBridge({
           <div className="space-y-2.5 pb-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-label font-medium text-ink">Hedef tutar</span>
-              <strong className="num text-body font-semibold text-accent-text">
-                {money(targetAmount)}
+              <strong className="num text-body font-semibold text-accent-text" data-masked={privateMode ? 'true' : undefined}>
+                {privateMode ? '••••' : money(targetAmount)}
               </strong>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -152,7 +156,10 @@ export function WhatIfScenarioBridge({
                 <button
                   key={preset.value}
                   type="button"
-                  onClick={() => setTargetAmount(preset.value)}
+                  onClick={() => {
+                    hapticTap()
+                    setTargetAmount(preset.value)
+                  }}
                   aria-pressed={targetAmount === preset.value}
                   className={clsx(
                     'min-h-[44px] rounded-[var(--radius)] border px-3 text-label font-medium num transition-colors',
@@ -172,8 +179,8 @@ export function WhatIfScenarioBridge({
               <label htmlFor="whatif-extra-slider" className="text-label font-medium text-ink">
                 Aylık ek tasarruf
               </label>
-              <span className="num text-body font-semibold text-positive">
-                +{money(extraMonthlySavings)} / ay
+              <span className="num text-body font-semibold text-positive" data-masked={privateMode ? 'true' : undefined}>
+                {privateMode ? '•••• / ay' : `+${money(extraMonthlySavings)} / ay`}
               </span>
             </div>
             <input
@@ -183,20 +190,26 @@ export function WhatIfScenarioBridge({
               max={50_000_00}
               step={1_000_00}
               value={extraMonthlySavings}
+              aria-valuetext={privateMode ? 'Tutar gizli' : `+${money(extraMonthlySavings)} / ay`}
               onChange={(e) => setExtraMonthlySavings(Number(e.target.value))}
               className="w-full accent-[var(--accent)]"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-muted num">
-                Mevcut: {money(currentMonthlySavings)}/ay →{' '}
-                <strong className="font-medium text-ink">{money(projection.simulatedMonthlyPace)}/ay</strong>
+              <span className="text-xs text-muted num" data-masked={privateMode ? 'true' : undefined}>
+                Mevcut: {privateMode ? '••••' : money(currentMonthlySavings)}/ay →{' '}
+                <strong className="font-medium text-ink">
+                  {privateMode ? '••••' : money(projection.simulatedMonthlyPace)}/ay
+                </strong>
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {EXTRA_SAVINGS_PRESETS.map((p) => (
                   <button
                     key={p.value}
                     type="button"
-                    onClick={() => setExtraMonthlySavings(p.value)}
+                    onClick={() => {
+                      hapticTap()
+                      setExtraMonthlySavings(p.value)
+                    }}
                     aria-pressed={extraMonthlySavings === p.value}
                     className={clsx(
                       'min-h-[44px] rounded-[var(--radius-sm)] border px-2.5 text-xs font-medium num transition-colors',
@@ -217,7 +230,10 @@ export function WhatIfScenarioBridge({
               type="button"
               role="switch"
               aria-checked={includePortfolio}
-              onClick={() => setIncludePortfolio((v) => !v)}
+              onClick={() => {
+                hapticTap()
+                setIncludePortfolio((v) => !v)
+              }}
               className={clsx(
                 'flex min-h-[56px] items-center justify-between gap-3 rounded-[var(--radius)] border px-3.5 py-2.5 text-left transition-[background-color,border-color]',
                 includePortfolio
@@ -229,9 +245,11 @@ export function WhatIfScenarioBridge({
                 <span className="block text-label font-medium text-ink">
                   Varlık portföyünü dahil et
                 </span>
-                <span className="num mt-0.5 block text-xs text-muted">
+                <span className="num mt-0.5 block text-xs text-muted" data-masked={privateMode ? 'true' : undefined}>
                   {portfolioTotalMinor > 0
-                    ? `+${money(portfolioTotalMinor)} (${count(holdings.length)} kalem)`
+                    ? privateMode
+                      ? `•••• (${count(holdings.length)} kalem)`
+                      : `+${money(portfolioTotalMinor)} (${count(holdings.length)} kalem)`
                     : 'Kayıtlı varlık yok'}
                 </span>
               </div>
@@ -244,7 +262,10 @@ export function WhatIfScenarioBridge({
               type="button"
               role="switch"
               aria-checked={deductCardDebt}
-              onClick={() => setDeductCardDebt((v) => !v)}
+              onClick={() => {
+                hapticTap()
+                setDeductCardDebt((v) => !v)
+              }}
               className={clsx(
                 'flex min-h-[56px] items-center justify-between gap-3 rounded-[var(--radius)] border px-3.5 py-2.5 text-left transition-[background-color,border-color]',
                 deductCardDebt
@@ -256,9 +277,11 @@ export function WhatIfScenarioBridge({
                 <span className="block text-label font-medium text-ink">
                   Kart borcunu düş
                 </span>
-                <span className="num mt-0.5 block text-xs text-muted">
+                <span className="num mt-0.5 block text-xs text-muted" data-masked={privateMode ? 'true' : undefined}>
                   {statementDebtMinor > 0
-                    ? `−${money(statementDebtMinor)}`
+                    ? privateMode
+                      ? '••••'
+                      : `−${money(statementDebtMinor)}`
                     : 'Ekstre borcu yok'}
                 </span>
               </div>
@@ -303,12 +326,14 @@ export function WhatIfScenarioBridge({
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-label">
                 <span className="text-muted">Başlangıç sermayesi</span>
-                <strong className="num font-semibold text-ink">
-                  {money(projection.simulatedStartingCapital)} (%{projection.coverageRatioPct})
+                <strong className="num font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+                  {privateMode
+                    ? '•••• (••%)'
+                    : `${money(projection.simulatedStartingCapital)} (%${projection.coverageRatioPct})`}
                 </strong>
               </div>
               <AnimatedProgress
-                value={projection.coverageRatioPct}
+                value={privateMode ? 0 : projection.coverageRatioPct}
                 max={100}
                 tone="accent"
                 height={6}
@@ -327,7 +352,7 @@ export function WhatIfScenarioBridge({
               <div className="min-w-0">
                 <dt className="text-xs text-muted">12 ay sonu servet</dt>
                 <dd className="num mt-0.5 break-words text-body font-semibold text-positive">
-                  <MoneyValue value={projection.twelveMonthProjectedWealth} decimals={false} duration={0} />
+                  <MoneyValue value={projection.twelveMonthProjectedWealth} decimals={false} duration={0} privateMode={privateMode} />
                 </dd>
               </div>
             </dl>
@@ -344,6 +369,18 @@ export function WhatIfScenarioBridge({
             </Button>
           </div>
         </div>
+      </div>
+
+      <div className="border-t border-line pt-5">
+        <WhatIfWaterfallChart
+          baseSaved={baseSaved}
+          portfolioIncluded={includePortfolio ? portfolioTotalMinor : 0}
+          debtDeducted={deductCardDebt ? statementDebtMinor : 0}
+          baseTwelveMonthSavings={currentMonthlySavings * 12}
+          extraTwelveMonthSavings={extraMonthlySavings * 12}
+          targetAmount={targetAmount}
+          privateMode={privateMode}
+        />
       </div>
     </section>
   )

@@ -12,9 +12,11 @@ type Horizon = '30' | '60' | '90'
 
 export function ForecastSection({
   forecast,
+  privateMode = false,
   onOpenSettings,
 }: {
   forecast: CashFlowForecast
+  privateMode?: boolean
   onOpenSettings: () => void
 }) {
   const [horizon, setHorizon] = useState<Horizon>('30')
@@ -38,18 +40,32 @@ export function ForecastSection({
     >
       <p className="mb-4 max-w-xl text-body text-muted">
         {horizon} gün sonunda{' '}
-        <span className={clsx('num font-semibold', view.endBalance >= 0 ? 'text-positive' : 'text-negative')}>
-          {money(view.endBalance, { sign: !forecast.hasOpeningBalance })}
+        <span
+          data-masked={privateMode ? 'true' : undefined}
+          className={clsx('num font-semibold', view.endBalance >= 0 ? 'text-positive' : 'text-negative')}
+        >
+          {privateMode ? '••••' : money(view.endBalance, { sign: !forecast.hasOpeningBalance })}
         </span>
-        {forecast.hasOpeningBalance ? ' kalır' : ' fark oluşur'}. Beklenen gelir {money(view.totalIn)}, gider{' '}
-        {money(view.totalOut)}.
+        {forecast.hasOpeningBalance ? ' kalır' : ' fark oluşur'}. Beklenen gelir{' '}
+        <span className="num" data-masked={privateMode ? 'true' : undefined}>
+          {privateMode ? '••••' : money(view.totalIn)}
+        </span>
+        , gider{' '}
+        <span className="num" data-masked={privateMode ? 'true' : undefined}>
+          {privateMode ? '••••' : money(view.totalOut)}
+        </span>
+        .
       </p>
 
-      <CashFlowChart points={view.points} height={230} negative={negative} />
+      <CashFlowChart points={view.points} height={230} negative={negative} privateMode={privateMode} />
 
       {negative && view.lowestDate && (
         <p className="mt-4 text-body text-negative">
-          {fullDayLabel(view.lowestDate)} civarında {money(view.lowestBalance)} seviyesine iniyor.
+          {fullDayLabel(view.lowestDate)} civarında{' '}
+          <span className="num" data-masked={privateMode ? 'true' : undefined}>
+            {privateMode ? '••••' : money(view.lowestBalance)}
+          </span>{' '}
+          seviyesine iniyor.
         </p>
       )}
 
@@ -66,7 +82,15 @@ export function ForecastSection({
   )
 }
 
-export function GoalSection({ goal, onOpenSettings }: { goal: GoalProgress; onOpenSettings: () => void }) {
+export function GoalSection({
+  goal,
+  privateMode = false,
+  onOpenSettings,
+}: {
+  goal: GoalProgress
+  privateMode?: boolean
+  onOpenSettings: () => void
+}) {
   const [showTrajectory, setShowTrajectory] = useState(true)
   const onPace = goal.status === 'ahead' || goal.status === 'reached'
   const g = goal.goal
@@ -75,17 +99,26 @@ export function GoalSection({ goal, onOpenSettings }: { goal: GoalProgress; onOp
     <section className="neta-surface p-5">
       <Section
         title="Tasarruf hedefi"
-        description={`${money(g.targetAmount)} · ${monthLabel(g.targetMonth)}`}
+        description={`${privateMode ? '••••' : money(g.targetAmount)} · ${monthLabel(g.targetMonth)}`}
         actions={<Button size="sm" onClick={onOpenSettings}>Hedefi düzenle</Button>}
       >
         <Badge className="mb-3" tone={onPace ? 'positive' : 'negative'}>{GOAL_STATUS_LABEL[goal.status]}</Badge>
         <p className="mb-4 max-w-xl text-body text-muted">
-          <span className="num font-semibold text-ink">{money(goal.currentActual)}</span> birikti, gereken{' '}
-          <span className="num">{money(goal.requiredAtNow)}</span>.{' '}
+          <span className="num font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+            {privateMode ? '••••' : money(goal.currentActual)}
+          </span>{' '}
+          birikti, gereken{' '}
+          <span className="num" data-masked={privateMode ? 'true' : undefined}>
+            {privateMode ? '••••' : money(goal.requiredAtNow)}
+          </span>
+          .{' '}
           {goal.maxMonthlySpend !== null && (
             <>
               Bu ay en fazla{' '}
-              <span className="num font-semibold text-ink">{money(goal.maxMonthlySpend)}</span> harca.
+              <span className="num font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+                {privateMode ? '••••' : money(goal.maxMonthlySpend)}
+              </span>{' '}
+              harca.
             </>
           )}
         </p>
@@ -101,7 +134,7 @@ export function GoalSection({ goal, onOpenSettings }: { goal: GoalProgress; onOp
           </summary>
           {showTrajectory && (
             <div className="mt-3">
-              <GoalTrajectoryChart points={goal.points} height={225} onPace={onPace} />
+              <GoalTrajectoryChart points={goal.points} height={225} onPace={onPace} privateMode={privateMode} />
               <div className="mt-3 flex flex-wrap items-center gap-5 text-label text-muted">
                 <span className="flex items-center gap-2">
                   <span className="h-0.5 w-4 rounded-full" style={{ background: 'var(--text-faint)' }} />

@@ -1,5 +1,17 @@
 # Neta sürüm teslimi
 
+## Neta 5.0.0 (43) · 10 Aralık 2026
+
+- **Kaynak ve sürüm hizalama.** Dal `feature/tokyo-4.0`. `frontend/package.json`, `frontend/package-lock.json`, `frontend/android/app/build.gradle` (`versionCode 43`, `versionName "5.0.0"`), iOS `App` + `MizanShare` hedefleri (`MARKETING_VERSION = 5.0.0`, `CURRENT_PROJECT_VERSION = 43`, `npm run ios:validate` geçti) ve [Türkçe sürüm notu](store_release/google-play/tr-TR/changelogs/default.txt) hizalandı.
+- **Kalite ve doğrulama kapıları.** `npm run typecheck` (0 hata), `npm test` (91/92 dosya, 978/979 test geçti; 1 emülatör testi tasarım gereği atlandı), `npm run build` (0 hata). Canlı Chromium CDP denetiminde Slow 4G soğuk yükleme CLS `0.000` (1440×900, 1024×768, 390×844 + 4× CPU), 0 adet `<44×44px` hedef, 0 kapısız `:hover` kuralı, 0 gizlilik maskesi sızıntısı ve 0 dokunulmaz çekirdek (`core/`, `domain/`, `analytics/`, `ingest/`, `sync/`, `firebase/`) değişikliği doğrulandı.
+- **Web (Firebase Hosting — Yayında).** 94 üretim dosyası `https://my-finance-webapp-fd.web.app` adresine yayımlandı; `/`, `/neta`, `/gizlilik-politikasi`, `/kvkk`, `/kullanim-kosullari`, `/destek`, `/hesap-silme` tamamı `HTTP 200` döndü.
+- **Android (İmzalı APK + AAB & Firebase App Distribution QA).** JDK 21 ile `assembleRelease`, `bundleRelease`, `lintVitalRelease` ve `uploadCrashlyticsMappingFileRelease` geçti. Her iki pakette sertifika parmak izi `cd8aa14a4ef80b19f8568640adf41ccc0e7bdf43473381b363f41f942e6e8015` ile eşleşti, 94 web dosyası doğrulandı (`minSdk 24`, `targetSdk 36`).
+  - `artifacts/my-finance-5.0.0-android-release.apk` • SHA-256 `45e12d34e251636b4dcea5af563307190995412d711446d498944f80b9fff411` (4.642.633 bayt)
+  - `artifacts/my-finance-5.0.0-android-release.aab` • SHA-256 `e8d2f8dd8592a49167a080e277658f4b8ba04576c403f4e541a7eb38c049e7a6`
+  - **Firebase App Distribution (`mizan-release-qa`):** APK Türkçe sürüm notuyla dağıtıldı. [Firebase Android 43](https://console.firebase.google.com/project/my-finance-webapp-fd/appdistribution/app/android:com.faraday.followfinance/releases/2hk3ghi2vrrc8)
+  - **Google Play Console:** `artifacts/my-finance-5.0.0-android-release.aab` dosyası [Play Yayın Panosu](https://play.google.com/console/u/1/developers/7645506570390696530/app/4972243356468454840/releases/overview) üzerinden yüklenmeye hazır (yerel Play Publisher OAuth anahtarı bulunmadığından konsol yüklemesi hesap sahibi tarafından tamamlanır).
+- **iOS (GitHub Actions macOS → TestFlight / App Store Connect).** `mizan-ios-v5.0.0` etiketi ile `.github/workflows/mizan-ios-beta.yml` tetiklendi. Apple işlemi tamamlandıktan sonra build `43` [Mizan Dahili Test](https://appstoreconnect.apple.com/teams/ee7af116-2ddf-4aa6-b87d-782e59792a27/apps/6838442964/testflight/groups/bee7a52f-141a-4a18-ace0-f276a08d23a4) ve App Store Connect `5.0.0` sürüm taslağına bağlanabilir.
+
 ## Neta 4.0.0 (42) · Aralık 2026
 
 Üretim derlemesinin kaynak revizyonu `87342e4f920ab24602ac0b9d798d07b3cd0ebaf4`, dalı `feature/tokyo-4.0`. Android ve iOS ana uygulamanın kimliği `com.faraday.followfinance`, iOS paylaşım uzantısının kimliği `com.faraday.followfinance.share`. Android yükleme anahtarı yerel makinede kullanıldı. Mevcut sertifikanın SHA-256 parmak izi `cd8aa14a4ef80b19f8568640adf41ccc0e7bdf43473381b363f41f942e6e8015` ile eşleşti.

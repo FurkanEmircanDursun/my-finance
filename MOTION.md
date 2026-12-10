@@ -1,12 +1,21 @@
-# Neta 4.0 Motion Constitution (`MOTION.md`)
+# Neta 5.0 Motion Constitution (`MOTION.md`)
 
-Motion in Neta follows **Emil Kowalski's design-engineering discipline**: crisp deceleration, zero bounce/overshoot, zero wasted milliseconds on repeat utility actions, and strict GPU-composited properties (`transform`, `opacity`, `clip-path`, SVG `stroke-dashoffset`).
+Motion in Neta follows **Emil Kowalski's design-engineering discipline** paired with **Apple fluid spring & momentum physics**: crisp deceleration, interruptible springs, zero wasted milliseconds on repeat utility actions, and strict GPU-composited properties (`transform`, `opacity`, `clip-path`, SVG `stroke-dashoffset`).
 
 ---
 
-## 1. Timing & Easing Tokens
+## 1. Motion Runtime Architecture
 
-All motion tokens live once in `frontend/src/styles/tokens.css`. **Zero `transition: all`** anywhere in the codebase.
+- **Packages:** `motion@15.0.2` (`motion/react` with async code-split `<LazyMotion features={loadMotionFeatures} strict>` loading `domMax` for `layoutId` support + `<MotionConfig reducedMotion="user">`) and `@number-flow/react@0.6.2`.
+- **Zero `transition: all`** anywhere in the codebase.
+- **Zero `width`/`height` CSS transitions** — progress meters and capacity bars strictly animate `transform: scaleX(...)` with `transform-origin: left`.
+- **Hover isolation:** Every `:hover` effect is gated behind `@media (hover: hover) and (pointer: fine)` so touch devices never suffer sticky hover artifacts.
+
+---
+
+## 2. Timing & Easing Tokens
+
+All motion tokens live once in `frontend/src/styles/tokens.css`.
 
 | Token | Value | Use Case |
 | --- | --- | --- |
@@ -16,52 +25,46 @@ All motion tokens live once in `frontend/src/styles/tokens.css`. **Zero `transit
 | `--dur-press` | `120ms` | Tactile press feedback (`scale(0.97)`) |
 | `--dur-micro` | `160ms` | Hover borders, row highlights, pill active states |
 | `--dur-reveal` | `280ms` | View entrance, staggered reveals, period transitions |
-| `--dur-sheet` | `300ms` | Bottom sheet rise & modal fade-scale (`0.96 → 1`, never `scale(0)`) |
-| `--dur-gauge` | `560ms` | Budget progress ribbons, radial rings, category bars |
+| `--dur-sheet` | `300ms` | Bottom sheet rise & modal fade-scale (`0.95 → 1`, never `scale(0)`) |
+| `--dur-gauge` | `560ms` | Budget progress ribbons (`scaleX`), radial rings (`stroke-dashoffset`) |
 
 ---
 
-## 2. Frequency & Motion Policy
+## 3. Frequency & Motion Policy
 
 | Interaction Type | Motion Rule | Example |
 | --- | --- | --- |
-| High-frequency keyboard utility | **0ms (zero animation)** | `⌘K` / `Ctrl+K` Command Palette (`HeaderSearch.tsx`), inline list filtering |
-| Micro-feedback (every tap/hover) | `120ms – 160ms` `--ease-out` | Primary CTA `scale(0.97)`, row hover tint, tab active indicator |
-| Contextual overlay / sheet | `220ms – 300ms` `--ease-ios` | `FlowScreen` bottom sheet, `Modal`, `Select` popover |
-| Brand / first-run ceremony | `520ms – 1450ms` `--ease-out` | `SplashScreen`, OLED `ReleaseTour` curve draw, `Ekstre.pdf` streaming demo, `0% → 100%` plan ring |
+| High-frequency keyboard utility | **0ms (zero animation)** | `⌘K` / `Ctrl+K` Command Palette (`HeaderSearch.tsx`), inline list filtering, period toggle |
+| Micro-feedback (every tap/hover) | `120ms – 160ms` `--ease-out` | Primary CTA `:active { transform: scale(0.97) }`, row hover tint, origin-aware `Select` popover (`transform-origin` flipped with placement) |
+| Active tab / segment indicator | Shared-element spring (`bounce: 0`, `duration: 0.24`) | `Segmented`, desktop rail & mobile bottom-nav active indicator |
+| Mobile bottom sheet / drawer | Direct 1:1 pointer tracking + Apple `project(v, 0.998)` momentum projection + spring snap-back | `FlowScreen` and `Modal` (`useSheetDragDismiss` preserving LIFO Android back + iOS `visualViewport`) |
+| Numeric scrubbing / updates | `@number-flow/react` 0-CLS digit roller (zero 60fps React re-renders) | `MoneyValue` on Cockpit balance, chart scrubbing readouts, What-If bridge |
+| Brand / first-run ceremony | `520ms – 1450ms` `--ease-out` | `SplashScreen`, OLED `ReleaseTour` curve draw, `Ekstre_Kasim.pdf` streaming demo, `0% → 100%` plan ring |
 
 ---
 
-## 3. Core Motion Sequences
+## 4. Gesture & Drag Physics (`Modal.tsx` / `FlowScreen`)
 
-### A. Pre-Login OLED Onboarding (`ReleaseTour.tsx`)
-1. **Step 0 (Welcome Curve):** Smooth `stroke-dashoffset` draw (`1100ms --ease-out`) of the white equilibrium trajectory terminating in a soft emerald fulcrum dot (`980ms` fade-in).
-2. **Step 1 (Goal Cards):** Immediate tactile `scale(0.98)` press + tinted hairline highlight + crisp checkmark fill (`150ms`).
-3. **Step 2 (Live `CashflowSankey`):** SVG cubic Bézier ribbons draw left-to-right via opacity/path reveal (`580ms --ease-out`).
-4. **Step 3 (`Ekstre_Kasim.pdf` Scan):** Progress bar sweeps `0% → 100%` (`transform: scaleX`), streaming 4 parsed merchant rows (`260ms` vertical glide, `translateY(6px → 0)`) and closing with penny-reconciliation confirmation.
-5. **Step 4 (Plan Assembly Ring):** Smooth cubic ease-out counter `0% → 100%` over `1450ms`, lighting up each verified Mizan capability sequentially.
+- **Track phase (pointer down):** Position maps 1:1 to `deltaY` via direct `element.style.transform = translateY(...)` (never React state per move, never inherited CSS variables). Upward over-drag applies rubber-band damping (`-Math.sqrt(|deltaY|) * 2.5`). Backdrop opacity links directly to drag ratio.
+- **Release phase (pointer up):**
+  - Calculates instantaneous release velocity (`px/ms`) across recent pointer samples.
+  - Projects final resting position with Apple UIScrollView deceleration math: `project(v, 0.998) = (v / 1000) * 0.998 / (1 - 0.998)`.
+  - Dismisses if `deltaY >= threshold`, `projectedY >= dismissTarget`, or fast downward flick (`deltaY >= 24 && velocity >= 0.42 px/ms`).
+  - If cancelled/reverted, snaps back with an interruptible spring animation (seeded with velocity) that can be caught mid-flight without jumping.
 
-### B. Rolling Financial Numbers (`MoneyValue.tsx`)
-- Interpolates kuruş values cleanly on period switch with strict `tabular-nums lining-nums` so columns never shift horizontally.
-- Respects `duration={0}` for dense tables/lists and bypasses immediately under `prefers-reduced-motion: reduce`.
+---
 
-### C. Native Haptic Feedback (`platform/haptics.ts`)
-- `hapticTap()`: Tab switch, period change, Sankey category tap, goal card toggle, `⌘K` selection.
+## 5. Native Haptic Feedback (`platform/haptics.ts`)
+
+- `hapticTap()`: Tab switch, period change, chart scrubbing day/month tick, Sankey category tap, goal card toggle, `⌘K` selection.
 - `hapticImpact()`: Record saved, sheet closed, onboarding completed.
 - `hapticWarn()`: Destructive deletion confirmation, wrong PIN entry.
 
 ---
 
-## 4. Accessibility & Reduced Motion
+## 6. Accessibility & Reduced Motion
 
-```css
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-```
-All JS-driven sequences (`ReleaseTour` progress ring, `StatementScanDemo`, `MoneyValue`, Recharts, `useSheetDrag`) check `window.matchMedia('(prefers-reduced-motion: reduce)')` and settle instantly to their final state.
+- Global `<MotionConfig reducedMotion="user">` wraps the entire React tree.
+- Under `@media (prefers-reduced-motion: reduce)`, positional transforms and spring bounce collapse to instant/opacity-only transitions.
+- `@number-flow/react` receives `animated={!reducedMotion}` and settles immediately with zero layout shift.
+- All JS-driven sequences (`ReleaseTour`, `StatementScanDemo`, Recharts, `useSheetDragDismiss`) check `prefers-reduced-motion` and settle cleanly.
