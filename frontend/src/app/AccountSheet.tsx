@@ -232,7 +232,7 @@ export function AccountSignInForm({ upgrading }: { upgrading: boolean }) {
       <div className="space-y-2.5">
         <Button className="apple-connect-button w-full" onClick={() => void signInWithProvider('apple')} disabled={busy !== null} aria-busy={busy === 'apple'}>
           <AppleMark />
-          {busy === 'apple' ? 'Apple bekleniyor…' : 'Apple ile devam et'}
+          {busy === 'apple' ? 'Apple bekleniyor…' : 'Apple ile Devam Et'}
         </Button>
 
         <div className="account-auth-divider">veya şununla devam et</div>

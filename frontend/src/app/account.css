@@ -107,9 +107,22 @@
 }
 
 .apple-connect-button {
+  gap: 0;
+  padding-inline: 16px;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   background: #000000 !important;
   color: #ffffff !important;
   border-color: #000000 !important;
+}
+
+.apple-connect-button__mark {
+  width: 31px;
+  height: 44px;
+  flex-shrink: 0;
+  margin-left: -6px;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -126,14 +139,14 @@
 
 :root[data-theme='dark'] .apple-connect-button {
   background: #ffffff !important;
-  color: #0a0a0a !important;
+  color: #000000 !important;
   border-color: #ffffff !important;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .apple-connect-button {
     background: #ffffff !important;
-    color: #0a0a0a !important;
+    color: #000000 !important;
     border-color: #ffffff !important;
   }
 }
