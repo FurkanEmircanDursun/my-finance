@@ -1,5 +1,41 @@
 # Neta sürüm teslimi
 
+## Neta 5.1.0 (45) · 28 Aralık 2026 (Go-Live Hazır — Canlı Deploy & Push Onayı Bekliyor)
+
+- **Kaynak ve sürüm hizalama.** `frontend/package.json`, `frontend/package-lock.json`, `frontend/android/app/build.gradle` (`versionCode 45`, `versionName "5.1.0"`), iOS `App` + `MizanShare` hedefleri (`MARKETING_VERSION = 5.1.0`, `CURRENT_PROJECT_VERSION = 45`), [Türkçe sürüm notu](store_release/google-play/tr-TR/changelogs/default.txt) (`405/500` krk) ve [inceleme notu](store_release/REVIEW_AND_TESTFLIGHT.md) (isteğe bağlı Neta Pro StoreKit 2 / RevenueCat beyanı dâhil) hizalandı.
+- **Kalite, test ve çift web derlemesi.**
+  - `npm --prefix frontend run typecheck`: **0 hata**.
+  - `npm --prefix frontend run test`: **97/98 dosya, 1004/1005 test geçti** (1 emülatör testi tasarım gereği atlandı).
+  - `npm --prefix frontend run build`: `frontend/dist` (**102 dosya**, Capacitor) + `frontend/dist-web` (**114 dosya**, Firebase Hosting — 10 Türk bankası Programatik SEO rehberi, 17 sitemap URL, `llms.txt`).
+  - `npm --prefix functions run check`: **33/33 test geçti** (RevenueCat webhook Bearer/HMAC/idempotency, App Check fail-closed, hesap silme, hatırlatma planı).
+  - `node media-studio/scripts/verify-faz4.mjs`: **31/31 test geçti** (ASO karakter limitleri, 0 Mizan izi, 0 `#A78BFA`, 19 RGB görsel, 2 adet `ffprobe` doğrulamalı `yuv420p` 30 fps MP4 video).
+  - Dokunulmaz finansal çekirdek (`frontend/src/core/`, `domain/`, `analytics/`, `ingest/`, `sync/`, `firebase/`): FAZ 4–5 süresince **0 değişiklik**.
+- **Android (İmzalı APK + AAB, 16 KiB & Lint Geçti — Yükleme Onayı Bekliyor).** JDK 21 ile `cap sync android` (11 Capacitor eklentisi, `@revenuecat/purchases-capacitor@15.5.1` dâhil), `:app:assembleRelease`, `:app:bundleRelease`, `:app:lintVitalRelease` (**0 hata**), `verify-android.ps1` ve **16 KiB `zipalign -c -P 16 -v 4`** (`Verification successful`) geçti. Her iki pakette sertifika parmak izi `cd8aa14a4ef80b19f8568640adf41ccc0e7bdf43473381b363f41f942e6e8015` ile eşleşti, `102` gömülü web dosyası doğrulandı (`minSdk 24`, `targetSdk 36`, `com.android.vending.BILLING` eklendi, yasaklı `AD_ID`/depolama/kamera/kesin alarm izni yok).
+  - `artifacts/my-finance-5.1.0-android-release.apk` • SHA-256 `526bbe2e6f6263722a7e8e620b1de16f7c5b39a7f12b0325e771e0a0f23d72f2` (`5.652.301` bayt) · [APK doğrulaması](artifacts/my-finance-5.1.0-android-release.apk.verification.json)
+  - `artifacts/my-finance-5.1.0-android-release.aab` • SHA-256 `19eabab537abe24beb73c5199cecea5d3a06c621781458722742cba2e2cc5bc8` (`8.932.195` bayt)
+  - Firebase App Distribution (`mizan-release-qa`) dağıtımı ve Google Play Console yüklemesi hesap sahibinin onayını bekliyor.
+- **iOS Release Preflight & Apple Review Hazırlığı.**
+  - `npm --prefix frontend run ios:validate`: **PASS** (hedef grafiği, gömülü `MizanShare` uzantısı, App Group `group.com.faraday.followfinance`, PDF paylaşım aktivasyonu).
+  - `PrivacyInfo.xcprivacy`: `NSPrivacyTracking=false`, `UserDefaults (CA92.1)` + `FileTimestamp (C617.1)`, 13 veri türü (`PurchaseHistory`, `PaymentInfo`, `OtherFinancialInfo`, `CrashData` dâhil) eksiksiz ve mükerrersiz.
+  - `Info.plist` & `App.entitlements`: `CFBundleDisplayName=Neta`, `ITSAppUsesNonExemptEncryption=false`, `UIApplicationSceneManifest` + `SceneDelegate` (UIScene yaşam döngüsü hazır), Sign in with Apple (`Default`), App Attest (`production`), tüm reklam/IDFV varsayılanları `false`.
+  - **Nisan 2027 iOS 27 SDK (`ITMS-90725`) Hazırlık Notu:** `.github/workflows/mizan-ios-beta.yml` şu an `macos-26` (Node 24, Xcode 26+) üzerinde çalışıyor. UIScene yaşam döngüsü şimdiden tamamlandığından Nisan 2027'den önce yalnızca CI çalıştırıcısının Xcode 27 / iOS 27 SDK görüntüsüne yükseltilmesi gerekecektir.
+  - **TestFlight / App Store Connect Etiketleri (Push Onayı Bekliyor):** QA imzasız arşiv `mizan-ios-qa-v5.1.0-build-45` · TestFlight/App Store yükleme `mizan-ios-v5.1.0`.
+- **Mağaza ASO, Görseller, 30 sn Videolar ve Lansman Kiti (FAZ 4).**
+  - [APP_STORE_TR.md](store_release/APP_STORE_TR.md) (`29/30` ad, `30/30` alt başlık, `99/100` benzersiz anahtar kelime), [NETA_PRO_IAP_TR.md](store_release/NETA_PRO_IAP_TR.md), Google Play `tr-TR` (`29/30`, `76/80`, `3115/4000`, `405/500`).
+  - 6 karelik sentetik mağaza görsel seti: iPhone 6.9" (`1320×2868`), iPad 13" (`2064×2752`), Google Play (`1080×1920`) + yenilenmiş `featureGraphic.png` (`1024×500`) — tamamı 24-bit RGB, 0 sabit `₺` abonelik fiyatı. [MEDIA.md](store_release/MEDIA.md)
+  - 30 sn `ffprobe` doğrulamalı `yuv420p` videolar: `store_release/app-store/tr-TR/previews/neta-app-preview-iphone-69.mp4` (`886×1920`, SHA-256 `9f4a8822d542b8dddf6edf814f0bdd38f3d3a2ebc34dd294fa2a25b351d48fb6`) ve `store_release/social/neta-promo-reels-9x16.mp4` (`1080×1920`, `tr-TR-AhmetNeural` dış ses + auto-ducking, SHA-256 `e83582bd2cf946072bb1369704cef1f266a4e9fcc7fe8ae006c05bd1f4c7e269`).
+  - 12 testçi / 14 gün operasyonu ve reklamsız kurucu hikâyesi kiti: [NETA_LAUNCH_PLAYBOOK.md](docs/NETA_LAUNCH_PLAYBOOK.md).
+
+### 5.1.0 (45) Go-Live ve Manuel Konsol Kontrol Listesi (Onay Sonrası)
+
+1. **Git Push & iOS CI:** Değişiklikleri commit/push et ve `mizan-ios-v5.1.0` etiketini göndererek `.github/workflows/mizan-ios-beta.yml` ile imzalı iOS 5.1.0 (45) yüklemesini başlat.
+2. **Firebase Canlı Deploy:** `firebase deploy --only hosting,firestore:rules,storage,functions,remoteconfig` (Cloud Functions secret'ları `REVENUECAT_PROJECT_ID`, `REVENUECAT_API_V2_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH_SECRET` tanımlı olmalı).
+3. **RevenueCat & IAP Ürünleri:** App Store Connect ve Google Play Console'da `neta_pro_monthly`, `neta_pro_annual` (7 gün ücretsiz deneme), `neta_pro_lifetime` ürünlerini oluştur, RevenueCat `default` offering / `neta_pro` entitlement'ına bağla (`Transfer to new App User ID`), webhook URL'sini `https://europe-west1-my-finance-webapp-fd.cloudfunctions.net/revenueCatWebhook` olarak doğrula. İlk uygulama sürümünde IAP ürünlerini incelemeye ekle (Paywall ekran görüntüsü + OTP'siz demo hesap + `store_release/neta-ornek-ekstre.pdf`).
+4. **Fiziksel iOS Doğrulaması:** Gerçek iPhone üzerinde (a) StoreKit 2 Sandbox satın alma, iptal ve **Satın Alımları Geri Yükle** akışını, (b) JSON/CSV yedek dışa/içe aktarım roundtrip'ini ve (c) Dosyalar → Paylaş → Neta uzantısını doğrula.
+5. **Google Play Kapalı Test & Play Integrity:** `artifacts/my-finance-5.1.0-android-release.aab` + yeni 6'lı ekran görüntüsü + `featureGraphic.png` + ASO metinlerini Play Console'a yükle. [NETA_LAUNCH_PLAYBOOK.md](docs/NETA_LAUNCH_PLAYBOOK.md) ile `≥ 16` aktif testçiyi 14 kesintisiz gün boyunca tut; Play'den kurulu cihazda Play Integrity token'ı doğrulandıktan sonra Firebase App Check & `MIZAN_ENFORCE_APP_CHECK=true` enforce geçişini aç.
+
+---
+
 ## Neta 5.0.0 (43) · 10 Aralık 2026
 
 - **Kaynak ve sürüm hizalama.** Dal `feature/tokyo-4.0`. `frontend/package.json`, `frontend/package-lock.json`, `frontend/android/app/build.gradle` (`versionCode 43`, `versionName "5.0.0"`), iOS `App` + `MizanShare` hedefleri (`MARKETING_VERSION = 5.0.0`, `CURRENT_PROJECT_VERSION = 43`, `npm run ios:validate` geçti) ve [Türkçe sürüm notu](store_release/google-play/tr-TR/changelogs/default.txt) hizalandı.
