@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { useStore } from '../store/AppStore'
 import { useSheets } from '../app/sheets'
+import { useBilling } from '../billing/BillingContext'
 import { useNow } from '../app/useNow'
 import { CardEditor } from '../app/CardEditor'
 import { RouteLink } from '../app/RouteLink'
@@ -80,7 +81,16 @@ export function CardsView({
   privateMode?: boolean
 }) {
   const { state, dispatch } = useStore()
-  const { openImport, openRewards } = useSheets()
+  const { openImport, openRewards, openPaywall } = useSheets()
+  const { canAddCard } = useBilling()
+  const handleAddCard = () => {
+    const activeCount = (state.profile.cards ?? []).length
+    if (!canAddCard(activeCount)) {
+      openPaywall('cards_limit')
+      return
+    }
+    setEditing('new')
+  }
   const feedback = useFeedback()
   const periods = useCardPeriods()
   const [editing, setEditing] = useState<CreditCard | 'new' | null>(null)
@@ -153,7 +163,7 @@ export function CardsView({
               className="primary-button"
               onClick={() => {
                 hapticTap()
-                setEditing('new')
+                handleAddCard()
               }}
             >
               <Plus size={16} aria-hidden="true" /> Kart ekle
@@ -410,7 +420,7 @@ export function CardsView({
           description="Kartını ekle veya bir ekstre yükle. Harcamaların ve borçların kart bazında burada görünsün."
           action={
             <div className="flex flex-wrap justify-center gap-3">
-              <Button variant="primary" onClick={() => setEditing('new')}>
+              <Button variant="primary" onClick={handleAddCard}>
                 <Plus size={16} aria-hidden="true" /> Kart ekle
               </Button>
               <Button onClick={() => openImport()}>

@@ -5,6 +5,7 @@ node_modules/
 
 # build output
 dist/
+dist-web/
 build/
 *.tsbuildinfo
 
@@ -67,6 +68,7 @@ data/statement-audit-*.md
 /.playwright-cli/
 /output/
 /tmp/
+media-studio/out/
 
 # Mizan workspace & sensitive files
 .firebase/

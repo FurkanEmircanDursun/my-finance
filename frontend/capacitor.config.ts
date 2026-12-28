@@ -26,6 +26,7 @@ const config: CapacitorConfig = {
         : []),
       '@capacitor/app', '@capacitor/keyboard', '@capacitor/local-notifications',
       '@capacitor/splash-screen', '@capacitor/status-bar',
+      '@revenuecat/purchases-capacitor',
     ],
   },
   plugins: {

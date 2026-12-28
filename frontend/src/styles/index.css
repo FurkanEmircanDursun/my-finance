@@ -70,7 +70,8 @@
   }
 
   button,
-  a {
+  a,
+  [role='button'] {
     touch-action: manipulation;
   }
 
@@ -200,7 +201,7 @@
     pointer-events: auto;
   }
 
-  :root[data-private='on'] .money-value__accessible {
+  :root[data-private='on'] .money-value:not([data-masked='true']) .money-value__accessible {
     display: none;
   }
 

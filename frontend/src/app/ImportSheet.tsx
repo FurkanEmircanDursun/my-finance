@@ -3,6 +3,8 @@ import { FlowScreen } from '../ui/Modal'
 import { PdfPreviewModal } from '../ui/PdfPreview'
 import { useSheets } from './sheets'
 import { useFinancialData } from '../store/AppStore'
+import { useBilling } from '../billing/BillingContext'
+import { todayKey } from '../core/date'
 import type { ImportOutcome } from '../domain/types'
 import { importedCardDraft, legacyCardKey } from '../domain/cardLifecycle'
 import { LegalLink } from './legalLinks'
@@ -17,15 +19,20 @@ export function ImportSheet({
   initialCardId,
   sharedFiles,
   repairStatementId,
+  privateMode = false,
 }: {
   open: boolean
   onClose: () => void
   initialCardId?: string
   sharedFiles?: File[]
   repairStatementId?: string
+  privateMode?: boolean
 }) {
   const { statements, profile } = useFinancialData()
-  const { openStatement } = useSheets()
+  const { openStatement, openPaywall } = useSheets()
+  const { isPro, policy, canImportStatementThisMonth } = useBilling()
+  const currentMonth = todayKey().slice(0, 7)
+  const importLocked = !repairStatementId && !canImportStatementThisMonth(statements, currentMonth)
   const [result, setResult] = useState<ImportOutcome[] | null>(null)
   const [resultFiles, setResultFiles] = useState<readonly File[]>([])
   const [previewTarget, setPreviewTarget] = useState<{ file: File; subtitle?: string } | null>(null)
@@ -109,6 +116,12 @@ export function ImportSheet({
             offers={offers}
             fileForName={fileForName}
             resultHeading={resultHeading}
+            privateMode={privateMode}
+            showPostImportProOffer={!isPro && policy.enforcementEnabled}
+            onOpenPaywall={() => {
+              onClose()
+              openPaywall('post_import')
+            }}
             onPreviewFile={(file, subtitle) => setPreviewTarget({ file, subtitle })}
             onOpenStatement={(statementId) => {
               onClose()
@@ -130,6 +143,20 @@ export function ImportSheet({
             }}
             onClose={onClose}
           />
+        ) : importLocked ? (
+          <div className="neta-surface space-y-3 p-5" role="region" aria-label="Aylık ekstre sınırı">
+            <h2 className="text-title font-semibold text-ink">Bu ayın ücretsiz ekstre sınırına ulaştın</h2>
+            <p className="text-body text-muted">
+              Ücretsiz planda takvim ayı başına 2 yeni PDF/CSV ekstre aktarılabilir. Mevcut ekstrelerini düzeltmeye devam edebilir veya sınırsız aktarım için Neta Pro’ya geçebilirsin.
+            </p>
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => openPaywall('import_limit')}
+            >
+              Neta Pro’yu incele
+            </button>
+          </div>
         ) : (
           <ImportPicker
             primaryLabel="Dosyaları incele"
@@ -139,6 +166,7 @@ export function ImportSheet({
             initialFiles={sharedFiles}
             autoStart={Boolean(sharedFiles?.length) && !reviewShared}
             repairStatementId={repairStatementId}
+            privateMode={privateMode}
           />
         )}
       </FlowScreen>

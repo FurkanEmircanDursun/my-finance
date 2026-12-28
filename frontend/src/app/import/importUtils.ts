@@ -7,13 +7,17 @@ export const ACCEPT = {
 }
 
 export const SUPPORTED_BANKS = [
-  'Akbank Axess',
+  'Akbank Axess / Wings',
   'Garanti BBVA Bonus',
   'İş Bankası Maximum',
-  'QNB',
-  'Dünya Katılım Paraf',
+  'VakıfBank World',
   'Halkbank Paraf',
-  'Genel CSV',
+  'QNB',
+  'Enpara',
+  'Albaraka Türk',
+  'Dünya Katılım Paraf',
+  'TOM Bank / Hadi',
+  'Genel CSV / TXT',
 ] as const
 
 export type OnFinished = (outcomes: ImportOutcome[], cardId: string, files: readonly File[]) => void

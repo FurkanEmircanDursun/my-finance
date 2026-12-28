@@ -45,12 +45,14 @@ export function ArchiveSheet({
   onClose,
   onShowPeriod,
   pending,
+  privateMode = false,
 }: {
   open: boolean
   onClose: () => void
   /** Called after a period has been chosen, so the shell can show its overview. */
   onShowPeriod: () => void
   pending?: ReactNode
+  privateMode?: boolean
 }) {
   const { state, dispatch, overall } = useStore()
   const feedback = useFeedback()
@@ -198,6 +200,7 @@ export function ArchiveSheet({
                   key={period.key}
                   period={period}
                   open={openKey === period.key}
+                  privateMode={privateMode}
                   onToggle={() => setOpenKey((k) => (k === period.key ? null : period.key))}
                   onShow={() => {
                     dispatch({ type: 'setFilters', filters: { month: period.key } })
@@ -225,6 +228,7 @@ export function ArchiveSheet({
 function PeriodRow({
   period,
   open,
+  privateMode = false,
   onToggle,
   onShow,
   onJson,
@@ -233,6 +237,7 @@ function PeriodRow({
 }: {
   period: PeriodEntry
   open: boolean
+  privateMode?: boolean
   onToggle: () => void
   onShow: () => void
   onJson: () => void
@@ -260,7 +265,9 @@ function PeriodRow({
             {status && statements.length > 0 && <StatusDot status={status} />}
           </span>
         </span>
-        <span className="num shrink-0 text-body font-semibold text-ink">{money(summary.totals.netSpend)}</span>
+        <span className="num shrink-0 text-body font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+          {privateMode ? '••••' : money(summary.totals.netSpend)}
+        </span>
       </button>
 
       {open && (
@@ -270,14 +277,17 @@ function PeriodRow({
               {top.map((c, i) => (
                 <span key={c.id}>
                   {i > 0 && ' · '}
-                  {c.label} <span className="num text-ink">{money(c.net)}</span>
+                  {c.label}{' '}
+                  <span className="num text-ink" data-masked={privateMode ? 'true' : undefined}>
+                    {privateMode ? '••••' : money(c.net)}
+                  </span>
                 </span>
               ))}
             </p>
           )}
 
           {statements.map((statement) => (
-            <StatementCard key={statement.id} statement={statement} onDelete={() => onDelete(statement)} />
+            <StatementCard key={statement.id} statement={statement} privateMode={privateMode} onDelete={() => onDelete(statement)} />
           ))}
 
           <div className="flex flex-wrap gap-2">
@@ -308,7 +318,15 @@ function StatusDot({ status }: { status: ReconStatus }) {
 
 /* ── One statement ───────────────────────────────────────────────────────── */
 
-function StatementCard({ statement, onDelete }: { statement: Statement; onDelete: () => void }) {
+function StatementCard({
+  statement,
+  privateMode = false,
+  onDelete,
+}: {
+  statement: Statement
+  privateMode?: boolean
+  onDelete: () => void
+}) {
   const [detail, setDetail] = useState(false)
   const [showIgnored, setShowIgnored] = useState(false)
   const { reconciliation, summary, ignored = [] } = statement
@@ -326,12 +344,14 @@ function StatementCard({ statement, onDelete }: { statement: Statement; onDelete
           </p>
         </div>
         {summary?.totalDebt != null && (
-          <span className="num shrink-0 text-body font-semibold text-ink">{money2(summary.totalDebt)}</span>
+          <span className="num shrink-0 text-body font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+            {privateMode ? '••••' : money2(summary.totalDebt)}
+          </span>
         )}
       </div>
 
       <div className="mt-3">
-        <ReconciliationBadge reconciliation={reconciliation} />
+        <ReconciliationBadge reconciliation={reconciliation} privateMode={privateMode} />
       </div>
 
       {(reconciliation || summary || ignored.length > 0) && (
@@ -350,13 +370,13 @@ function StatementCard({ statement, onDelete }: { statement: Statement; onDelete
         <div className="rise-in mt-2 space-y-4">
           {reconciliation && reconciliation.status !== 'unverified' && (
             <Block title="Mutabakat">
-              <ReconciliationTable reconciliation={reconciliation} />
+              <ReconciliationTable reconciliation={reconciliation} privateMode={privateMode} />
             </Block>
           )}
 
           {summary && (
             <Block title="Ekstre kapağı">
-              <SummaryFacts summary={summary} />
+              <SummaryFacts summary={summary} privateMode={privateMode} />
             </Block>
           )}
 
@@ -379,11 +399,11 @@ function StatementCard({ statement, onDelete }: { statement: Statement; onDelete
                       <span className="min-w-0 truncate text-label text-muted">
                         {dayLabel(row.date)} · {row.description}
                       </span>
-                      <span className="num flex shrink-0 items-center gap-1.5 text-label text-ink">
+                      <span className="num flex shrink-0 items-center gap-1.5 text-label text-ink" data-masked={privateMode ? 'true' : undefined}>
                         <Badge tone={row.reason === 'reward-spent' ? 'warning' : 'positive'}>
                           {row.reason === 'reward-spent' ? 'harcandı' : 'kazanıldı'}
                         </Badge>
-                        {money2(row.amount)}
+                        {privateMode ? '••••' : money2(row.amount)}
                       </span>
                     </li>
                   ))}

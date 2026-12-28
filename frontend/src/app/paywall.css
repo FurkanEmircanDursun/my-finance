@@ -1,0 +1,328 @@
+.neta-paywall {
+  display: grid;
+  gap: 20px;
+}
+
+.neta-paywall__head h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  margin: 0;
+  text-wrap: balance;
+}
+
+.neta-paywall__head p {
+  margin: 6px 0 0;
+  font-size: 0.92rem;
+  line-height: 1.48;
+  color: var(--text-muted);
+}
+
+.neta-paywall__proof {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg-sunken);
+  padding: 14px 16px;
+}
+
+.neta-paywall__proof-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.neta-paywall__proof ul,
+.neta-paywall__benefits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.neta-paywall__proof li,
+.neta-paywall__benefits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.neta-paywall__proof li svg,
+.neta-paywall__benefits li svg {
+  color: var(--positive);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.neta-paywall__plans {
+  display: grid;
+  gap: 12px;
+}
+
+.neta-paywall__plan-list {
+  display: grid;
+  gap: 10px;
+}
+
+.neta-paywall__plan-skeleton {
+  min-height: 76px;
+  border-radius: var(--radius-lg);
+}
+
+.neta-paywall__plan {
+  width: 100%;
+  min-height: 76px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  padding: 14px 16px;
+  display: grid;
+  gap: 4px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    border-color var(--dur-micro) var(--ease-out),
+    background-color var(--dur-micro) var(--ease-out),
+    box-shadow var(--dur-micro) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.neta-paywall__plan:active {
+  transform: scale(0.975);
+}
+
+.neta-paywall__plan.is-recommended {
+  background: var(--accent-soft);
+  border-color: var(--accent-border, var(--accent));
+}
+
+.neta-paywall__plan.is-selected {
+  border-color: var(--line-strong);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.neta-paywall__plan.is-recommended.is-selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .neta-paywall__plan:hover {
+    border-color: var(--line-strong);
+  }
+
+  .neta-paywall__plan.is-recommended:hover {
+    border-color: var(--accent);
+  }
+}
+
+.neta-paywall__plan-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.neta-paywall__plan-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.neta-paywall__radio {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1.5px solid var(--line-strong);
+  background: transparent;
+  color: var(--cta-text);
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out);
+}
+
+.neta-paywall__plan.is-selected .neta-paywall__radio {
+  border-color: var(--cta);
+  background: var(--cta);
+}
+
+.neta-paywall__plan.is-recommended.is-selected .neta-paywall__radio {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--text-inverse);
+}
+
+.neta-paywall__badge {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+}
+
+.neta-paywall__badge--gold {
+  color: var(--gold);
+}
+
+.neta-paywall__plan-price {
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.neta-paywall__plan-trial {
+  font-size: 0.8rem;
+  color: var(--positive);
+}
+
+.neta-paywall__cta {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--cta);
+  color: var(--cta-text);
+  font-size: 0.96rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    transform var(--dur-press) var(--ease-out),
+    opacity var(--dur-micro) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .neta-paywall__cta:hover:not(:disabled) {
+    background: var(--cta-hover);
+  }
+}
+
+.neta-paywall__cta:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.neta-paywall__cta:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.neta-paywall__reassure {
+  margin: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.neta-paywall__escape {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .neta-paywall__escape:hover {
+    background: var(--bg-hover);
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+}
+
+.neta-paywall__escape:active {
+  transform: scale(0.97);
+}
+
+.neta-paywall__info,
+.neta-paywall__active {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg-sunken);
+  padding: 14px 16px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.neta-paywall__active strong {
+  display: block;
+  color: var(--positive);
+  margin-bottom: 4px;
+}
+
+.neta-paywall__error {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--negative);
+}
+
+.neta-paywall__status {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--positive);
+}
+
+.neta-paywall__muted {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.neta-paywall__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.neta-paywall__foot-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  color: var(--text-faint);
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  user-select: none;
+  transition: color var(--dur-micro) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .neta-paywall__foot-link:hover {
+    color: var(--text);
+  }
+}

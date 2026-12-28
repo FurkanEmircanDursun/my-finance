@@ -1,0 +1,15 @@
+{
+  "origin": "Authored Neta Flow-Bridge vector identity (frontend/public/favicon.svg) + OLED Obsidian Swiss Precision OG template. Rasterized locally with headless Chromium and Pillow; zero external image source.",
+  "source": "public/favicon.svg",
+  "files": [
+    "favicon.svg",
+    "favicon-32x32.png",
+    "favicon.ico",
+    "apple-touch-icon.png",
+    "neta-icon-192.png",
+    "neta-icon-512.png",
+    "neta-maskable.png",
+    "og-image.png",
+    "neta-media/neta-paylasim.jpg"
+  ]
+}

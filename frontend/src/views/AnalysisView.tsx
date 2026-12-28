@@ -3,6 +3,9 @@ import { BarChart3, CalendarRange, RotateCcw, ShieldAlert, Sparkles } from 'luci
 import { clsx } from 'clsx'
 import { useFinancialData } from '../store/AppStore'
 import { useSheets } from '../app/sheets'
+import { useExplore } from '../app/ExploreContext'
+import { useBilling } from '../billing/BillingContext'
+import { ProGate } from '../ui/ProGate'
 import { useNow } from '../app/useNow'
 import type { ViewId } from '../app/navigation'
 import { buildLongitudinalAnalysis } from '../analytics/longitudinal'
@@ -41,7 +44,11 @@ export function AnalysisView({
 }) {
   const { transactions, statements, profile, rules, dispatch } = useFinancialData()
   const feedback = useFeedback()
-  const { openImport, openEntry, openTransactions } = useSheets()
+  const { openImport, openEntry, openTransactions, openPaywall } = useSheets()
+  const { exploring } = useExplore()
+  const { isFeatureUnlocked } = useBilling()
+  const feeLeakageLocked = !exploring && !isFeatureUnlocked('fee_leakage')
+  const assetHistoryLocked = !exploring && !isFeatureUnlocked('asset_history')
   const now = useNow(60_000)
   const asOf = assetValuationDay(now)
   const thisMonth = asOf.slice(0, 7)
@@ -380,6 +387,14 @@ export function AnalysisView({
       )}
 
       {scopedFeeLeakage.count > 0 && (
+        <ProGate
+          locked={feeLeakageLocked}
+          title="Gizli faiz ve banka kesintisi radarı"
+          summary="Ekstrelerindeki dönem faizi, KKDF/BSMV ve banka işlem ücretlerini tek ekranda yakala."
+          metricHint={`${scopedFeeLeakage.count} kesinti kalemi tespit edildi`}
+          trigger="fee_leakage"
+          onUnlock={openPaywall}
+        >
         <section className="neta-surface space-y-4 p-5" aria-labelledby="fee-leakage-heading">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
@@ -448,6 +463,7 @@ export function AnalysisView({
             </p>
           )}
         </section>
+        </ProGate>
       )}
 
       {report && (
@@ -613,7 +629,17 @@ export function AnalysisView({
             </>
           )}
 
-          {deepTab === 'tables' && <AnalysisTablesTab report={report} privateMode={privateMode} />}
+          {deepTab === 'tables' && (
+            <ProGate
+              locked={assetHistoryLocked}
+              title="Tam varlık ve dönem tabloları"
+              summary="Aylık altın, gümüş ve döviz geçmişi ile karşılaştırmalı tabloları aç."
+              trigger="asset_history"
+              onUnlock={openPaywall}
+            >
+              <AnalysisTablesTab report={report} privateMode={privateMode} />
+            </ProGate>
+          )}
         </>
       )}
 

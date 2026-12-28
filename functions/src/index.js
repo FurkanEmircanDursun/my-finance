@@ -4,10 +4,11 @@ import { getAuth } from 'firebase-admin/auth'
 import { FieldPath, FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore'
 import { getMessaging } from 'firebase-admin/messaging'
 import { getStorage } from 'firebase-admin/storage'
-import { onCall, HttpsError } from 'firebase-functions/v2/https'
+import { onCall, onRequest, HttpsError } from 'firebase-functions/v2/https'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
 import { logger } from 'firebase-functions'
-import { AccountCleanupError, executeAccountCleanup } from './account-cleanup.js'
+import { AccountCleanupError, executeAccountCleanup, resolveEnforceAppCheck } from './account-cleanup.js'
+import { processRevenueCatWebhook, syncSingleUserEntitlement } from './revenuecat-webhook.js'
 import {
   cleanupExpiredDeliveries,
   cleanupExpiredFailedStatements,
@@ -30,7 +31,7 @@ const ACCOUNT_ERASURE_LEASE_MS = (ACCOUNT_CLEANUP_TIMEOUT_SECONDS + 60) * 1000
 // ID tokens may stay usable for one hour, including on a device that signed in
 // just before Auth deleted the user. Leave a buffer for expiry and clock skew.
 const DELETED_ACCOUNT_WRITE_BLOCK_MS = 2 * 60 * 60 * 1000
-const ENFORCE_APP_CHECK = process.env.MIZAN_ENFORCE_APP_CHECK === 'true'
+const ENFORCE_APP_CHECK = resolveEnforceAppCheck(process.env)
 const accountErasure = db.collection('accountErasure')
 
 async function openAccountWriteFence(uid) {
@@ -279,3 +280,108 @@ export const wipeUserCloudData = onCall(cleanupOptions, (request) => handleClean
 
 /** Deletes cloud data and closes the Firebase Auth account after recent-auth verification. */
 export const deleteUserAccount = onCall(cleanupOptions, (request) => handleCleanupCall(request, true))
+
+const billingWebhookEvents = db.collection('billingWebhookEvents')
+
+async function writeEntitlementMonotonic(uid, incoming, readStartedAtMs) {
+  const ref = db.doc(`users/${uid}/meta/entitlement`)
+  await db.runTransaction(async transaction => {
+    const snap = await transaction.get(ref)
+    const existing = snap.exists ? snap.data() : null
+    if (existing && Number.isFinite(existing.syncedAtMs) && existing.syncedAtMs > readStartedAtMs) {
+      return
+    }
+    const grandfathered = existing?.grandfathered === true
+    const active = grandfathered || incoming.active === true
+    transaction.set(ref, {
+      tier: active ? 'pro' : 'free',
+      active,
+      entitlementId: incoming.entitlementId,
+      expiresAtMs: incoming.active ? incoming.expiresAtMs : null,
+      isLifetime: incoming.active ? incoming.isLifetime === true : false,
+      grandfathered,
+      syncedAtMs: readStartedAtMs,
+      source: incoming.source,
+      updatedAt: FieldValue.serverTimestamp(),
+    })
+  })
+}
+
+/** Authoritative RevenueCat webhook receiver (europe-west1, fail-closed auth + v2 re-read). */
+export const revenueCatWebhook = onRequest({
+  region: 'europe-west1',
+  memory: '256MiB',
+  maxInstances: 10,
+  minInstances: 0,
+  timeoutSeconds: 30,
+}, async (req, res) => {
+  if (req.method !== 'POST') {
+    res.status(405).json({ ok: false, error: 'method_not_allowed' })
+    return
+  }
+  const rawBody = req.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(req.body ?? {})
+  const outcome = await processRevenueCatWebhook({
+    headers: req.headers,
+    rawBody,
+    body: req.body,
+    env: process.env,
+    isEventProcessed: async (eventId) => (await billingWebhookEvents.doc(eventId).get()).exists,
+    recordEventProcessed: async (eventId, meta) => {
+      await billingWebhookEvents.doc(eventId).set({
+        ...meta,
+        recordedAt: FieldValue.serverTimestamp(),
+      })
+    },
+    userExists: async (uid) => {
+      try {
+        await auth.getUser(uid)
+        return true
+      } catch (error) {
+        if (error?.code === 'auth/user-not-found') return false
+        throw error
+      }
+    },
+    readExistingEntitlement: async (uid) => {
+      const snap = await db.doc(`users/${uid}/meta/entitlement`).get()
+      return snap.exists ? snap.data() : null
+    },
+    writeEntitlement: writeEntitlementMonotonic,
+  })
+  if (outcome.status >= 500) {
+    logger.warn('RevenueCat webhook deferred for retry', { status: outcome.status, error: outcome.body?.error })
+  }
+  res.status(outcome.status).json(outcome.body)
+})
+
+/** Post-login / post-restore RevenueCat entitlement refresh for the signed-in non-anonymous user. */
+export const syncRevenueCatEntitlement = onCall({
+  region: 'europe-west1',
+  memory: '256MiB',
+  maxInstances: 10,
+  minInstances: 0,
+  timeoutSeconds: 30,
+  enforceAppCheck: ENFORCE_APP_CHECK,
+}, async (request) => {
+  const uid = request.auth?.uid
+  const provider = request.auth?.token?.firebase?.sign_in_provider
+  if (!uid || provider === 'anonymous') {
+    throw new HttpsError('unauthenticated', 'Authentication is required.')
+  }
+  try {
+    return await syncSingleUserEntitlement({
+      uid,
+      env: process.env,
+      readExistingEntitlement: async (targetUid) => {
+        const snap = await db.doc(`users/${targetUid}/meta/entitlement`).get()
+        return snap.exists ? snap.data() : null
+      },
+      writeEntitlement: writeEntitlementMonotonic,
+    })
+  } catch (error) {
+    if (error?.code === 'failed-precondition') {
+      throw new HttpsError('failed-precondition', 'Billing sync is not configured.')
+    }
+    logger.warn('RevenueCat entitlement sync failed', { code: typeof error?.status === 'number' ? error.status : 'unknown' })
+    throw new HttpsError('unavailable', 'Entitlement sync could not be completed.')
+  }
+})

@@ -18,7 +18,7 @@ import {
 } from '../store/AppStore'
 import { useTheme } from './useTheme'
 import { useNativeTheme } from './useNativeTheme'
-import { usePrivacy } from './usePrivacy'
+import { PrivacyProvider, usePrivacyMode } from './usePrivacy'
 import { isNative } from '../platform'
 import {
   hideSplashScreen,
@@ -46,6 +46,7 @@ import {
 import { ScopeButton } from './ScopeButton'
 import { ExploreProvider, useExplore } from './ExploreContext'
 import { UpdateGate } from './UpdateGate'
+import { BillingProvider } from '../billing/BillingContext'
 import { initializeDiagnostics, recordDiagnostic } from '../platform/diagnostics'
 import { Button, Field, Skeleton, TextInput } from '../ui/primitives'
 import { ScreenSkeleton } from '../ui/motion'
@@ -136,19 +137,23 @@ export default function App() {
                   </FeedbackProvider>
                 </AccessScreen>
               ) : (
-              <ExploreProvider key={dataEpoch}>
-                <FeedbackProvider>
-                  <ResponsiveFlowProvider>
-                    <SheetProvider>
-                      <AccountLegalGate>
-                        <Introduced>
-                          <Shell />
-                        </Introduced>
-                      </AccountLegalGate>
-                    </SheetProvider>
-                  </ResponsiveFlowProvider>
-                </FeedbackProvider>
-              </ExploreProvider>
+              <PrivacyProvider key={dataEpoch}>
+                <ExploreProvider>
+                  <BillingProvider>
+                    <FeedbackProvider>
+                      <ResponsiveFlowProvider>
+                        <SheetProvider>
+                          <AccountLegalGate>
+                            <Introduced>
+                              <Shell />
+                            </Introduced>
+                          </AccountLegalGate>
+                        </SheetProvider>
+                      </ResponsiveFlowProvider>
+                    </FeedbackProvider>
+                  </BillingProvider>
+                </ExploreProvider>
+              </PrivacyProvider>
               )}
             </Locked>
           )}
@@ -177,7 +182,9 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [demoPreview, setDemoPreview] = useState(false)
-  const [showSignIn, setShowSignIn] = useState(() => isNative() || Boolean(onCancelDeletion))
+  const [showSignIn, setShowSignIn] = useState(
+    () => isNative() || Boolean(onCancelDeletion) || window.location.pathname.startsWith('/app'),
+  )
   const [tourPreview, setTourPreview] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const retry = sync.status === 'offline' || sync.status === 'error' || !!sessionError
@@ -320,7 +327,17 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
           ) : (
             <div className="access-panel__secondary-row">
               {!isNative() && (
-                <Button variant="ghost" size="sm" onClick={() => setShowSignIn(false)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    if (window.location.pathname.startsWith('/app')) {
+                      window.location.assign('/')
+                    } else {
+                      setShowSignIn(false)
+                    }
+                  }}
+                >
                   Tanıtım sayfasına dön
                 </Button>
               )}
@@ -446,7 +463,7 @@ function Shell() {
   const mobileFlow = useHasMobileFlow()
   const routeDetail = !isPrimaryView(view)
   const primaryCovered = mobile && (routeDetail || mobileFlow)
-  const [privateMode, togglePrivate] = usePrivacy()
+  const [privateMode, togglePrivate] = usePrivacyMode()
   const [keyboardOpen, setKeyboardOpen] = useState(false)
   const [showTour, setShowTour] = useState(false)
   const tourOrigin = useRef<{ element: HTMLElement; scrollTop: number } | null>(null)

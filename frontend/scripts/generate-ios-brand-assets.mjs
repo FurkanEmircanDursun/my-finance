@@ -20,8 +20,8 @@ const androidRes = new URL('../android/app/src/main/res/', import.meta.url)
 const BG = '#07090D'
 
 // Web & PWA raster assets
-await sharp(source).resize(192, 192).png().toFile(fileURLToPath(new URL('mizan-icon-192.png', publicFolder)))
-await sharp(source).resize(512, 512).png().toFile(fileURLToPath(new URL('mizan-icon-512.png', publicFolder)))
+await sharp(source).resize(192, 192).png().toFile(fileURLToPath(new URL('neta-icon-192.png', publicFolder)))
+await sharp(source).resize(512, 512).png().toFile(fileURLToPath(new URL('neta-icon-512.png', publicFolder)))
 await sharp(fullBleedSource).resize(180, 180).flatten({ background: BG }).removeAlpha().png().toFile(fileURLToPath(new URL('apple-touch-icon.png', publicFolder)))
 await sharp(fullBleedSource)
   .resize(412, 412)
@@ -29,7 +29,7 @@ await sharp(fullBleedSource)
   .flatten({ background: BG })
   .removeAlpha()
   .png()
-  .toFile(fileURLToPath(new URL('mizan-maskable.png', publicFolder)))
+  .toFile(fileURLToPath(new URL('neta-maskable.png', publicFolder)))
 
 // iOS AppIcon (1024x1024 full-bleed opaque) & 80pt launch marks
 await sharp(fullBleedSource).resize(1024, 1024).flatten({ background: BG }).removeAlpha().png().toFile(fileURLToPath(new URL('Mizan-AppIcon-1024.png', iconFolder)))

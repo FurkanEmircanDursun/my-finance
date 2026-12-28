@@ -4,9 +4,9 @@ import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
-  ChevronDown,
   CreditCard as CreditCardIcon,
   FileText,
+  Share2,
   ShieldAlert,
   Upload,
   UserCheck,
@@ -110,6 +110,7 @@ export function ImportPicker({
   initialFiles,
   autoStart,
   repairStatementId,
+  privateMode = false,
   onPreviewFile,
 }: {
   onFinished?: OnFinished
@@ -118,6 +119,7 @@ export function ImportPicker({
   initialFiles?: File[]
   autoStart?: boolean
   repairStatementId?: string
+  privateMode?: boolean
   onPreviewFile: (file: File, subtitle?: string) => void
 }) {
   const { profile } = useFinancialData()
@@ -243,8 +245,8 @@ export function ImportPicker({
                   {statement.summary?.totalDebt != null && (
                     <div className="shrink-0 text-right">
                       <span className="block text-[11px] text-faint">Dönem borcu</span>
-                      <strong className="num text-body font-semibold text-ink">
-                        {money2(statement.summary.totalDebt)}
+                      <strong className="num text-body font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+                        {privateMode ? '••••' : money2(statement.summary.totalDebt)}
                       </strong>
                     </div>
                   )}
@@ -252,7 +254,7 @@ export function ImportPicker({
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
                   <div className="flex flex-wrap items-center gap-2 text-label text-muted">
-                    <ReconciliationBadge reconciliation={statement.reconciliation} />
+                    <ReconciliationBadge reconciliation={statement.reconciliation} privateMode={privateMode} />
                     <span>{count(statement.transactionCount)} işlem</span>
                     {statement.periodEnd && <span>· {fullDayLabel(statement.periodEnd)}</span>}
                     <span className="inline-flex items-center gap-1 rounded-md border border-line bg-raised px-2 py-0.5 text-[11px] font-medium text-muted">
@@ -447,14 +449,31 @@ export function ImportPicker({
       </div>
 
       {!repairStatementId && !progress.running && queue.length === 0 && (
-        <details className="rounded-[var(--radius)] border border-line px-3.5">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-label font-medium text-muted">
-            Desteklenen ekstreler <ChevronDown size={16} aria-hidden="true" />
-          </summary>
-          <p className="border-t border-line py-3 text-label text-muted">
-            {SUPPORTED_BANKS.join(' · ')}
-          </p>
-        </details>
+        <div className="space-y-3 rounded-[var(--radius-lg)] border border-line bg-raised p-4">
+          <div className="flex items-start gap-2.5 text-label text-muted">
+            <Share2 size={15} className="mt-0.5 shrink-0 text-accent-text" aria-hidden="true" />
+            <p className="m-0 leading-relaxed">
+              <strong className="font-semibold text-ink">iOS ve Android kısayolu:</strong> Bankacılık
+              uygulamasında PDF ekstreni açıp <strong className="font-semibold text-ink">Paylaş → Neta</strong>{' '}
+              seçtiğinde dosya doğrudan bu ekrana aktarılır.
+            </p>
+          </div>
+          <div className="border-t border-line pt-3">
+            <p className="mb-2 text-label font-medium text-ink">
+              Desteklenen 10 banka ve dosya biçimi
+            </p>
+            <ul className="flex flex-wrap gap-1.5" aria-label="Desteklenen bankalar">
+              {SUPPORTED_BANKS.map((bank) => (
+                <li
+                  key={bank}
+                  className="rounded-full border border-line bg-sunken px-2.5 py-1 text-micro font-medium text-muted"
+                >
+                  {bank}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
 
       {rejected && (

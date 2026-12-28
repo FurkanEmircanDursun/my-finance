@@ -363,7 +363,7 @@ test('push creates and updates both enforce schema, token bounds, hour and serve
 })
 
 test('default deny blocks server receipts, unknown collections and deeper subcollections even for their apparent owner', async () => {
-  const paths = ['users/owner/notificationDeliveries/fake', 'users/owner/server/fake', 'users/owner/meta/profile/private/fake', 'users/owner/transactions/tx-1/private/fake', 'public/anything']
+  const paths = ['users/owner/notificationDeliveries/fake', 'users/owner/server/fake', 'users/owner/meta/profile/private/fake', 'users/owner/transactions/tx-1/private/fake', 'public/anything', 'billingWebhookEvents/evt-1']
   await env.withSecurityRulesDisabled(async context => {
     for (const path of paths) await setDoc(doc(context.firestore(), path), { _u: time })
   })
@@ -373,5 +373,36 @@ test('default deny blocks server receipts, unknown collections and deeper subcol
       await assertFails(setDoc(doc(db, path), { _u: time + 1 }))
       await assertFails(deleteDoc(doc(db, path)))
     }
+  }
+})
+
+test('entitlement document is owner-readable only and strictly blocks all client writes and deletes', async () => {
+  const entitlementPath = 'users/owner/meta/entitlement'
+  const payload = {
+    tier: 'pro',
+    active: true,
+    entitlementId: 'neta_pro',
+    expiresAtMs: null,
+    isLifetime: true,
+    grandfathered: false,
+    syncedAtMs: time,
+    source: 'revenuecat_v2',
+  }
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), entitlementPath), payload)
+  })
+  const ownerDb = owner()
+  assert.equal((await assertSucceeds(getDoc(doc(ownerDb, entitlementPath)))).data().tier, 'pro')
+  await assertFails(setDoc(doc(ownerDb, entitlementPath), payload))
+  await assertFails(updateDoc(doc(ownerDb, entitlementPath), { tier: 'pro', active: true }))
+  await assertFails(deleteDoc(doc(ownerDb, entitlementPath)))
+
+  const anonymous = env.authenticatedContext('owner', { firebase: { sign_in_provider: 'anonymous' } }).firestore()
+  await assertFails(setDoc(doc(anonymous, entitlementPath), payload))
+  await assertFails(deleteDoc(doc(anonymous, entitlementPath)))
+  for (const db of attackers()) {
+    await assertFails(getDoc(doc(db, entitlementPath)))
+    await assertFails(setDoc(doc(db, entitlementPath), payload))
+    await assertFails(deleteDoc(doc(db, entitlementPath)))
   }
 })

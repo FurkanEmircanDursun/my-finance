@@ -176,7 +176,15 @@
   font-weight: 600;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-  transition: color var(--dur-micro), border-color var(--dur-micro), background-color var(--dur-micro);
+  transition:
+    color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out),
+    background-color var(--dur-micro) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.onb-preview .onb-income-choices button:active {
+  transform: scale(0.97);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -399,7 +407,22 @@
   font-weight: 600;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-  transition: color var(--dur-micro), border-color var(--dur-micro), background-color var(--dur-micro);
+  transition:
+    color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out),
+    background-color var(--dur-micro) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.mizan-onboarding .onb-quick-amounts button:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mizan-onboarding .onb-quick-amounts button:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+  }
 }
 
 .mizan-onboarding .onb-quick-amounts button[aria-pressed='true'] {
@@ -434,11 +457,21 @@
   margin-top: 24px;
 }
 
-.mizan-onboarding .onb-privacy-note {
+.mizan-onboarding .onb-privacy-note,
+.mizan-onboarding .onb-share-tip {
   margin-top: 0.75rem;
   padding: 0.75rem;
   border-radius: var(--radius);
+  border: 1px solid var(--line);
   background: var(--bg-sunken);
+}
+
+.mizan-onboarding .onb-step0-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
 }
 
 @media (max-width: 640px) {

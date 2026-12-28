@@ -9,11 +9,13 @@ import {
   FileText,
   Home,
   LockKeyhole,
+  Share2,
   ShieldCheck,
   Upload,
   Wallet,
 } from 'lucide-react'
 import { useStore } from '../store/AppStore'
+import { useExplore } from './ExploreContext'
 import { useSheets } from './sheets'
 import { NotificationSettings } from './NotificationSettings'
 import { createEntry, entryAmount } from '../domain/entry'
@@ -206,6 +208,7 @@ export function BudgetPlayground() {
 
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const { state, dispatch } = useStore()
+  const { setExploring } = useExplore()
   const { openImport } = useSheets()
   const [step, setStep] = useState(0)
   const [amount, setAmount] = useState('')
@@ -311,8 +314,9 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           {step === 0 && (
             <>
               <p>
-                Akbank, Garanti BBVA, Halkbank, İş Bankası, QNB veya Dünya Katılım PDF ekstreni seç.
-                Banka şifresi gerekmez; dosyan cihazında ayrıştırılır ve kuruşuna kadar doğrulanır.
+                Akbank, Garanti BBVA, İş Bankası, VakıfBank, Halkbank, QNB, Enpara, Albaraka Türk,
+                Dünya Katılım veya TOM Bank PDF ekstreni (ya da CSV) seç. Banka şifresi gerekmez;
+                dosyan %100 cihazında ayrıştırılır ve kuruşuna kadar doğrulanır.
               </p>
               {hasStatement ? (
                 <div className="space-y-4">
@@ -343,20 +347,39 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                   >
                     <Upload size={17} aria-hidden="true" /> PDF ekstre seç
                   </Button>
+                  <p className="onb-share-tip text-label leading-relaxed text-muted">
+                    <Share2 size={14} className="mr-1.5 inline-block text-accent-text" aria-hidden="true" />
+                    <strong className="font-semibold text-ink">Mobilde daha hızlı:</strong> Banka
+                    uygulamanda PDF ekstreyi açıp <strong className="font-semibold text-ink">Paylaş → Neta</strong>{' '}
+                    seçerek doğrudan aktarabilirsin.
+                  </p>
                   <p className="onb-privacy-note text-label leading-relaxed text-muted">
                     <LockKeyhole size={14} className="mr-1.5 inline-block text-accent-text" aria-hidden="true" />
-                    Ham PDF belgesi sunucuya yüklenmez; yalnızca ayrıştırılan kayıtlar hesabınla eşitlenir.
+                    Ham PDF belgesi sunucuya yüklenmez; yalnızca onayladığın özet kayıtlar hesabınla eşitlenir.
                   </p>
-                  <button
-                    type="button"
-                    className="onb-quiet-action onb-skip"
-                    onClick={() => {
-                      hapticTap()
-                      setStep(1)
-                    }}
-                  >
-                    Ekstreyi sonra yükleyeceğim <ArrowRight size={15} aria-hidden="true" />
-                  </button>
+                  <div className="onb-step0-actions">
+                    <button
+                      type="button"
+                      className="onb-quiet-action onb-skip"
+                      onClick={() => {
+                        hapticTap()
+                        setStep(1)
+                      }}
+                    >
+                      Ekstreyi sonra yükleyeceğim <ArrowRight size={15} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="onb-quiet-action onb-skip"
+                      onClick={() => {
+                        hapticTap()
+                        setExploring(true)
+                        finish(false)
+                      }}
+                    >
+                      Önce örnek bütçeyle gez
+                    </button>
+                  </div>
                 </div>
               )}
             </>

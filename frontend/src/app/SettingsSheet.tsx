@@ -35,6 +35,8 @@ import { DiagnosticsSettings } from './DiagnosticsSettings'
 import { CloudServicesSettings } from './CloudServicesSettings'
 import { hapticTap } from '../platform/haptics'
 import { isSafeLocalOcrEndpoint } from '../ingest/extract'
+import { useBilling } from '../billing/BillingContext'
+import { getManageSubscriptionUrl } from '../billing/revenuecat'
 import { PrivacyPolicyLink } from './legalLinks'
 import './settings.css'
 
@@ -43,7 +45,8 @@ export function SettingsPage({ onClose, onShowOnboarding }: {
   onShowOnboarding: () => void
 }) {
   const { state, dispatch, historyReady } = useStore()
-  const { openArchive, openAccount } = useSheets()
+  const { openArchive, openAccount, openPaywall } = useSheets()
+  const billing = useBilling()
   const feedback = useFeedback()
   const [confirmResetRules, setConfirmResetRules] = useState(false)
 
@@ -149,6 +152,43 @@ export function SettingsPage({ onClose, onShowOnboarding }: {
         </Block>
 
         <div className="settings-area-prefs settings-group" aria-label="Tercihler ve veri">
+          <Disclosure
+            icon={<ShieldCheck size={17} />}
+            title="Neta Pro"
+            note={billing.isPro ? 'Abonelik veya kurucu erişimi aktif.' : 'Sınırsız kart, sınırsız ekstre ve derin analizler.'}
+          >
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone={billing.isPro ? 'positive' : 'neutral'}>
+                  {billing.entitlement.grandfathered
+                    ? 'Neta Pro (Kurucu)'
+                    : billing.isPro
+                      ? 'Neta Pro'
+                      : 'Ücretsiz Plan'}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button variant={billing.isPro ? 'ghost' : 'primary'} size="sm" onClick={() => openPaywall('settings')}>
+                  {billing.isPro ? 'Plan ayrıntıları' : 'Neta Pro’yu incele'}
+                </Button>
+                {billing.nativeBillingAvailable && (
+                  <Button size="sm" disabled={billing.busy} onClick={() => void billing.restore()}>
+                    Satın Alımları Geri Yükle
+                  </Button>
+                )}
+                <a
+                  href={getManageSubscriptionUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center px-2 text-label text-muted underline underline-offset-4"
+                >
+                  Aboneliği Yönet
+                </a>
+              </div>
+              {billing.error && <p role="alert" className="text-label text-negative">{billing.error}</p>}
+            </div>
+          </Disclosure>
+
           <Disclosure icon={<CreditCard size={17} />} title="Bildirimler ve hatırlatmalar">
             <NotificationSettings />
           </Disclosure>

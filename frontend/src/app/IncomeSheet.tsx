@@ -26,7 +26,17 @@ import { useFeedback } from '../ui/Feedback'
  * Everything entered here becomes an ordinary manual transaction, so it flows
  * into every other view without those views knowing this screen exists.
  */
-export function IncomeSheet({ open, onClose, pending }: { open: boolean; onClose: () => void; pending?: ReactNode }) {
+export function IncomeSheet({
+  open,
+  onClose,
+  pending,
+  privateMode = false,
+}: {
+  open: boolean
+  onClose: () => void
+  pending?: ReactNode
+  privateMode?: boolean
+}) {
   const { state } = useStore()
   const today = todayKey()
   const thisMonth = monthOf(today)
@@ -53,7 +63,7 @@ export function IncomeSheet({ open, onClose, pending }: { open: boolean; onClose
       open={open}
       onClose={onClose}
       title="Gelir ve sabit giderler" pending={pending}
-      description={`${year} yılı net ${money(totals, { sign: true })}`}
+      description={privateMode ? `${year} yılı net ••••` : `${year} yılı net ${money(totals, { sign: true })}`}
       size="wide"
     >
       {years.length > 1 && (
@@ -86,16 +96,19 @@ export function IncomeSheet({ open, onClose, pending }: { open: boolean; onClose
                   <span className="mt-0.5 block text-label text-faint">
                     {untouched
                       ? 'Kayıt yok'
-                      : `gelir ${money(row.income)} · gider ${money(spend)}`}
+                      : privateMode
+                        ? 'gelir •••• · gider ••••'
+                        : `gelir ${money(row.income)} · gider ${money(spend)}`}
                   </span>
                 </span>
                 <span
+                  data-masked={privateMode && !untouched ? 'true' : undefined}
                   className={clsx(
                     'num shrink-0 text-body font-semibold',
                     untouched ? 'text-faint' : row.net >= 0 ? 'text-positive' : 'text-negative',
                   )}
                 >
-                  {untouched ? '—' : money(row.net, { sign: true })}
+                  {untouched ? '—' : privateMode ? '••••' : money(row.net, { sign: true })}
                 </span>
               </button>
 
@@ -104,6 +117,7 @@ export function IncomeSheet({ open, onClose, pending }: { open: boolean; onClose
                   month={row.month}
                   laterMonths={months.filter((m) => m > row.month)}
                   entries={row.entries}
+                  privateMode={privateMode}
                 />
               )}
             </li>
@@ -129,10 +143,12 @@ function MonthEntries({
   month,
   laterMonths,
   entries,
+  privateMode = false,
 }: {
   month: MonthKey
   laterMonths: MonthKey[]
   entries: Transaction[]
+  privateMode?: boolean
 }) {
   const { dispatch } = useStore()
   const remove = useTransactionDelete()
@@ -173,7 +189,7 @@ function MonthEntries({
         <ul className="space-y-1">
           {entries.map((entry) => (
             <li key={entry.id}>
-              <TransactionItem transaction={entry} onDelete={() => remove(entry)} />
+              <TransactionItem transaction={entry} hideAmount={privateMode} onDelete={() => remove(entry)} />
             </li>
           ))}
         </ul>

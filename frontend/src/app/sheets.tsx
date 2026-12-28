@@ -1,5 +1,7 @@
 import { useExplore } from './ExploreContext'
+import { usePrivacyMode } from './usePrivacy'
 import { navigateTo } from './navigation'
+import type { PaywallTrigger } from '../billing/types'
 import {
   createContext,
   lazy,
@@ -60,6 +62,9 @@ const TransactionsSheet = lazy(() =>
     default: m.TransactionsSheet,
   })),
 )
+const PaywallSheet = lazy(() =>
+  import('./PaywallSheet').then((m) => ({ default: m.PaywallSheet })),
+)
 
 export interface TransactionQuery {
   category?: CategoryId
@@ -87,6 +92,7 @@ interface SheetApi {
   openStatement: (statementId: string) => void
   openRewards: () => void
   openTransactions: (query?: TransactionQuery) => void
+  openPaywall: (trigger?: PaywallTrigger) => void
 }
 
 const SheetContext = createContext<SheetApi | null>(null)
@@ -117,10 +123,12 @@ function TransactionsQueryHost({
   query,
   onClose,
   pending,
+  privateMode,
 }: {
   query: TransactionQuery
   onClose: () => void
   pending?: ReactNode
+  privateMode: boolean
 }) {
   const { transactions } = useFinancialData()
   const { visible } = useDerivedAnalytics()
@@ -147,12 +155,14 @@ function TransactionsQueryHost({
       title={title}
       transactions={rows}
       pending={pending}
+      privateMode={privateMode}
     />
   )
 }
 
 export function SheetProvider({ children }: { children: ReactNode }) {
   const { stopExplore } = useExplore()
+  const [privateMode] = usePrivacyMode()
   const { filters, historyReady, loadedPeriods, requestPeriod } = usePeriodStore()
   const [importOpen, setImportOpen] = useState(false)
   const [importCardId, setImportCardId] = useState<string | undefined>()
@@ -178,9 +188,10 @@ export function SheetProvider({ children }: { children: ReactNode }) {
   const [budgetsOpen, setBudgetsOpen] = useState(false)
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [rewardsOpen, setRewardsOpen] = useState(false)
+  const [paywallTrigger, setPaywallTrigger] = useState<PaywallTrigger | null>(null)
   const [txQuery, setTxQuery] = useState<TransactionQuery | null>(null)
   const sharedImport = useSharedPdfImport()
-  const sharedReady = !importOpen && !entryOpen && !accountOpen && !incomeOpen && !budgetsOpen && !archiveOpen && !rewardsOpen && !txQuery
+  const sharedReady = !importOpen && !entryOpen && !accountOpen && !incomeOpen && !budgetsOpen && !archiveOpen && !rewardsOpen && !paywallTrigger && !txQuery
   const sheetPeriod = incomeOpen || archiveOpen || rewardsOpen || txQuery?.overall
     ? 'all' : txQuery ? filters.month : null
   const sheetReady = !sheetPeriod || historyReady || loadedPeriods.has(sheetPeriod)
@@ -207,6 +218,10 @@ export function SheetProvider({ children }: { children: ReactNode }) {
     (query?: TransactionQuery) => { stopExplore(); setTxQuery(query ?? {}) },
     [stopExplore],
   )
+  const openPaywall = useCallback(
+    (trigger: PaywallTrigger = 'settings') => { setPaywallTrigger(trigger) },
+    [],
+  )
 
   const api = useMemo<SheetApi>(
     () => ({
@@ -223,6 +238,7 @@ export function SheetProvider({ children }: { children: ReactNode }) {
       openStatement,
       openRewards,
       openTransactions,
+      openPaywall,
     }),
     [
       openEntry,
@@ -238,6 +254,7 @@ export function SheetProvider({ children }: { children: ReactNode }) {
       openStatement,
       openRewards,
       openTransactions,
+      openPaywall,
     ],
   )
 
@@ -259,15 +276,15 @@ export function SheetProvider({ children }: { children: ReactNode }) {
         />
       )}
 
-      <ImportSheet open={importOpen} onClose={() => setImportOpen(false)} initialCardId={importCardId} repairStatementId={repairStatementId} />
-      {sharedImport.delivery && <ImportSheet key={sharedImport.delivery.id} open={sharedReady} onClose={sharedImport.finish} sharedFiles={sharedImport.delivery.files} />}
+      <ImportSheet open={importOpen} onClose={() => setImportOpen(false)} initialCardId={importCardId} repairStatementId={repairStatementId} privateMode={privateMode} />
+      {sharedImport.delivery && <ImportSheet key={sharedImport.delivery.id} open={sharedReady} onClose={sharedImport.finish} sharedFiles={sharedImport.delivery.files} privateMode={privateMode} />}
 
       <Suspense fallback={null}>
         {accountOpen && (
           <AccountSheet open onClose={() => setAccountOpen(false)} />
         )}
         {incomeOpen && (
-          <IncomeSheet open onClose={() => setIncomeOpen(false)} pending={pending} />
+          <IncomeSheet open onClose={() => setIncomeOpen(false)} pending={pending} privateMode={privateMode} />
         )}
         {budgetsOpen && (
           <BudgetSheet open onClose={() => setBudgetsOpen(false)} />
@@ -277,6 +294,7 @@ export function SheetProvider({ children }: { children: ReactNode }) {
             open
             onClose={() => setArchiveOpen(false)}
             pending={pending}
+            privateMode={privateMode}
             onShowPeriod={() => {
               setArchiveOpen(false)
               navigateTo('overview')
@@ -284,13 +302,17 @@ export function SheetProvider({ children }: { children: ReactNode }) {
           />
         )}
         {rewardsOpen && (
-          <RewardsSheet open onClose={() => setRewardsOpen(false)} pending={pending} />
+          <RewardsSheet open onClose={() => setRewardsOpen(false)} pending={pending} privateMode={privateMode} />
+        )}
+        {paywallTrigger !== null && (
+          <PaywallSheet open trigger={paywallTrigger} privateMode={privateMode} onClose={() => setPaywallTrigger(null)} />
         )}
         {txQuery !== null && (
           <TransactionsQueryHost
             query={txQuery}
             onClose={() => setTxQuery(null)}
             pending={pending}
+            privateMode={privateMode}
           />
         )}
       </Suspense>

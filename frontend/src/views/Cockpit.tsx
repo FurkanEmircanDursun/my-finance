@@ -28,6 +28,8 @@ import { Meter } from '../ui/primitives'
 import { TransactionItem } from '../ui/TransactionItem'
 import { MerchantBadge } from '../ui/MerchantBadge'
 import { CashflowSankey, buildMonthlySankeySeries } from '../ui/CashflowSankey'
+import { ProGate } from '../ui/ProGate'
+import { useBilling } from '../billing/BillingContext'
 import { useOverviewModel } from './useOverviewModel'
 import './cockpit.css'
 
@@ -38,7 +40,8 @@ export function Cockpit({
   onNavigate: (view: ViewId, id?: string) => void
   privateMode: boolean
 }) {
-  const { openEntry, openIncomeEntry, openImport, openTransactions } = useSheets()
+  const { openEntry, openIncomeEntry, openImport, openTransactions, openPaywall } = useSheets()
+  const { isFeatureUnlocked } = useBilling()
   const { profile } = useFinancialData()
   const { overall } = useDerivedAnalytics()
   const mobile = useMobileWorkspace()
@@ -56,6 +59,7 @@ export function Cockpit({
     upcoming,
     today,
   } = useOverviewModel()
+  const sankeyLocked = !demo && !isFeatureUnlocked('sankey')
 
   const recent = useMemo(
     () =>
@@ -178,16 +182,31 @@ export function Cockpit({
       </header>
 
       {demo && (
-        <div className="cockpit-demo">
-          <p>Örnek bütçe görünümü. Bu kayıtlar hesabına yazılmaz.</p>
-          <button
-            type="button"
-            className="cockpit-demo__close"
-            aria-label="Örnek bütçeyi kapat"
-            onClick={() => setDemo(false)}
-          >
-            Kapat <X size={14} aria-hidden="true" />
-          </button>
+        <div className="cockpit-demo" role="region" aria-label="Örnek bütçe görünümü">
+          <div className="cockpit-demo__copy">
+            <strong>Örnek bütçe</strong>
+            <p>Gerçek verilerine hazır olduğunda ilk PDF ekstreni aktarabilirsin; örnek kayıtlar hesabına yazılmaz.</p>
+          </div>
+          <div className="cockpit-demo__actions">
+            <button
+              type="button"
+              className="primary-button cockpit-demo__cta"
+              onClick={uploadStatement}
+            >
+              <Upload size={15} aria-hidden="true" /> Kendi ekstreni yükle
+            </button>
+            <button
+              type="button"
+              className="cockpit-demo__close"
+              aria-label="Örnek bütçeyi kapat"
+              onClick={() => {
+                hapticTap()
+                setDemo(false)
+              }}
+            >
+              Kapat <X size={14} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -266,6 +285,7 @@ export function Cockpit({
                 />
               </div>
               <span
+                data-masked={privateMode ? 'true' : undefined}
                 className={`num cockpit-strip__pct ${
                   ratioTone === 'negative'
                     ? 'is-negative'
@@ -325,7 +345,7 @@ export function Cockpit({
                 <strong>Varlıklar</strong>
                 <small>{portfolioSummary.count} birikim kalemi</small>
               </span>
-              <span className="cockpit-pulse-link__value num">
+              <span className="cockpit-pulse-link__value num" data-masked={privateMode ? 'true' : undefined}>
                 {privateMode
                   ? '••••'
                   : portfolioSummary.total !== null
@@ -356,19 +376,27 @@ export function Cockpit({
           </div>
 
           {sankeySeries.inflows.length > 0 && sankeySeries.outflows.length > 0 ? (
-            <CashflowSankey
-              inflows={sankeySeries.inflows}
-              outflows={sankeySeries.outflows}
-              totalLabel={income > 0 ? 'Toplam gelir akışı' : 'Toplam harcama akışı'}
-              privateMode={privateMode}
-              compact={mobile}
-              sample={demo}
-              onSelectOutflow={(item) => {
-                if (item.categoryId && !demo) {
-                  openTransactions({ category: item.categoryId })
-                }
-              }}
-            />
+            <ProGate
+              locked={sankeyLocked}
+              title="Etkileşimli nakit akışı"
+              summary="Gelirden kira, abonelik ve harcamalara giden tüm akışı tek bakışta izle."
+              trigger="sankey"
+              onUnlock={openPaywall}
+            >
+              <CashflowSankey
+                inflows={sankeySeries.inflows}
+                outflows={sankeySeries.outflows}
+                totalLabel={income > 0 ? 'Toplam gelir akışı' : 'Toplam harcama akışı'}
+                privateMode={privateMode}
+                compact={mobile}
+                sample={demo}
+                onSelectOutflow={(item) => {
+                  if (item.categoryId && !demo) {
+                    openTransactions({ category: item.categoryId })
+                  }
+                }}
+              />
+            </ProGate>
           ) : (
             <div className="cockpit-onboard-empty">
               <div className="cockpit-onboard-empty__steps">
@@ -376,13 +404,13 @@ export function Cockpit({
                   <span className="cockpit-step-badge" aria-hidden="true">
                     <FileText size={15} />
                   </span>
-                  <span>Banka uygulamandan PDF ekstreni indir veya Neta’ya paylaş</span>
+                  <span>10 Türk bankası PDF ekstresini indir veya banka uygulamasından Paylaş → Neta ile gönder</span>
                 </div>
                 <div>
                   <span className="cockpit-step-badge" aria-hidden="true">
                     <LockKeyhole size={15} />
                   </span>
-                  <span>İşlemler %100 cihazında ayrıştırılır; banka şifresi gerekmez</span>
+                  <span>İşlemler %100 cihazında kuruşuna kadar doğrulanır; banka şifresi gerekmez</span>
                 </div>
               </div>
               <div className="cockpit-onboard-empty__cta">
@@ -590,7 +618,7 @@ export function Cockpit({
                       <strong>{formatRecurringLabel(item.label)}</strong>
                       <small>{item.cadenceLabel} · {item.occurrences} kez</small>
                     </span>
-                    <strong className="cockpit-sub-row__amount num">
+                    <strong className="cockpit-sub-row__amount num" data-masked={privateMode ? 'true' : undefined}>
                       {privateMode ? '••••' : money2(item.lastAmount)}
                     </strong>
                   </button>

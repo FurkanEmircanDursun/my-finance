@@ -45,6 +45,12 @@ export function ReleaseEntryGate({ children, deletionRequested }: { children: Re
     if (linkUid && authUser?.uid === linkUid && !authUser.isAnonymous) complete()
   }, [authUser, complete, linkUid])
 
+  useEffect(() => {
+    if (!entered && authReady && !isNative() && !authUser && !deletionRequested) {
+      complete()
+    }
+  }, [entered, authReady, authUser, deletionRequested, complete])
+
   const enter = async () => {
     if (running.current) return
     if (authUser?.isAnonymous) {

@@ -3,7 +3,6 @@ import {
   ArrowRight,
   CalendarClock,
   Check,
-  ChevronDown,
   Coins,
   CreditCard,
   Eye,
@@ -692,7 +691,7 @@ export function WebLanding({
                       </strong>
                       <small>App Store ve Google Play</small>
                     </div>
-                    <a className="inline-flex min-h-11 items-center text-label text-accent-text underline underline-offset-4" href="/neta#neta-ac">Yayın durumu</a>
+                    <a className="inline-flex min-h-11 items-center text-label text-accent-text underline underline-offset-4" href="/#platformlar">Mağaza bağlantıları</a>
                   </div>
                 </div>
               </div>
@@ -706,15 +705,12 @@ export function WebLanding({
             <div className="neta-landing__section-head">
               <h2>Aklındaki temel soruların net yanıtları.</h2>
             </div>
-            <div className="neta-landing__faq">
+            <div className="grid gap-4 md:grid-cols-2">
               {FAQS.map((item) => (
-                <details key={item.q}>
-                  <summary>
-                    <span>{item.q}</span>
-                    <ChevronDown size={17} className="shrink-0 text-muted" aria-hidden="true" />
-                  </summary>
-                  <p>{item.a}</p>
-                </details>
+                <article key={item.q} className="neta-surface p-5">
+                  <h3 className="text-body font-semibold text-ink">{item.q}</h3>
+                  <p className="mt-2 text-label leading-relaxed text-muted">{item.a}</p>
+                </article>
               ))}
             </div>
           </div>

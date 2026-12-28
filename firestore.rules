@@ -21,6 +21,10 @@ service cloud.firestore {
     // versions, so _u and historical dates cannot equal request.time.
     // pushDevices: token, enabled, hour, timeZone, updatedAt: server timestamp.
     // notificationDeliveries: server-only; Admin SDK access is governed by IAM.
+    // users/{uid}/meta/entitlement: owner-readable, server-only RevenueCat
+    // entitlement state; all client creates, updates, and deletes denied.
+    // billingWebhookEvents/{eventId}: server-only webhook idempotency store;
+    // all client reads and writes denied. Admin SDK access is governed by IAM.
     // Compatibility boundary: nested profile/history/ignored-row arrays remain
     // bounded lists. Rules do not validate every nested array member; ownership
     // never depends on their content. See the security verification document.
@@ -239,8 +243,15 @@ service cloud.firestore {
       allow update: if isOwner(uid) && isValidCategoryRule(request.resource.data) &&
         preservesLiveFields(['merchant']) && allowsAccountWrites(uid);
     }
+    match /users/{uid}/meta/entitlement {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
     match /users/{uid}/meta/{id} {
-      allow read, delete: if isOwner(uid);
+      // Keep read unconstrained by id so collection queries on users/{uid}/meta
+      // (used by onSnapshot) continue to succeed; exclude 'entitlement' from delete.
+      allow read: if isOwner(uid);
+      allow delete: if isOwner(uid) && id != 'entitlement';
       allow create, update: if isOwner(uid) &&
         ((id == 'profile' && isValidProfile(request.resource.data)) ||
          (id == 'prefs' && isValidPreferences(request.resource.data))) && allowsAccountWrites(uid);

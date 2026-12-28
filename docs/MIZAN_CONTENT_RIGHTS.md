@@ -4,8 +4,8 @@
 
 ### Marka ve mağaza medyası
 
-- Neta işareti projede üretilmiş `frontend/public/favicon.svg` çizimidir. Kaynak kaydı dış görsel kullanılmadığını belirtir. Aynı işaret iOS ve Android uygulama ikonlarına ve açılış varlıklarına dönüştürülür. Bu kayıt, Neta adının tescil durumuna ilişkin bir beyan içermez. [Görsel kaynak kaydı](../frontend/public/mizan-assets.provenance.json) · [Simge üretimi](../frontend/scripts/generate-ios-brand-assets.mjs)
-- Kaynak ağacındaki eski banka SVG'leri 4.0.0 arayüzüne içe aktarılmıyor ve denetlenen web/Android paketinde yer almıyor. Banka adları kart veya desteklenen PDF biçimini tanımlayan metin olarak kullanılıyor. İnceleme PDF'i ve mağaza örnek bütçesi sentetik. Ekran görüntüleri gerçek kullanıcı, banka logosu veya hesap kimliği içermeyen örnek bütçe akışından alınır. [Mağaza görselleri](../store_release/MEDIA.md) · [Sentetik inceleme ekstresi](../store_release/mizan-ornek-ekstre.pdf)
+- Neta işareti projede üretilmiş `frontend/public/favicon.svg` çizimidir. Kaynak kaydı dış görsel kullanılmadığını belirtir. Aynı işaret iOS ve Android uygulama ikonlarına ve açılış varlıklarına dönüştürülür. Bu kayıt, Neta adının tescil durumuna ilişkin bir beyan içermez. [Görsel kaynak kaydı](../frontend/public/neta-assets.provenance.json) · [Simge üretimi](../frontend/scripts/generate-ios-brand-assets.mjs)
+- Kaynak ağacındaki eski banka SVG'leri 4.0.0 arayüzüne içe aktarılmıyor ve denetlenen web/Android paketinde yer almıyor. Banka adları kart veya desteklenen PDF biçimini tanımlayan metin olarak kullanılıyor. İnceleme PDF'i ve mağaza örnek bütçesi sentetik. Ekran görüntüleri gerçek kullanıcı, banka logosu veya hesap kimliği içermeyen örnek bütçe akışından alınır. [Mağaza görselleri](../store_release/MEDIA.md) · [Sentetik inceleme ekstresi](../store_release/neta-ornek-ekstre.pdf)
 - Uygulamadaki Geist fontu OFL-1.1 lisanslı bağımlılıktır. [Geist lisansı](https://github.com/vercel/geist-font/blob/main/OFL.txt)
 
 ### Kur ve metal verileri

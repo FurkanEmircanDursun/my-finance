@@ -27,6 +27,11 @@ const publicDocuments = new Map(hosting.rewrites
 function rewritePublicDocument(request: IncomingMessage, _response: ServerResponse, next: () => void) {
   const requestPath = request.url ?? '/'
   const pathname = requestPath.split('?', 1)[0]
+  if (pathname === '/app' || pathname.startsWith('/app/')) {
+    request.url = '/index.html' + requestPath.slice(pathname.length)
+    next()
+    return
+  }
   const destination = publicDocuments.get(pathname)
   if (destination) request.url = destination + requestPath.slice(pathname.length)
   next()
@@ -60,6 +65,7 @@ export default defineConfig({
           if (id.includes('pdfjs-dist')) return 'pdf'
           if (id.includes('tesseract')) return 'ocr'
           if (id.includes('recharts') || id.includes('d3-') || id.includes('victory')) return 'charts'
+          if (id.includes('@revenuecat')) return 'revenuecat'
           if (id.includes('@firebase/performance') || id.includes('firebase/performance')) return 'firebase-performance'
           // Auth and Firestore are separate chunks: asking "who is signed in?"
           // at start-up needs only the first, and the database client (the

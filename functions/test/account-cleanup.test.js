@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { AccountCleanupError, executeAccountCleanup, MAX_RECENT_AUTH_SECONDS } from '../src/account-cleanup.js'
+import { AccountCleanupError, executeAccountCleanup, MAX_RECENT_AUTH_SECONDS, resolveEnforceAppCheck } from '../src/account-cleanup.js'
 
 const NOW = 1_795_000_000
 
@@ -114,6 +114,16 @@ test('rejects cleanup before touching state if the signed-in account changed', a
     }),
     (error) => error instanceof AccountCleanupError && error.code === 'permission-denied',
   )
+})
+
+test('enforces App Check fail-closed by default outside the local emulator', () => {
+  assert.equal(resolveEnforceAppCheck({}), true)
+  assert.equal(resolveEnforceAppCheck({ MIZAN_ENFORCE_APP_CHECK: 'true' }), true)
+  assert.equal(resolveEnforceAppCheck({ MIZAN_ENFORCE_APP_CHECK: '1' }), true)
+  assert.equal(resolveEnforceAppCheck({ MIZAN_ENFORCE_APP_CHECK: '' }), true)
+  assert.equal(resolveEnforceAppCheck({ FUNCTIONS_EMULATOR: 'true' }), false)
+  assert.equal(resolveEnforceAppCheck({ FUNCTIONS_EMULATOR: 'true', MIZAN_ENFORCE_APP_CHECK: 'true' }), false)
+  assert.equal(resolveEnforceAppCheck({ MIZAN_ENFORCE_APP_CHECK: 'false' }), false)
 })
 
 test('retains the Auth account when a Storage cleanup fails for a real bucket', async () => {

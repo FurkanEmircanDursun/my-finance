@@ -12,7 +12,17 @@ import { useStore } from '../store/AppStore'
  * back this period, where it came from (the automatic-bill bonus, a campaign, the
  * shopping itself), and what it was spent on.
  */
-export function RewardsSheet({ open, onClose, pending }: { open: boolean; onClose: () => void; pending?: ReactNode }) {
+export function RewardsSheet({
+  open,
+  onClose,
+  pending,
+  privateMode = false,
+}: {
+  open: boolean
+  onClose: () => void
+  pending?: ReactNode
+  privateMode?: boolean
+}) {
   const { state } = useStore()
   const { filters, statements, transactions } = state
 
@@ -35,7 +45,7 @@ export function RewardsSheet({ open, onClose, pending }: { open: boolean; onClos
       ) : (
         <div className="space-y-8">
           {report.programmes.map((programme) => (
-            <RewardsCard key={`${programme.bank}|${programme.programme}`} programme={programme} />
+            <RewardsCard key={`${programme.bank}|${programme.programme}`} programme={programme} privateMode={privateMode} />
           ))}
           <p className="text-label text-faint">
             Bonus ve Chip-para lira değerindedir (ekstrede "Bonus (TL)" ve "Chip-para" olarak yazar). Harcama

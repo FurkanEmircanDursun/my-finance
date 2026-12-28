@@ -21,17 +21,19 @@ export function TransactionsSheet({
   title,
   transactions,
   pending,
+  privateMode = false,
 }: {
   open: boolean
   onClose: () => void
   title: string
   transactions: Transaction[]
   pending?: ReactNode
+  privateMode?: boolean
 }) {
   const { openEntry } = useSheets()
   return (
     <FlowScreen open={open} onClose={onClose} title={title} size="wide" pending={pending}>
-      <TransactionList transactions={transactions} onAdd={openEntry} />
+      <TransactionList transactions={transactions} onAdd={openEntry} privateMode={privateMode} />
     </FlowScreen>
   )
 }

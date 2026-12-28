@@ -23,6 +23,7 @@ const FOCUSABLE = 'button, [href], input:not([type="hidden"]), select, textarea,
 const openStack: { layer: HTMLElement; dismiss: () => void }[] = []
 const legacyInert = new Map<HTMLElement, { ariaHidden: string | null; inert: boolean }>()
 const SHEET_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+const MODAL_EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
 const SHEET_SPRING_EASE = 'linear(0, 0.44 14%, 0.96 34%, 1.03 52%, 0.99 74%, 1)'
 const SHEET_DISMISS_VELOCITY = 0.42
 const SHEET_DRAG_START_PX = 6
@@ -221,7 +222,7 @@ function useSheetDragDismiss({
       if (backdrop?.animate && backdrop.style.opacity) {
         backdrop.animate(
           [{ opacity: backdrop.style.opacity }, { opacity: '1' }],
-          { duration: 200, easing: 'ease-out' },
+          { duration: 200, easing: MODAL_EASE_OUT },
         )
       }
       snapAnimation.current = anim
@@ -397,7 +398,7 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
         : [{ opacity: 1, transform: 'translateY(0px) scale(1)' }, { opacity: 0, transform: 'translateY(6px) scale(.97)' }]
     const animation = target.animate(exitKeyframes, {
       duration: mobileSheet || fullscreen ? 190 : 150,
-      easing: mobileSheet || fullscreen ? SHEET_EASE : 'ease-out',
+      easing: mobileSheet || fullscreen ? SHEET_EASE : MODAL_EASE_OUT,
       fill: 'forwards',
     })
     exitAnimation.current = animation

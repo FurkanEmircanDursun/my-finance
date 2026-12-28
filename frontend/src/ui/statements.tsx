@@ -25,9 +25,11 @@ export function worstStatus(statuses: readonly ReconStatus[]): ReconStatus | nul
 export function ReconciliationBadge({
   reconciliation,
   compact,
+  privateMode = false,
 }: {
   reconciliation?: Reconciliation
   compact?: boolean
+  privateMode?: boolean
 }) {
   const status: ReconStatus = reconciliation?.status ?? 'unverified'
   const delta = reconciliation?.delta ?? null
@@ -43,9 +45,12 @@ export function ReconciliationBadge({
 
   if (status === 'mismatch' && delta !== null) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-label font-semibold text-negative">
+      <span
+        className="inline-flex items-center gap-1.5 text-label font-semibold text-negative"
+        data-masked={privateMode ? 'true' : undefined}
+      >
         <AlertTriangle size={14} className="shrink-0" />
-        {money2(Math.abs(delta))} {delta > 0 ? 'fazla okundu' : 'eksik okundu'}
+        {privateMode ? '••••' : money2(Math.abs(delta))} {delta > 0 ? 'fazla okundu' : 'eksik okundu'}
       </span>
     )
   }
@@ -59,7 +64,13 @@ export function ReconciliationBadge({
 }
 
 /** The arithmetic behind the badge, for the person who wants to see it. */
-export function ReconciliationTable({ reconciliation }: { reconciliation: Reconciliation }) {
+export function ReconciliationTable({
+  reconciliation,
+  privateMode = false,
+}: {
+  reconciliation: Reconciliation
+  privateMode?: boolean
+}) {
   const rows: Array<[string, number | null, string?]> = [
     ['Ekstredeki dönem borcu', reconciliation.printedDebt],
     ['Önceki dönemden devir', reconciliation.previousBalance, '−'],
@@ -76,19 +87,22 @@ export function ReconciliationTable({ reconciliation }: { reconciliation: Reconc
             {sign && <span className="mr-1.5 inline-block w-3 text-faint">{sign}</span>}
             {label}
           </dt>
-          <dd className="num text-label text-ink">{value === null ? '—' : money2(value)}</dd>
+          <dd className="num text-label text-ink" data-masked={privateMode && value !== null ? 'true' : undefined}>
+            {value === null ? '—' : privateMode ? '••••' : money2(value)}
+          </dd>
         </div>
       ))}
       {reconciliation.delta !== null && (
         <div className="flex items-baseline justify-between gap-3 border-t border-line pt-1">
           <dt className="text-label font-semibold text-ink">Fark</dt>
           <dd
+            data-masked={privateMode ? 'true' : undefined}
             className={clsx(
               'num text-label font-semibold',
               reconciliation.delta === 0 ? 'text-positive' : 'text-negative',
             )}
           >
-            {money2(reconciliation.delta)}
+            {privateMode ? '••••' : money2(reconciliation.delta)}
           </dd>
         </div>
       )}

@@ -13,6 +13,9 @@ import { monthLabel, todayKey } from '../core/date'
 import type { CategoryId } from '../domain/categories'
 import { useDerivedAnalytics, useFinancialData, usePeriodStore } from '../store/AppStore'
 import { useSheets } from '../app/sheets'
+import { useExplore } from '../app/ExploreContext'
+import { useBilling } from '../billing/BillingContext'
+import { ProGate } from '../ui/ProGate'
 import { useNavigationEntry, type AppRoute } from '../app/navigation'
 import { hapticTap } from '../platform/haptics'
 import { BudgetBalanceSection } from './future/BudgetBalanceSection'
@@ -51,7 +54,12 @@ export function FutureView({ privateMode = false }: { privateMode?: boolean }) {
     openBudgets,
     openIncome,
     openTransactions,
+    openPaywall,
   } = useSheets()
+  const { exploring } = useExplore()
+  const { isFeatureUnlocked } = useBilling()
+  const whatIfLocked = !exploring && !isFeatureUnlocked('what_if')
+  const smartBudgetsLocked = !exploring && !isFeatureUnlocked('smart_budgets')
   const entry = useNavigationEntry()
   const requestedSection = entry.route.view === 'future' ? entry.route.futureSection : undefined
   const sectionByEntry = useRef(new Map<string, PlanSection>())
@@ -94,6 +102,10 @@ export function FutureView({ privateMode = false }: { privateMode?: boolean }) {
 
   const applyAllSmartBudgets = () => {
     if (!smartBudgets.suggestions.length) return
+    if (smartBudgetsLocked) {
+      openPaywall('smart_budgets')
+      return
+    }
     hapticTap()
     const previousBudgets = profile.budgets
     const previousLimit = profile.spendingLimit
@@ -319,12 +331,20 @@ export function FutureView({ privateMode = false }: { privateMode?: boolean }) {
             </section>
           )}
 
-          <WhatIfScenarioBridge
-            goal={goal}
-            monthlyIncome={income}
-            monthlySpend={spend}
-            privateMode={privateMode}
-          />
+          <ProGate
+            locked={whatIfLocked}
+            title="What-If senaryo köprüsü"
+            summary="Gelir, tasarruf ve ek ödeme değişimlerinin 12 aylık etkisini canlı şelale grafiğinde ölç."
+            trigger="what_if"
+            onUnlock={openPaywall}
+          >
+            <WhatIfScenarioBridge
+              goal={goal}
+              monthlyIncome={income}
+              monthlySpend={spend}
+              privateMode={privateMode}
+            />
+          </ProGate>
 
           {hasForecast && (forecast.totalIn > 0 || forecast.hasOpeningBalance) ? (
             <FutureDisclosure

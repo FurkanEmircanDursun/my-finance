@@ -62,7 +62,7 @@ After Apple finishes processing the build:
 - Attach build to `Mizan Dahili Test` (TestFlight) and the App Store Connect version draft.
 - Verify **Export Compliance** (`ITSAppUsesNonExemptEncryption=false`, standard HTTPS / Web Crypto / PDF).
 - Verify **Content Rights Information** (previous blocker in 3.2.1 — use `docs/MIZAN_CONTENT_RIGHTS.md` and `docs/ASSET_DATA_SOURCES.md`).
-- Attach `store_release/mizan-ornek-ekstre.pdf` and paste the review notes from `store_release/REVIEW_AND_TESTFLIGHT.md`.
+- Attach `store_release/neta-ornek-ekstre.pdf` and paste the review notes from `store_release/REVIEW_AND_TESTFLIGHT.md`.
 - Confirm review demo account credentials work without OTP.
 
 ## 5. Post-Release Handoff

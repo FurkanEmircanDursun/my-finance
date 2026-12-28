@@ -104,7 +104,15 @@ function Figure({
   )
 }
 
-export function RewardsSection({ report, onOpen }: { report: RewardsReport; onOpen: () => void }) {
+export function RewardsSection({
+  report,
+  onOpen,
+  privateMode = false,
+}: {
+  report: RewardsReport
+  onOpen: () => void
+  privateMode?: boolean
+}) {
   if (report.programmes.length === 0) return null
   return (
     <ul className="-mx-2">
@@ -119,13 +127,15 @@ export function RewardsSection({ report, onOpen }: { report: RewardsReport; onOp
               <span className="block truncate text-body font-medium text-ink">
                 {programme.bank} {programme.programme}
               </span>
-              <span className="num mt-0.5 block text-label text-muted">
-                +{money2(programme.earned)} kazanıldı · −{money2(programme.spent)} harcandı
+              <span className="num mt-0.5 block text-label text-muted" data-masked={privateMode ? 'true' : undefined}>
+                {privateMode
+                  ? '•••• kazanıldı · •••• harcandı'
+                  : `+${money2(programme.earned)} kazanıldı · −${money2(programme.spent)} harcandı`}
               </span>
             </span>
             <span className="shrink-0 text-right">
-              <span className="num block text-body font-semibold text-gold">
-                {programme.balance === null ? '—' : money2(programme.balance)}
+              <span className="num block text-body font-semibold text-gold" data-masked={privateMode ? 'true' : undefined}>
+                {programme.balance === null ? '—' : privateMode ? '••••' : money2(programme.balance)}
               </span>
               <span className="block text-label text-faint">kalan</span>
             </span>

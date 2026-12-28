@@ -19,6 +19,16 @@
 export const MAX_RECENT_AUTH_SECONDS = 15 * 60
 const SAFE_UID_RE = /^[A-Za-z0-9:_-]{1,128}$/
 
+/**
+ * Fail-closed App Check enforcement policy for callable functions.
+ * Enabled by default in production; disabled automatically in the local
+ * Functions emulator or only when explicitly opted out with 'false'.
+ */
+export function resolveEnforceAppCheck(env = process.env) {
+  if (env?.FUNCTIONS_EMULATOR === 'true') return false
+  return env?.MIZAN_ENFORCE_APP_CHECK !== 'false'
+}
+
 export class AccountCleanupError extends Error {
   constructor(code, message) {
     super(message)

@@ -51,7 +51,7 @@
     },
     "update_message": {
       "defaultValue": {
-        "value": "Mizan’ın yeni sürümündeki iyileştirmelerle devam et."
+        "value": "Neta’nın yeni sürümündeki iyileştirmelerle devam et."
       },
       "description": "Güncelleme pop-up'ında düz metin olarak gösterilen, en fazla 500 karakterlik açıklama.",
       "valueType": "STRING"
@@ -123,6 +123,26 @@
       },
       "description": "Bakım modu açıkken kullanıcıya gösterilecek en fazla 500 karakterlik düz metin açıklaması.",
       "valueType": "STRING"
+    },
+    "billing_enforcement_enabled": {
+      "defaultValue": { "value": "false" },
+      "description": "Neta Pro ücretsiz limitlerini ve Pro özellik kapılarını etkinleştirir. Mağaza ürünleri onaylanana kadar false tutulur.",
+      "valueType": "BOOLEAN"
+    },
+    "paywall_offering_id": {
+      "defaultValue": { "value": "default" },
+      "description": "Paywall ekranında gösterilecek aktif RevenueCat Offering lookup key değeri.",
+      "valueType": "STRING"
+    },
+    "paywall_lifetime_enabled": {
+      "defaultValue": { "value": "true" },
+      "description": "Sınırlı süreli Ömür Boyu Kurucu Paketi seçeneğinin paywall'da görünmesini kontrol eder.",
+      "valueType": "BOOLEAN"
+    },
+    "billing_grandfathered_before_ms": {
+      "defaultValue": { "value": "0" },
+      "description": "0'dan büyük olduğunda bu Unix ms zamanından önce açılan erken kullanıcı hesaplarına otomatik Neta Pro hakkı tanır.",
+      "valueType": "NUMBER"
     }
   }
 }

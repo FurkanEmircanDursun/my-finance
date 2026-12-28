@@ -29,6 +29,9 @@ export function ImportResultSummary({
   offers,
   fileForName,
   resultHeading,
+  privateMode = false,
+  showPostImportProOffer = false,
+  onOpenPaywall,
   onPreviewFile,
   onOpenStatement,
   onDismissOffer,
@@ -40,6 +43,9 @@ export function ImportResultSummary({
   offers: readonly Statement[]
   fileForName: (name: string) => File | undefined
   resultHeading: RefObject<HTMLParagraphElement>
+  privateMode?: boolean
+  showPostImportProOffer?: boolean
+  onOpenPaywall?: () => void
   onPreviewFile: (file: File, subtitle?: string) => void
   onOpenStatement: (statementId: string) => void
   onDismissOffer: (statement: Statement) => void
@@ -140,8 +146,8 @@ export function ImportResultSummary({
 
         <div className="grid grid-cols-3 gap-2">
           <div className="min-w-0 rounded-[var(--radius)] border border-line bg-raised px-2.5 py-2 sm:px-3">
-            <span className="block truncate text-[11px] font-medium uppercase tracking-wide text-faint">
-              Yeni İşlem
+            <span className="block truncate text-label font-medium text-faint">
+              Yeni işlem
             </span>
             <strong
               className={clsx(
@@ -153,15 +159,15 @@ export function ImportResultSummary({
             </strong>
           </div>
           <div className="min-w-0 rounded-[var(--radius)] border border-line bg-raised px-2.5 py-2 sm:px-3">
-            <span className="block truncate text-[11px] font-medium uppercase tracking-wide text-faint">
-              Zaten Yüklü
+            <span className="block truncate text-label font-medium text-faint">
+              Zaten yüklü
             </span>
             <strong className="num mt-0.5 block text-body font-semibold text-ink">
               {count(alreadyImportedOutcomes.length)}
             </strong>
           </div>
           <div className="min-w-0 rounded-[var(--radius)] border border-line bg-raised px-2.5 py-2 sm:px-3">
-            <span className="block truncate text-[11px] font-medium uppercase tracking-wide text-faint">
+            <span className="block truncate text-label font-medium text-faint">
               Aktarılamayan
             </span>
             <strong
@@ -212,15 +218,15 @@ export function ImportResultSummary({
                   {outcome.statement?.summary?.totalDebt != null && (
                     <div className="shrink-0 text-right">
                       <span className="block text-[11px] text-faint">Dönem borcu</span>
-                      <strong className="num text-body font-semibold text-ink">
-                        {money2(outcome.statement.summary.totalDebt)}
+                      <strong className="num text-body font-semibold text-ink" data-masked={privateMode ? 'true' : undefined}>
+                        {privateMode ? '••••' : money2(outcome.statement.summary.totalDebt)}
                       </strong>
                     </div>
                   )}
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
-                  <ReconciliationBadge reconciliation={outcome.statement?.reconciliation} />
+                  <ReconciliationBadge reconciliation={outcome.statement?.reconciliation} privateMode={privateMode} />
                   <div className="flex items-center gap-2">
                     <PreviewButton
                       file={file}
@@ -329,6 +335,24 @@ export function ImportResultSummary({
           onFinished={() => onDismissOffer(statement)}
         />
       ))}
+
+      {showPostImportProOffer && onOpenPaywall && newOutcomes.length > 0 && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-line bg-raised px-4 py-3.5"
+          role="region"
+          aria-label="Neta Pro bilgisi"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="text-body font-medium text-ink">Ekstren mutabakatla doğrulandı</p>
+            <p className="mt-0.5 text-label text-muted">
+              Sınırsız kart, etkileşimli nakit akışı ve faiz radarı için istediğin zaman Neta Pro’yu inceleyebilirsin.
+            </p>
+          </div>
+          <Button size="sm" onClick={onOpenPaywall}>
+            Neta Pro’yu incele
+          </Button>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2 pt-1">
         <Button className="flex-1" onClick={onUploadMore}>

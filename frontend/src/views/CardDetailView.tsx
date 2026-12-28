@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react'
 import { ArrowLeft, ChevronDown, ChevronRight, CreditCard, Gauge, ShieldAlert, Sparkles, Upload } from 'lucide-react'
 import { useStore } from '../store/AppStore'
 import { useSheets } from '../app/sheets'
+import { useExplore } from '../app/ExploreContext'
+import { useBilling } from '../billing/BillingContext'
+import { ProGate } from '../ui/ProGate'
 import { RouteLink } from '../app/RouteLink'
 import { categoryLabel, CATEGORIES, type CategoryId } from '../domain/categories'
 import { spendAmount } from '../domain/types'
@@ -31,6 +34,9 @@ export function CardDetailView({
 }) {
   const { state } = useStore()
   const sheets = useSheets()
+  const { exploring } = useExplore()
+  const { isFeatureUnlocked } = useBilling()
+  const scorecardLocked = !exploring && !isFeatureUnlocked('card_scorecard')
   const remove = useTransactionDelete()
   const periods = useCardPeriods()
   const [activeCat, setActiveCat] = useState<string | null>(null)
@@ -158,6 +164,13 @@ export function CardDetailView({
           </div>
 
           {scorecard && (scorecard.statementCount > 0 || scorecard.feesPaid > 0 || scorecard.rewardsEarned > 0) && (
+            <ProGate
+              locked={scorecardLocked}
+              title="Kart karnesi ve limit sağlığı"
+              summary="Puan kazanımı, faiz/ücret maliyeti ve limit kullanım oranını ayrıntılı izle."
+              trigger="card_scorecard"
+              onUnlock={sheets.openPaywall}
+            >
             <section className="neta-surface space-y-5 p-5" aria-labelledby="card-scorecard-heading">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -344,6 +357,7 @@ export function CardDetailView({
                 </div>
               )}
             </section>
+            </ProGate>
           )}
 
           {period.statements.length > 0 && (
