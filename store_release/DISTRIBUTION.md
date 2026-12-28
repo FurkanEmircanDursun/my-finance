@@ -1,4 +1,4 @@
-# Mizan 3.1.0 dağıtım işlemleri
+# Neta dağıtım işlemleri
 
 Android application ID ve iOS ana bundle ID `com.faraday.followfinance`, iOS paylaşım uzantısı `com.faraday.followfinance.share`. Web ve native sürüm `3.1.0`, Android ve iOS build numarası `35`. Xcode Cloud kendi artan build sayacını kullanırsa ilk dağıtım sayacı mevcut TestFlight build'lerinden büyük olmalı.
 
@@ -16,7 +16,7 @@ Betik web'i derler, Capacitor Android'i eşitler ve imzalı APK/AAB üretir. APK
 
 1. Uygulama [App Store Connect](https://appstoreconnect.apple.com/apps/6838442964) kaydında Xcode Cloud'u aç. İlk çalışma henüz oluşturulmadıysa bir Mac'te `frontend/ios/App/App.xcodeproj` projesini açıp `App` şeması için Xcode'dan ilk kurulumu tamamla. GitHub bağlantısına bu depo için erişim ver.
 2. Sürüm dalı `feature/tokyo-4.0`, Xcode 26 veya daha yeni, `App` şeması. Archive eyleminde **TestFlight and App Store** hazırlanışını seç. Bu seçenek derlemeyi harici test için uygun kılar.
-3. Workflow Environment sekmesinde `MIZAN_FIREBASE_WEB_ENV_B64` ve `MIZAN_FIREBASE_IOS_PLIST_B64` secret değişkenlerini ekle. Bunlar sırasıyla bilinen Vite üretim ayarı ve kayıtlı Mizan iOS `GoogleService-Info.plist` dosyasının tek satır Base64 değerleridir. `frontend/ios/App/ci_scripts/ci_post_clone.sh` Node 24 kurulumunu, kilitli bağımlılıkları, test/derlemeyi ve Capacitor/iOS doğrulamasını yönetir.
+3. Workflow Environment sekmesinde `MIZAN_FIREBASE_WEB_ENV_B64` ve `MIZAN_FIREBASE_IOS_PLIST_B64` secret değişkenlerini ekle. Bunlar sırasıyla bilinen Vite üretim ayarı ve kayıtlı Neta iOS `GoogleService-Info.plist` dosyasının tek satır Base64 değerleridir. `frontend/ios/App/ci_scripts/ci_post_clone.sh` Node 24 kurulumunu, kilitli bağımlılıkları, test/derlemeyi ve Capacitor/iOS doğrulamasını yönetir.
 4. Apple Developer ana App ID'sinde Sign in with Apple ve App Attest'i, iki App ID'de `group.com.faraday.followfinance` grubunu kontrol et. App Attest üretim entitlement'ı mevcut. Apple Data Protection ve Firebase App Check konsol eşleşmesini fiziksel cihazda doğrula. Mevcut uygulamalara App Check zorunluluğu koymadan önce token oranlarını kontrol et.
 5. Bu derleme dağıtılabilir hale geldiğinde TestFlight'ta [İnceleme ve TestFlight](REVIEW_AND_TESTFLIGHT.md) alanlarını doldur. Var olan harici `Mizan Dahili Test` grubu için doğru build'i ekle, gerekiyorsa Beta App Review'a gönder, onaydan sonra Public Link oluştur. TestFlight linki Apple onayı ile etkinleşir.
 
@@ -45,7 +45,7 @@ Grup kimliğini harici grubun URL'sinden al. Xcode Cloud farklı bir build numar
 
 `my-finance-webapp-fd` Firebase projesinde iki kayıtlı uygulama doğrulandı. `Mizan Release QA` grubu için alias `mizan-release-qa`. Grup alias'ı verildiğinde CLI o gruba dağıtır ve mevcut üyelere bildirim gönderir. `--upload-only` sürümü test kullanıcısı atamadan yükler. Kullanılabilir CI kimliği için ADC ile `roles/firebaseappdistro.admin` yetkili hizmet hesabı kullan.
 
-Mizan iOS için App Distribution etkin. İletişim adresi Mizan’ın yayındaki destek adresi. [iOS dağıtım paneli](https://console.firebase.google.com/project/my-finance-webapp-fd/appdistribution/app/ios:com.faraday.followfinance/releases)
+Neta iOS için App Distribution etkin. İletişim adresi Neta’nın yayındaki destek adresi. [iOS dağıtım paneli](https://console.firebase.google.com/project/my-finance-webapp-fd/appdistribution/app/ios:com.faraday.followfinance/releases)
 
 GitHub Actions’ta `mizan-ios-firebase-v<SÜRÜM>-build-<NUMARA>` biçiminde açıklamalı etiket kullan. Etiket açıklamasının ilk satırına geçici RSA alıcı sertifikasının PEM dosyasını tek satır Base64 olarak koy. Özel anahtar yerel makinede kalır. Mac işi `Mizan Firebase Ad Hoc` ve `Mizan Share Firebase Ad Hoc` profillerini Apple API üzerinden alır, iki profilde aynı test cihazını doğrular ve IPA’yı sertifikaya şifreler. `mizan-firebase-encrypted-ipa` çıktısındaki `Mizan.ipa.p7m` dosyasını yerelde açıp Firebase CLI ile yükle. [3.1.0 (35) Ad Hoc çalışması](https://github.com/FurkanEmircanDursun/my-finance/actions/runs/46183924884)
 
@@ -69,7 +69,7 @@ Ortaya çıkan `.ipa` dosyasının gerçek adını dağıtım komutuna geçir. D
 
 ## Google Play Açık Test
 
-1. [Play Console](https://play.google.com/console/) içinde Mizan kaydının incelemelerini, İçerik derecelendirmesi/IARC ve üretim erişimini kontrol et. Google'ın yeni kişisel hesap kuralı bu kayda uygulanıyorsa, kapalı testten en az 12 gerçek test kullanıcısının 14 gün kesintisiz katılımı ve onaylı üretim erişimi gerekiyor. Dahili test bu süreyi karşılamaz.
+1. [Play Console](https://play.google.com/console/) içinde Neta kaydının incelemelerini, İçerik derecelendirmesi/IARC ve üretim erişimini kontrol et. Google'ın yeni kişisel hesap kuralı bu kayda uygulanıyorsa, kapalı testten en az 12 gerçek test kullanıcısının 14 gün kesintisiz katılımı ve onaylı üretim erişimi gerekiyor. Dahili test bu süreyi karşılamaz.
 2. Açık Test açıldığında imzalı `artifacts/my-finance-3.1.0-android-release.aab` dosyasını yükle ya da aynı versionCode önceden yüklüyse mevcut App Bundle'ı kütüphaneden seç. [Türkçe sürüm notunu](google-play/tr-TR/changelogs/default.txt) kullan. Uygun ülke ve tester ayarlarını kontrol edip sürümü incelemeye gönder.
 3. Play Developer API yetkisi olan CI'da `beta` track'ine taslak almak için aşağıdaki komutu çalıştır. Komut mağaza metnini veya görselleri güncellemez. İnceleme konsoldan başlatılır.
 
