@@ -70,20 +70,33 @@
   gap: 10px;
 }
 
+.neta-paywall__plan-list--quad {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 340px) {
+  .neta-paywall__plan-list--quad {
+    grid-template-columns: 1fr;
+  }
+}
+
 .neta-paywall__plan-skeleton {
-  min-height: 76px;
+  min-height: 92px;
   border-radius: var(--radius-lg);
 }
 
 .neta-paywall__plan {
   width: 100%;
-  min-height: 76px;
+  min-height: 92px;
   text-align: left;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--bg-raised);
-  padding: 14px 16px;
-  display: grid;
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
   gap: 4px;
   color: var(--text);
   cursor: pointer;
@@ -126,16 +139,18 @@
 
 .neta-paywall__plan-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 6px;
 }
 
 .neta-paywall__plan-title {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
+  font-size: 0.88rem;
 }
 
 .neta-paywall__radio {
@@ -165,27 +180,37 @@
 }
 
 .neta-paywall__badge {
-  font-size: 0.76rem;
+  font-size: 0.7rem;
   font-weight: 600;
-  color: var(--accent-text);
-  background: var(--bg-raised);
+  color: var(--text-muted);
+  background: var(--bg-sunken);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
-  padding: 2px 8px;
+  padding: 1px 7px;
+  white-space: nowrap;
 }
 
-.neta-paywall__badge--gold {
-  color: var(--gold);
+.neta-paywall__badge--accent {
+  color: var(--accent-text);
+  background: var(--bg-raised);
+  border-color: var(--accent-border, var(--accent));
 }
 
 .neta-paywall__plan-price {
-  font-size: 1.1rem;
+  font-size: 1.06rem;
   font-weight: 600;
   letter-spacing: -0.02em;
+  margin-top: 2px;
+}
+
+.neta-paywall__plan-equiv {
+  font-size: 0.76rem;
+  color: var(--text-muted);
 }
 
 .neta-paywall__plan-trial {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--positive);
 }
 
@@ -227,6 +252,14 @@
   font-size: 0.8rem;
   line-height: 1.4;
   color: var(--text-muted);
+}
+
+.neta-paywall__legal-note {
+  margin: 0;
+  text-align: center;
+  font-size: 0.72rem;
+  line-height: 1.42;
+  color: var(--text-faint);
 }
 
 .neta-paywall__escape {

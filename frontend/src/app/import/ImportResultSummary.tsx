@@ -31,6 +31,9 @@ export function ImportResultSummary({
   resultHeading,
   privateMode = false,
   showPostImportProOffer = false,
+  showStoreReviewOffer = false,
+  onRequestStoreReview,
+  onDismissStoreReview,
   onOpenPaywall,
   onPreviewFile,
   onOpenStatement,
@@ -45,6 +48,9 @@ export function ImportResultSummary({
   resultHeading: RefObject<HTMLParagraphElement>
   privateMode?: boolean
   showPostImportProOffer?: boolean
+  showStoreReviewOffer?: boolean
+  onRequestStoreReview?: () => void
+  onDismissStoreReview?: () => void
   onOpenPaywall?: () => void
   onPreviewFile: (file: File, subtitle?: string) => void
   onOpenStatement: (statementId: string) => void
@@ -335,6 +341,29 @@ export function ImportResultSummary({
           onFinished={() => onDismissOffer(statement)}
         />
       ))}
+
+      {showStoreReviewOffer && onRequestStoreReview && onDismissStoreReview && newOutcomes.length > 0 && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-line bg-raised px-4 py-3.5"
+          role="region"
+          aria-label="Mağaza değerlendirmesi"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="text-body font-medium text-ink">Mutabakatın tamamlandı</p>
+            <p className="mt-0.5 text-label text-muted">
+              Neta işini kolaylaştırıyorsa mağazada kısa bir değerlendirme bırakabilirsin.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="ghost" onClick={onDismissStoreReview}>
+              Şimdi değil
+            </Button>
+            <Button size="sm" onClick={onRequestStoreReview}>
+              Değerlendir
+            </Button>
+          </div>
+        </div>
+      )}
 
       {showPostImportProOffer && onOpenPaywall && newOutcomes.length > 0 && (
         <div

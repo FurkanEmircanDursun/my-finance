@@ -46,8 +46,9 @@
 | Paket | RevenueCat Package Key | Önerilen Store Product ID | İlk TR PPP Referans Fiyat | Deneme / Not |
 | --- | --- | --- | --- | --- |
 | Aylık Pro | `$rc_monthly` | `neta_pro_monthly` | ₺129,99 / ay | Otomatik yenilenir |
+| 3 Aylık Pro | `$rc_three_month` | `neta_pro_quarterly` | ₺329,99 / 3 ay (₺110/ay, ~%15 tasarruf) | Otomatik yenilenir |
+| 6 Aylık Pro | `$rc_six_month` | `neta_pro_semiannual` | ₺549,99 / 6 ay (₺91,67/ay, ~%29 tasarruf) | Otomatik yenilenir |
 | **Yıllık Pro (Varsayılan Seçili)** | `$rc_annual` | `neta_pro_annual` | **₺899,99 / yıl** (₺75/ay, ~%42 tasarruf) | **7 gün ücretsiz deneme** |
-| Ömür Boyu Kurucu Paketi | `$rc_lifetime` | `neta_pro_lifetime` | ₺2.499,99 (tek seferlik) | Remote Config `paywall_lifetime_enabled` ile aç/kapa |
 
 ---
 

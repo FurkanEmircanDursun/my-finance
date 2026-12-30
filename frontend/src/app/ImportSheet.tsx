@@ -11,6 +11,11 @@ import { LegalLink } from './legalLinks'
 import { ImportPicker } from './import/ImportPicker'
 import { ImportResultSummary } from './import/ImportResultSummary'
 import type { OnFinished } from './import/importUtils'
+import {
+  dismissStoreReviewPrompt,
+  requestNativeStoreReview,
+  shouldOfferStoreReview,
+} from '../platform/storeReview'
 import '../styles/cards.css'
 
 export function ImportSheet({
@@ -39,6 +44,7 @@ export function ImportSheet({
   const [dismissedOffers, setDismissedOffers] = useState<string[]>([])
   const [offeredStatements, setOfferedStatements] = useState<NonNullable<ImportOutcome['statement']>[]>([])
   const [reviewShared, setReviewShared] = useState(false)
+  const [showStoreReview, setShowStoreReview] = useState(false)
   const [lastCardId, setLastCardId] = useState<string>()
   const resultHeading = useRef<HTMLParagraphElement>(null)
 
@@ -50,6 +56,7 @@ export function ImportSheet({
       setDismissedOffers([])
       setOfferedStatements([])
       setReviewShared(false)
+      setShowStoreReview(false)
       setLastCardId(undefined)
     }
   }, [open])
@@ -95,6 +102,12 @@ export function ImportSheet({
           : [],
       ),
     )
+    setShowStoreReview(
+      shouldOfferStoreReview({
+        statements,
+        latestOutcomes: outcomes,
+      }),
+    )
   }
 
   return (
@@ -118,6 +131,15 @@ export function ImportSheet({
             resultHeading={resultHeading}
             privateMode={privateMode}
             showPostImportProOffer={!isPro && policy.enforcementEnabled}
+            showStoreReviewOffer={showStoreReview}
+            onRequestStoreReview={() => {
+              setShowStoreReview(false)
+              void requestNativeStoreReview()
+            }}
+            onDismissStoreReview={() => {
+              setShowStoreReview(false)
+              dismissStoreReviewPrompt(false)
+            }}
             onOpenPaywall={() => {
               onClose()
               openPaywall('post_import')

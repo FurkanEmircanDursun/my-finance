@@ -155,13 +155,13 @@ export function SettingsPage({ onClose, onShowOnboarding }: {
           <Disclosure
             icon={<ShieldCheck size={17} />}
             title="Neta Pro"
-            note={billing.isPro ? 'Abonelik veya kurucu erişimi aktif.' : 'Sınırsız kart, sınırsız ekstre ve derin analizler.'}
+            note={billing.isPro ? 'Neta Pro aboneliğin aktif.' : 'Sınırsız kart, sınırsız ekstre ve derin analizler.'}
           >
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={billing.isPro ? 'positive' : 'neutral'}>
                   {billing.entitlement.grandfathered
-                    ? 'Neta Pro (Kurucu)'
+                    ? 'Neta Pro (Erken Erişim)'
                     : billing.isPro
                       ? 'Neta Pro'
                       : 'Ücretsiz Plan'}

@@ -7,7 +7,7 @@ export type EntitlementSource =
   | 'offline_cache'
   | 'grandfathered'
 
-export type BillingPackageKind = 'monthly' | 'annual' | 'lifetime'
+export type BillingPackageKind = 'monthly' | 'quarterly' | 'semiannual' | 'annual'
 
 export type ProFeatureKey =
   | 'unlimited_cards'
@@ -50,12 +50,15 @@ export interface BillingPackage {
   identifier: string
   kind: BillingPackageKind
   title: string
+  durationMonths: number
   priceString: string
   price: number
   currencyCode: string
+  /** Dynamic monthly-equivalent price string for multi-month plans (e.g. "₺75,00/ay"). */
+  monthlyEquivalentString: string | null
   /** Intro / free trial label derived from store product metadata when eligible. */
   freeTrialLabel: string | null
-  /** Computed savings percent relative to monthly * 12 (never hardcoded). */
+  /** Computed savings percent relative to monthly * durationMonths (never hardcoded). */
   savingsPercent: number | null
   /** Opaque RevenueCat package object passed back to purchasePackage. */
   raw?: unknown

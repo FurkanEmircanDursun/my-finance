@@ -13,7 +13,7 @@ export const BILLING_POLICY_CACHE_KEY = 'neta:billing-policy:v1'
 export const DEFAULT_MONETIZATION_POLICY: MonetizationPolicy = {
   enforcementEnabled: false,
   offeringId: 'default',
-  lifetimeEnabled: true,
+  lifetimeEnabled: false,
   grandfatheredBeforeMs: 0,
 }
 

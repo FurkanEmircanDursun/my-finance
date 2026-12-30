@@ -314,6 +314,11 @@ export const revenueCatWebhook = onRequest({
   maxInstances: 10,
   minInstances: 0,
   timeoutSeconds: 30,
+  secrets: [
+    'REVENUECAT_PROJECT_ID',
+    'REVENUECAT_API_V2_SECRET_KEY',
+    'REVENUECAT_WEBHOOK_AUTH_SECRET',
+  ],
 }, async (req, res) => {
   if (req.method !== 'POST') {
     res.status(405).json({ ok: false, error: 'method_not_allowed' })
@@ -361,6 +366,10 @@ export const syncRevenueCatEntitlement = onCall({
   minInstances: 0,
   timeoutSeconds: 30,
   enforceAppCheck: ENFORCE_APP_CHECK,
+  secrets: [
+    'REVENUECAT_PROJECT_ID',
+    'REVENUECAT_API_V2_SECRET_KEY',
+  ],
 }, async (request) => {
   const uid = request.auth?.uid
   const provider = request.auth?.token?.firebase?.sign_in_provider

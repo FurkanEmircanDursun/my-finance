@@ -239,12 +239,12 @@ export function BillingProvider({ children }: { children: ReactNode }) {
     }
     setOfferingsLoading(true)
     try {
-      const next = await getRevenueCatOfferings(policy.offeringId, policy.lifetimeEnabled)
+      const next = await getRevenueCatOfferings(policy.offeringId)
       setOfferings(next)
     } finally {
       setOfferingsLoading(false)
     }
-  }, [nativeBillingAvailable, policy.offeringId, policy.lifetimeEnabled])
+  }, [nativeBillingAvailable, policy.offeringId])
 
   useEffect(() => {
     if (nativeBillingAvailable) void refreshOfferings()

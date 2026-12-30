@@ -24,11 +24,12 @@ export const SITE_META = {
   locale: 'tr_TR',
   language: 'tr',
   packageId: 'com.faraday.followfinance',
+  storeListingsLive: false,
   appStoreUrl: 'https://apps.apple.com/tr/app/id6838442964',
   googlePlayUrl: 'https://play.google.com/store/apps/details?id=com.faraday.followfinance',
   ogImagePath: '/og-image.png',
   ogImageAlt: 'Neta aylık nakit akışı, kuruş mutabakatı ve 10 Türk bankası PDF ekstre analizi',
-  updatedIso: '2026-12-28',
+  updatedIso: '2026-12-31',
 }
 
 export const FREE_VS_PRO_ROWS = [

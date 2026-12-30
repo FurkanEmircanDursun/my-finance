@@ -135,8 +135,8 @@
       "valueType": "STRING"
     },
     "paywall_lifetime_enabled": {
-      "defaultValue": { "value": "true" },
-      "description": "Sınırlı süreli Ömür Boyu Kurucu Paketi seçeneğinin paywall'da görünmesini kontrol eder.",
+      "defaultValue": { "value": "false" },
+      "description": "Eski istemci uyumluluğu için korunur; ömür boyu paket kaldırıldığından varsayılan false tutulur.",
       "valueType": "BOOLEAN"
     },
     "billing_grandfathered_before_ms": {

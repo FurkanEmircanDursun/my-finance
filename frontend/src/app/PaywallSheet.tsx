@@ -6,6 +6,7 @@ import { buildPaywallValueSummary } from '../billing/entitlements'
 import { getManageSubscriptionUrl } from '../billing/revenuecat'
 import type { BillingPackage, PaywallTrigger } from '../billing/types'
 import { useDerivedAnalytics, useFinancialData } from '../store/AppStore'
+import { isAndroid, isIOS } from '../platform'
 import { hapticImpact, hapticTap } from '../platform/haptics'
 import { LegalLink } from './legalLinks'
 import './paywall.css'
@@ -132,17 +133,28 @@ export function PaywallSheet({
 
   const ctaLabel = selectedPackage?.freeTrialLabel
     ? selectedPackage.freeTrialLabel.replace(' ücretsiz deneme', ' ücretsiz dene')
-    : selectedPackage?.kind === 'lifetime'
-      ? 'Ömür boyu erişimi aç'
+    : selectedPackage
+      ? `${selectedPackage.title}’yu başlat`
       : 'Neta Pro’yu başlat'
 
+  const periodWord = (pkg: BillingPackage): string => {
+    if (pkg.kind === 'annual') return 'yılda bir'
+    if (pkg.kind === 'semiannual') return '6 ayda bir'
+    if (pkg.kind === 'quarterly') return '3 ayda bir'
+    return 'ayda bir'
+  }
+
   const reassuranceText = selectedPackage?.freeTrialLabel
-    ? `${selectedPackage.freeTrialLabel}, ardından ${selectedPackage.priceString}. İstediğin zaman mağaza ayarlarından iptal edebilirsin.`
-    : selectedPackage?.kind === 'lifetime'
-      ? `Tek seferlik ${selectedPackage.priceString} ödeme. Yinelenen ücret yoktur.`
-      : selectedPackage
-        ? `${selectedPackage.priceString} olarak yenilenir. İstediğin zaman mağaza ayarlarından iptal edebilirsin.`
-        : 'Abonelikler Apple App Store veya Google Play üzerinden güvenle yönetilir.'
+    ? `${selectedPackage.freeTrialLabel}, ardından ${selectedPackage.priceString} (${periodWord(selectedPackage)}). İstediğin zaman mağaza ayarlarından iptal edebilirsin.`
+    : selectedPackage
+      ? `${selectedPackage.priceString} (${periodWord(selectedPackage)}) olarak yenilenir. İstediğin zaman mağaza ayarlarından iptal edebilirsin.`
+      : 'Abonelikler Apple App Store veya Google Play üzerinden güvenle yönetilir.'
+
+  const autoRenewDisclosure = isIOS()
+    ? 'Ödeme, onaylandığında Apple ID hesabından tahsil edilir. Abonelik, mevcut dönemin bitiminden en az 24 saat önce iptal edilmediği sürece otomatik olarak yenilenir. İstediğin zaman App Store hesap ayarlarından yönetebilir veya iptal edebilirsin.'
+    : isAndroid()
+      ? 'Ödeme, onaylandığında Google Play hesabından tahsil edilir. Abonelik, mevcut dönemin bitiminden önce iptal edilmediği sürece otomatik olarak yenilenir. İstediğin zaman Google Play → Abonelikler ekranından yönetebilir veya iptal edebilirsin.'
+      : 'Abonelikler ilgili uygulama mağazası hesabı üzerinden yönetilir ve istediğin zaman iptal edilebilir.'
 
   const handlePurchase = async () => {
     if (!selectedPackage || busy) return
@@ -205,14 +217,18 @@ export function PaywallSheet({
         ) : nativeBillingAvailable ? (
           <div className="neta-paywall__plans">
             {offeringsLoading ? (
-              <div className="neta-paywall__plan-list" role="status" aria-label="Planlar yükleniyor">
+              <div className="neta-paywall__plan-list neta-paywall__plan-list--quad" role="status" aria-label="Planlar yükleniyor">
                 <span className="sr-only">Planlar yükleniyor…</span>
-                {[0, 1, 2].map((slot) => (
+                {[0, 1, 2, 3].map((slot) => (
                   <div key={slot} className="mizan-skeleton neta-paywall__plan-skeleton" aria-hidden="true" />
                 ))}
               </div>
             ) : offerings.length > 0 ? (
-              <div className="neta-paywall__plan-list" role="radiogroup" aria-label="Neta Pro plan seçimi">
+              <div
+                className={`neta-paywall__plan-list ${offerings.length >= 3 ? 'neta-paywall__plan-list--quad' : ''}`}
+                role="radiogroup"
+                aria-label="Neta Pro plan seçimi"
+              >
                 {offerings.map((pkg) => {
                   const selected = selectedPackage?.identifier === pkg.identifier
                   const recommended = pkg.kind === 'annual'
@@ -235,13 +251,16 @@ export function PaywallSheet({
                           </span>
                           <strong>{pkg.title}</strong>
                         </span>
-                        {recommended && pkg.savingsPercent ? (
-                          <span className="neta-paywall__badge">%{pkg.savingsPercent} tasarruf</span>
-                        ) : pkg.kind === 'lifetime' ? (
-                          <span className="neta-paywall__badge neta-paywall__badge--gold">Kurucu</span>
+                        {pkg.savingsPercent ? (
+                          <span className={`neta-paywall__badge ${recommended ? 'neta-paywall__badge--accent' : ''}`}>
+                            %{pkg.savingsPercent} tasarruf
+                          </span>
                         ) : null}
                       </div>
                       <div className="neta-paywall__plan-price num">{pkg.priceString}</div>
+                      {pkg.monthlyEquivalentString && (
+                        <span className="neta-paywall__plan-equiv num">{pkg.monthlyEquivalentString}</span>
+                      )}
                       {pkg.freeTrialLabel && (
                         <span className="neta-paywall__plan-trial">{pkg.freeTrialLabel}</span>
                       )}
@@ -271,6 +290,7 @@ export function PaywallSheet({
             </button>
 
             <p className="neta-paywall__reassure">{reassuranceText}</p>
+            <p className="neta-paywall__legal-note">{autoRenewDisclosure}</p>
           </div>
         ) : (
           <div className="neta-paywall__info">

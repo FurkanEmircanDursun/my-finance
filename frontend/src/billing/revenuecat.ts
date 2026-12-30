@@ -90,19 +90,45 @@ export function mapCustomerInfoToEntitlement(
   }
 }
 
-function classifyPackageKind(pkg: PurchasesPackage): BillingPackageKind | null {
+export function classifyPackageKind(pkg: Pick<PurchasesPackage, 'identifier' | 'packageType'>): BillingPackageKind | null {
   const id = String(pkg.identifier ?? '').toLowerCase()
   const type = String(pkg.packageType ?? '').toUpperCase()
+  if (type === 'LIFETIME' || id === '$rc_lifetime' || id.includes('lifetime') || id.includes('founder')) return null
   if (type === 'ANNUAL' || id === '$rc_annual' || id.includes('annual') || id.includes('yearly')) return 'annual'
+  if (type === 'SIX_MONTH' || id === '$rc_six_month' || id.includes('semiannual') || id.includes('six_month') || id.includes('6_month')) return 'semiannual'
+  if (type === 'THREE_MONTH' || id === '$rc_three_month' || id.includes('quarterly') || id.includes('three_month') || id.includes('3_month')) return 'quarterly'
   if (type === 'MONTHLY' || id === '$rc_monthly' || id.includes('monthly')) return 'monthly'
-  if (type === 'LIFETIME' || id === '$rc_lifetime' || id.includes('lifetime') || id.includes('founder')) return 'lifetime'
   return null
+}
+
+function durationMonthsFor(kind: BillingPackageKind): number {
+  if (kind === 'annual') return 12
+  if (kind === 'semiannual') return 6
+  if (kind === 'quarterly') return 3
+  return 1
 }
 
 function packageTitle(kind: BillingPackageKind): string {
   if (kind === 'annual') return 'Yıllık Pro'
-  if (kind === 'monthly') return 'Aylık Pro'
-  return 'Ömür Boyu Kurucu'
+  if (kind === 'semiannual') return '6 Aylık Pro'
+  if (kind === 'quarterly') return '3 Aylık Pro'
+  return 'Aylık Pro'
+}
+
+function formatMonthlyEquivalent(price: number, months: number, currencyCode: string): string | null {
+  if (!Number.isFinite(price) || price <= 0 || months <= 1) return null
+  const perMonth = price / months
+  try {
+    const formatted = new Intl.NumberFormat('tr-TR', {
+      style: 'currency',
+      currency: currencyCode || 'TRY',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(perMonth)
+    return `${formatted}/ay`
+  } catch {
+    return `${perMonth.toFixed(2)} ${currencyCode || 'TRY'}/ay`
+  }
 }
 
 function extractTrialLabel(pkg: PurchasesPackage): string | null {
@@ -117,7 +143,7 @@ function extractTrialLabel(pkg: PurchasesPackage): string | null {
   return null
 }
 
-function mapOfferingPackages(offering: PurchasesOffering | null | undefined, includeLifetime: boolean): BillingPackage[] {
+export function mapOfferingPackages(offering: PurchasesOffering | null | undefined): BillingPackage[] {
   const available = offering?.availablePackages ?? []
   const mapped: BillingPackage[] = []
   let monthlyPrice: number | null = null
@@ -125,33 +151,39 @@ function mapOfferingPackages(offering: PurchasesOffering | null | undefined, inc
   for (const pkg of available) {
     const kind = classifyPackageKind(pkg)
     if (!kind) continue
-    if (kind === 'lifetime' && !includeLifetime) continue
+    const durationMonths = durationMonthsFor(kind)
     const price = Number(pkg.product?.price ?? 0)
+    const currencyCode = pkg.product?.currencyCode ?? 'TRY'
     if (kind === 'monthly' && price > 0) monthlyPrice = price
     mapped.push({
       identifier: pkg.identifier,
       kind,
       title: packageTitle(kind),
+      durationMonths,
       priceString: pkg.product?.priceString ?? '',
       price,
-      currencyCode: pkg.product?.currencyCode ?? 'TRY',
+      currencyCode,
+      monthlyEquivalentString: formatMonthlyEquivalent(price, durationMonths, currencyCode),
       freeTrialLabel: extractTrialLabel(pkg),
       savingsPercent: null,
       raw: pkg,
     })
   }
 
-  // Dynamically compute annual savings strictly from store numeric prices.
+  // Dynamically compute multi-month savings strictly from store numeric prices.
   if (monthlyPrice && monthlyPrice > 0) {
-    const annualized = monthlyPrice * 12
     for (const item of mapped) {
-      if (item.kind === 'annual' && item.price > 0 && item.price < annualized) {
-        item.savingsPercent = Math.round(((annualized - item.price) / annualized) * 100)
+      if (item.durationMonths > 1 && item.price > 0) {
+        const baseline = monthlyPrice * item.durationMonths
+        if (item.price < baseline) {
+          const pct = Math.round(((baseline - item.price) / baseline) * 100)
+          if (pct > 0) item.savingsPercent = pct
+        }
       }
     }
   }
 
-  const order: Record<BillingPackageKind, number> = { annual: 0, monthly: 1, lifetime: 2 }
+  const order: Record<BillingPackageKind, number> = { annual: 0, semiannual: 1, quarterly: 2, monthly: 3 }
   return mapped.sort((a, b) => order[a.kind] - order[b.kind])
 }
 
@@ -207,7 +239,6 @@ export async function restoreRevenueCatPurchases(): Promise<EntitlementSnapshot 
 
 export async function getRevenueCatOfferings(
   offeringId: string,
-  includeLifetime: boolean,
 ): Promise<BillingPackage[]> {
   if (!(await configureRevenueCat())) return []
   const mod = await loadPurchases()
@@ -218,7 +249,7 @@ export async function getRevenueCatOfferings(
       (offeringId && offerings.all?.[offeringId]) ||
       offerings.current ||
       null
-    return mapOfferingPackages(target, includeLifetime)
+    return mapOfferingPackages(target)
   } catch {
     return []
   }

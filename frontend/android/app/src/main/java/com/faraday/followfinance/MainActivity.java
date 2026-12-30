@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SharedPdfPlugin.class);
         registerPlugin(NetaFileExportPlugin.class);
+        registerPlugin(NetaStoreReviewPlugin.class);
         super.onCreate(savedInstanceState);
         hardenWebView();
     }

@@ -141,7 +141,7 @@ export function renderHomeHtml(origin) {
         name: SITE_META.name,
         alternateName: 'Neta — Paranın en net hâli',
         url: `${origin}/`,
-        downloadUrl: SITE_META.appStoreUrl,
+        ...(SITE_META.storeListingsLive ? { downloadUrl: SITE_META.appStoreUrl } : {}),
         installUrl: `${origin}/app`,
         applicationCategory: 'FinanceApplication',
         operatingSystem: 'iOS, Android, Web',
@@ -395,7 +395,7 @@ ${renderHeader(true)}
         </table>
       </div>
       <p class="compare-note">
-        Neta Pro abonelikleri (Aylık, 7 gün ücretsiz denemeli Yıllık ve sınırlı süreli Ömür Boyu Kurucu Paketi) Apple App Store ve Google Play üzerinden güvenli uygulama içi satın alma ile yönetilir.
+        Neta Pro abonelikleri (Aylık, 3 Aylık, 6 Aylık ve 7 gün ücretsiz denemeli Yıllık) Apple App Store ve Google Play üzerinden güvenli uygulama içi satın alma ile yönetilir.
       </p>
     </div>
   </section>
@@ -437,16 +437,32 @@ ${renderHeader(true)}
         <div class="platform-row">
           <div>
             <strong>iPhone ve iPad (iOS)</strong>
-            <small>Apple App Store · Share Extension ile tek dokunuş PDF aktarımı</small>
+            <small>${
+              SITE_META.storeListingsLive
+                ? 'Apple App Store · Share Extension ile tek dokunuş PDF aktarımı'
+                : 'Apple App Store inceleme aşamasında · Yakında canlıda'
+            }</small>
           </div>
-          <a class="btn btn-secondary" href="${SITE_META.appStoreUrl}" target="_blank" rel="noopener noreferrer">App Store</a>
+          ${
+            SITE_META.storeListingsLive
+              ? `<a class="btn btn-secondary" href="${SITE_META.appStoreUrl}" target="_blank" rel="noopener noreferrer">App Store</a>`
+              : `<a class="btn btn-secondary" href="/destek">Yakında · Erken erişim</a>`
+          }
         </div>
         <div class="platform-row">
           <div>
             <strong>Android</strong>
-            <small>Google Play · Paylaşım menüsünden doğrudan ekstre aktarımı</small>
+            <small>${
+              SITE_META.storeListingsLive
+                ? 'Google Play · Paylaşım menüsünden doğrudan ekstre aktarımı'
+                : 'Google Play üretim onay aşamasında · Yakında canlıda'
+            }</small>
           </div>
-          <a class="btn btn-secondary" href="${SITE_META.googlePlayUrl}" target="_blank" rel="noopener noreferrer">Google Play</a>
+          ${
+            SITE_META.storeListingsLive
+              ? `<a class="btn btn-secondary" href="${SITE_META.googlePlayUrl}" target="_blank" rel="noopener noreferrer">Google Play</a>`
+              : `<a class="btn btn-secondary" href="/destek">Yakında · Erken erişim</a>`
+          }
         </div>
       </div>
     </div>
@@ -596,8 +612,12 @@ ${renderHeader(false)}
       <p class="hero-lead">${escHtml(bank.heroLead)}</p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="/app">${escHtml(bank.name)} ekstreni analiz et</a>
-        <a class="btn btn-secondary" href="${SITE_META.appStoreUrl}" target="_blank" rel="noopener noreferrer">App Store</a>
-        <a class="btn btn-secondary" href="${SITE_META.googlePlayUrl}" target="_blank" rel="noopener noreferrer">Google Play</a>
+        ${
+          SITE_META.storeListingsLive
+            ? `<a class="btn btn-secondary" href="${SITE_META.appStoreUrl}" target="_blank" rel="noopener noreferrer">App Store</a>
+        <a class="btn btn-secondary" href="${SITE_META.googlePlayUrl}" target="_blank" rel="noopener noreferrer">Google Play</a>`
+            : `<a class="btn btn-secondary" href="/destek">iOS ve Android · Yakında</a>`
+        }
       </div>
     </div>
   </section>
@@ -736,7 +756,11 @@ export function renderLlmsTxt(origin) {
 - **Product Name:** Neta (Package ID: \`${SITE_META.packageId}\`)
 - **Primary Language & Market:** Turkish (\`tr-TR\`), Turkey
 - **Website & Web App:** ${origin}/ (Public Showcase) · ${origin}/app (Web Application)
-- **Mobile Apps:** [Apple App Store](${SITE_META.appStoreUrl}) · [Google Play](${SITE_META.googlePlayUrl})
+- **Mobile Apps:** ${
+    SITE_META.storeListingsLive
+      ? `[Apple App Store](${SITE_META.appStoreUrl}) · [Google Play](${SITE_META.googlePlayUrl})`
+      : `iOS (App Store — in review) · Android (Google Play — production review; early access info at ${origin}/destek)`
+  }
 - **Privacy Architecture:** Zero bank passwords, zero open-banking login credentials, zero ads, zero data brokerage. Credit card PDF and CSV statements are parsed **100% on-device** with integer kuruş reconciliation against printed statement totals. Raw PDFs are never uploaded to servers.
 
 ## Supported Turkish Banks (10 Native PDF Parsers + CSV/TXT)

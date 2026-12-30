@@ -1,4 +1,5 @@
 import Capacitor
+import StoreKit
 import UIKit
 import WebKit
 
@@ -9,6 +10,27 @@ final class MizanBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(MizanNavigationGesturesPlugin())
         bridge?.registerPluginInstance(MizanHapticsPlugin())
         bridge?.registerPluginInstance(NetaFileExportPlugin())
+        bridge?.registerPluginInstance(NetaStoreReviewPlugin())
+    }
+}
+
+@objc(NetaStoreReviewPlugin)
+final class NetaStoreReviewPlugin: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "NetaStoreReviewPlugin"
+    let jsName = "NetaStoreReview"
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func requestReview(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let scene = self.bridge?.viewController?.view.window?.windowScene {
+                SKStoreReviewController.requestReview(in: scene)
+                call.resolve(["requested": true])
+            } else {
+                call.resolve(["requested": false])
+            }
+        }
     }
 }
 

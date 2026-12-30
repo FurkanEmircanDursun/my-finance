@@ -21,8 +21,9 @@
 | Ürün ID | RevenueCat Package Key | Tür | Görünen Ad (`≤ 35`) | Kısa Açıklama (`≤ 55`) | TR PPP Referans Fiyat | Deneme |
 | --- | --- | --- | --- | --- | --- | --- |
 | `neta_pro_monthly` | `$rc_monthly` | Otomatik yenilenen abonelik (1 ay) | `Neta Pro Aylık` | `Sınırsız kart, PDF ekstre, Sankey ve faiz radarı.` | ₺129,99 / ay (Konsolda tanımla) | Yok |
+| `neta_pro_quarterly` | `$rc_three_month` | Otomatik yenilenen abonelik (3 ay) | `Neta Pro 3 Aylık` | `3 aylık abonelik; sınırsız kart, ekstre ve tüm analizler.` | ₺329,99 / 3 ay (Konsolda tanımla) | Yok |
+| `neta_pro_semiannual` | `$rc_six_month` | Otomatik yenilenen abonelik (6 ay) | `Neta Pro 6 Aylık` | `6 aylık abonelik; sınırsız kart, ekstre ve tüm analizler.` | ₺549,99 / 6 ay (Konsolda tanımla) | Yok |
 | `neta_pro_annual` | `$rc_annual` | Otomatik yenilenen abonelik (1 yıl) | `Neta Pro Yıllık` | `7 gün deneme; sınırsız kart, ekstre ve tüm analizler.` | ₺899,99 / yıl (Konsolda tanımla) | **7 gün ücretsiz deneme** |
-| `neta_pro_lifetime` | `$rc_lifetime` | Tek seferlik (Non-Consumable) | `Neta Pro Kurucu (Ömür Boyu)` | `Tek seferlik ödeme ile tüm Neta Pro araçlarına erişim.` | ₺2.499,99 (Konsolda tanımla) | Tek seferlik |
 
 ---
 
@@ -38,8 +39,9 @@
 ## 4. Paywall ve Apple 3.1.2 Zorunlu Şeffaflık Metinleri
 
 - **Yıllık Deneme CTA:** `7 gün ücretsiz dene`
-- **Aylık CTA:** `Neta Pro Aylık’ı başlat`
-- **Kurucu Paketi CTA:** `Ömür boyu erişimi al`
+- **6 Aylık CTA:** `6 Aylık Pro’yu başlat`
+- **3 Aylık CTA:** `3 Aylık Pro’yu başlat`
+- **Aylık CTA:** `Aylık Pro’yu başlat`
 - **Çıkış Bağlantısı (Gecikmesiz):** `Ücretsiz devam et`
 - **Geri Yükleme:** `Satın Alımları Geri Yükle`
 - **Abonelik Yönetimi:** `Aboneliği Yönet`
