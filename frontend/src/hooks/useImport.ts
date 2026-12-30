@@ -1,5 +1,6 @@
 import { trackProductEvent } from '../platform/analytics'
 import { measureOperation } from '../platform/diagnostics'
+import { getRemoteRuntimeFlags } from '../platform/remoteConfig'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { parseFile, ParseError, statementImportProblem } from '../ingest/pipeline'
 import { StatementValidationError, isPdfFile, MAX_STATEMENT_BYTES } from '../ingest/validation'
@@ -108,6 +109,11 @@ export function useImport() {
             useLocalOcr: importState.settings.useLocalOcr,
             ocrEndpoint: importState.settings.ocrEndpoint,
             onProgress: (message) => {
+              if (!getRemoteRuntimeFlags().browserOcrEnabled && /Tarayıcı içi OCR/i.test(message)) {
+                throw new UserFacingError(
+                  'Taranmış PDF için tarayıcı içi OCR geçici olarak kapatıldı. Bankandan metin katmanlı özgün PDF ekstreni indirip yeniden dene.',
+                )
+              }
               if (session === lifetime.current) setProgress((p) => ({ ...p, message, fileName: file.name }))
             },
           }))

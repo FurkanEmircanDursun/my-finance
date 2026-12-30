@@ -89,4 +89,15 @@ describe('store review eligibility after 2nd reconciled PDF import', () => {
     dismissStoreReviewPrompt(true, NOW, storage)
     expect(shouldOfferStoreReview({ statements: [s1, s2], latestOutcomes: [makeOutcome(s2)], native: true, nowMs: NOW + STORE_REVIEW_COOLDOWN_MS * 3, storage })).toBe(false)
   })
+
+  it('respects remote feature_store_review_enabled kill-switch and dynamic minReconciled threshold', () => {
+    const storage = makeMemoryStorage()
+    const s1 = makeStatement('s1', 'match')
+    const s2 = makeStatement('s2', 'match')
+    const s3 = makeStatement('s3', 'match')
+
+    expect(shouldOfferStoreReview({ statements: [s1, s2], latestOutcomes: [makeOutcome(s2)], native: true, enabled: false, nowMs: NOW, storage })).toBe(false)
+    expect(shouldOfferStoreReview({ statements: [s1, s2], latestOutcomes: [makeOutcome(s2)], native: true, enabled: true, minReconciled: 3, nowMs: NOW, storage })).toBe(false)
+    expect(shouldOfferStoreReview({ statements: [s1, s2, s3], latestOutcomes: [makeOutcome(s3)], native: true, enabled: true, minReconciled: 3, nowMs: NOW, storage })).toBe(true)
+  })
 })

@@ -22,9 +22,9 @@ import {
 import { createBillingIdentityCoordinator } from './identitySync'
 import {
   DEFAULT_MONETIZATION_POLICY,
-  fetchMonetizationPolicy,
   NETA_PRO_ENTITLEMENT,
   readCachedMonetizationPolicy,
+  subscribeMonetizationPolicy,
 } from './policy'
 import {
   getRevenueCatOfferings,
@@ -110,16 +110,8 @@ export function BillingProvider({ children }: { children: ReactNode }) {
     })
   }
 
-  // Load Remote Config monetization policy (non-blocking, defaults fail-safe).
-  useEffect(() => {
-    let active = true
-    void fetchMonetizationPolicy().then((next) => {
-      if (active) setPolicy(next)
-    }, () => {
-      if (active) setPolicy(DEFAULT_MONETIZATION_POLICY)
-    })
-    return () => { active = false }
-  }, [])
+  // Subscribe to centralized Remote Config monetization policy (non-blocking, live updates).
+  useEffect(() => subscribeMonetizationPolicy((next) => setPolicy(next)), [])
 
   // Subscribe to verified RevenueCat SDK updates on native platforms.
   useEffect(() => {

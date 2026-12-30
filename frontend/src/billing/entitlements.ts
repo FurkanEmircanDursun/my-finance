@@ -100,7 +100,10 @@ export function canAddCard(
   policy: MonetizationPolicy,
 ): boolean {
   if (!policy.enforcementEnabled || (entitlement.tier === 'pro' && entitlement.active)) return true
-  return activeCardCount < FREE_LIMITS.maxCards
+  const maxCards = Number.isFinite(policy.freeMaxCards) && policy.freeMaxCards >= 1
+    ? policy.freeMaxCards
+    : FREE_LIMITS.maxCards
+  return activeCardCount < maxCards
 }
 
 export function countStatementsImportedInMonth(statements: readonly Statement[], monthKey: string): number {
@@ -121,7 +124,10 @@ export function canImportStatementThisMonth(
   policy: MonetizationPolicy,
 ): boolean {
   if (!policy.enforcementEnabled || (entitlement.tier === 'pro' && entitlement.active)) return true
-  return countStatementsImportedInMonth(statements, monthKey) < FREE_LIMITS.maxMonthlyStatements
+  const maxStatements = Number.isFinite(policy.freeMaxMonthlyStatements) && policy.freeMaxMonthlyStatements >= 1
+    ? policy.freeMaxMonthlyStatements
+    : FREE_LIMITS.maxMonthlyStatements
+  return countStatementsImportedInMonth(statements, monthKey) < maxStatements
 }
 
 /**

@@ -29,6 +29,7 @@ import { clearRecordedFailedStatements } from '../firebase/failedStatements'
 import { clearMerchantCache } from '../core/text'
 import { isNative } from '../platform'
 import { onAppBackground } from '../platform/native'
+import { getRemoteRuntimeFlags, subscribeRemoteConfig } from '../platform/remoteConfig'
 import type { createScopedFirestoreTransport } from '../sync/firestoreTransport'
 import {
   StoreActivityBoundary,
@@ -109,6 +110,25 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [dataEpoch, setDataEpoch] = useState(0)
   const [loadedPeriods, setLoadedPeriods] = useState<ReadonlySet<string>>(() => new Set())
   const [historyReady, setHistoryReady] = useState(false)
+  const [cloudSyncEnabled, setCloudSyncEnabled] = useState(() => getRemoteRuntimeFlags().cloudSyncEnabled)
+  const cloudReadonlyRef = useRef(getRemoteRuntimeFlags().cloudReadonlyMode)
+  const cloudReadonlyMessageRef = useRef(getRemoteRuntimeFlags().cloudReadonlyMessage)
+
+  useEffect(() => {
+    if (!cloudAvailable) return
+    return subscribeRemoteConfig((snapshot) => {
+      const nextFlags = snapshot.ops.flags
+      const maintenanceActive = snapshot.values.maintenance_mode?.trim().toLowerCase() === 'true'
+      const nextReadonly = nextFlags.cloudReadonlyMode || maintenanceActive
+      const wasReadonly = cloudReadonlyRef.current
+      cloudReadonlyRef.current = nextReadonly
+      cloudReadonlyMessageRef.current = nextFlags.cloudReadonlyMessage
+      setCloudSyncEnabled(nextFlags.cloudSyncEnabled)
+      if (wasReadonly && !nextReadonly) {
+        engineRef.current?.syncNow()
+      }
+    })
+  }, [])
 
   const requestPeriod = useCallback((period: string) => scopeRef.current?.requestPeriod(period), [])
   const ensureHistory = useCallback(() => {
@@ -224,6 +244,20 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const uid = authUser?.uid ?? null
   useEffect(() => {
     if (!uid || operationRunning.current) return
+    if (!cloudSyncEnabled) {
+      engineRef.current?.stop()
+      engineRef.current = null
+      scopeRef.current = null
+      setSync({
+        ...initialSyncState,
+        status: 'offline',
+        error: 'Bulut eşitleme geçici olarak duraklatıldı. Verilerin cihazında güvende.',
+      })
+      if (!stateRef.current.hydrated) {
+        apply({ type: 'hydrate', payload: {} })
+      }
+      return
+    }
     const generation = sessionEpoch.current
     let cancelled = false
     let retiring = false
@@ -259,12 +293,26 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       const [{ SyncEngine: Engine }, { memoryStorage }] = await Promise.all([
         import('../sync/engine'), import('../sync/storage'),
       ])
-      const transport = import.meta.env.DEV && import.meta.env.VITE_SYNC_TRANSPORT === 'memory'
+      const baseTransport = import.meta.env.DEV && import.meta.env.VITE_SYNC_TRANSPORT === 'memory'
         ? (await import('../sync/devTransport')).devTransport()
         : await import('../sync/firestoreTransport').then(({ firestoreTransport, createScopedFirestoreTransport }) =>
           migrated ? firestoreTransport : createScopedFirestoreTransport())
       if (!current()) return
-      if ('requestPeriod' in transport) scopeRef.current = transport as ReturnType<typeof createScopedFirestoreTransport>
+      if ('requestPeriod' in baseTransport) scopeRef.current = baseTransport as ReturnType<typeof createScopedFirestoreTransport>
+      const transport = {
+        ...baseTransport,
+        commit: (targetUid: string, ops: Parameters<typeof baseTransport.commit>[1]) => {
+          if (cloudReadonlyRef.current) {
+            return Promise.reject(
+              new UserFacingError(
+                cloudReadonlyMessageRef.current ||
+                  'Bulut eşitleme geçici olarak salt-okunur modda. Kayıtların cihazında güvende; bakım bitince otomatik eşitlenir.',
+              ),
+            )
+          }
+          return baseTransport.commit(targetUid, ops)
+        },
+      }
 
       engine = new Engine({
         uid,
@@ -373,7 +421,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       engine?.stop()
       if (engineRef.current === engine) engineRef.current = null
     }
-  }, [uid, engineEpoch, apply, acceptAuthUser])
+  }, [uid, engineEpoch, cloudSyncEnabled, apply, acceptAuthUser])
 
   useEffect(() => {
     if (!state.hydrated || defaultedPeriod.current || state.filters.month !== 'all') return

@@ -1,5 +1,6 @@
 import { isEcbCurrencyQuote, type AssetQuote, type AssetQuotes } from '../domain/assets'
 import { measureOperation } from './diagnostics'
+import { getRemoteRuntimeFlags } from './remoteConfig'
 
 const MAX_QUOTE_AGE = 7 * 24 * 60 * 60 * 1000
 const CACHE_TTL = 5 * 60 * 1000
@@ -130,6 +131,19 @@ export function refreshAssetRates(force = false): Promise<RateSnapshot> {
   if (inFlight) return inFlight
   const now = Date.now()
   const cached = cachedAssetRates(now)
+  if (!getRemoteRuntimeFlags().ecbRatesEnabled) {
+    if (cached) {
+      return Promise.resolve({
+        ...cached,
+        warning: 'Otomatik kur güncellemesi geçici olarak duraklatıldı. Son kaydedilen kurlar gösteriliyor.',
+      })
+    }
+    return Promise.resolve({
+      quotes: {},
+      fetchedAt: now,
+      warning: 'Otomatik kur güncellemesi geçici olarak duraklatıldı.',
+    })
+  }
   if (cached && now - cached.fetchedAt < (force ? REQUEST_COOLDOWN : CACHE_TTL)) return Promise.resolve(cached)
   if (now - lastRequest < REQUEST_COOLDOWN) return Promise.resolve(cached ?? { quotes: {}, fetchedAt: now, warning: 'ECB kur kaynağına ulaşılamadı. Bir dakika sonra yeniden dene.' })
   lastRequest = now

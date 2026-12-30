@@ -94,4 +94,20 @@ describe('ECB rate refresh lifecycle', () => {
     expect((await service.refreshAssetRates()).quotes).toEqual({})
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
+
+  it('skips network fetch and returns warning when feature_ecb_rates_enabled kill-switch is false', async () => {
+    vi.resetModules(); vi.useFakeTimers(); vi.setSystemTime(now)
+    vi.doMock('./remoteConfig', () => ({
+      getRemoteRuntimeFlags: () => ({ ecbRatesEnabled: false }),
+    }))
+    const fetcher = vi.fn().mockResolvedValue(response(reference))
+    vi.stubGlobal('fetch', fetcher)
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: vi.fn() })
+    const service = await import('./rates')
+    const snap = await service.refreshAssetRates(true)
+    expect(fetcher).not.toHaveBeenCalled()
+    expect(snap.quotes).toEqual({})
+    expect(snap.warning).toContain('duraklatıldı')
+    vi.doUnmock('./remoteConfig')
+  })
 })

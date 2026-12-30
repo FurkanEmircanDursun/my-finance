@@ -69,6 +69,10 @@ export interface MonetizationPolicy {
   offeringId: string
   lifetimeEnabled: boolean
   grandfatheredBeforeMs: number
+  freeMaxCards: number
+  freeMaxMonthlyStatements: number
+  defaultPlan: BillingPackageKind
+  postImportOfferEnabled: boolean
 }
 
 export interface PaywallValueSummary {

@@ -46,6 +46,7 @@ import {
 import { ScopeButton } from './ScopeButton'
 import { ExploreProvider, useExplore } from './ExploreContext'
 import { UpdateGate } from './UpdateGate'
+import { RuntimeBanners } from './RuntimeBanners'
 import { BillingProvider } from '../billing/BillingContext'
 import { initializeDiagnostics, recordDiagnostic } from '../platform/diagnostics'
 import { Button, Field, Skeleton, TextInput } from '../ui/primitives'
@@ -705,6 +706,7 @@ function Shell() {
             inactive={primaryCovered}
           />
           <WorkspaceMessages covered={primaryCovered} />
+          <RuntimeBanners covered={primaryCovered} />
           <div className="workspace-route-deck">
             {[...frames.current.values()].map(frame => (
               <WorkspaceRouteFrame

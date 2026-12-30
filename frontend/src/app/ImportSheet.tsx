@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AlertTriangle, Info } from 'lucide-react'
+import { clsx } from 'clsx'
 import { FlowScreen } from '../ui/Modal'
 import { PdfPreviewModal } from '../ui/PdfPreview'
 import { useSheets } from './sheets'
+import { useRuntimeOps } from './UpdateGate'
 import { useFinancialData } from '../store/AppStore'
 import { useBilling } from '../billing/BillingContext'
 import { todayKey } from '../core/date'
 import type { ImportOutcome } from '../domain/types'
 import { importedCardDraft, legacyCardKey } from '../domain/cardLifecycle'
+import { filterActiveBankNotices } from '../platform/remoteConfigSchema'
 import { LegalLink } from './legalLinks'
 import { ImportPicker } from './import/ImportPicker'
 import { ImportResultSummary } from './import/ImportResultSummary'
@@ -36,6 +40,11 @@ export function ImportSheet({
   const { statements, profile } = useFinancialData()
   const { openStatement, openPaywall } = useSheets()
   const { isPro, policy, canImportStatementThisMonth } = useBilling()
+  const { ops, currentBuild } = useRuntimeOps()
+  const activeBankNotices = useMemo(
+    () => filterActiveBankNotices(ops.bankNotices, currentBuild),
+    [ops.bankNotices, currentBuild],
+  )
   const currentMonth = todayKey().slice(0, 7)
   const importLocked = !repairStatementId && !canImportStatementThisMonth(statements, currentMonth)
   const [result, setResult] = useState<ImportOutcome[] | null>(null)
@@ -106,6 +115,8 @@ export function ImportSheet({
       shouldOfferStoreReview({
         statements,
         latestOutcomes: outcomes,
+        enabled: ops.flags.storeReviewEnabled,
+        minReconciled: ops.flags.storeReviewMinReconciled,
       }),
     )
   }
@@ -122,6 +133,34 @@ export function ImportSheet({
           <p className="pt-3">Ekstre cihazında okunur ve açık rızanla paylaşılır. Onayladığın kayıtlar hesabınla eşitlenir. Tam kart numarası, CVV veya banka şifresi ekleme.</p>
           <LegalLink document="privacy" />
         </div>
+        {activeBankNotices.length > 0 && (
+          <div className="mb-4 space-y-2" role="region" aria-label="Banka ekstre duyuruları">
+            {activeBankNotices.map((notice) => (
+              <div
+                key={`${notice.bank}-${notice.title}`}
+                role="status"
+                className={clsx(
+                  'flex items-start gap-2.5 rounded-[var(--radius)] border px-3.5 py-2.5 text-label',
+                  notice.severity === 'warning'
+                    ? 'border-warning/35 bg-warning-soft/50 text-ink'
+                    : 'border-accent-border bg-accent-soft text-accent-text',
+                )}
+              >
+                {notice.severity === 'warning' ? (
+                  <AlertTriangle size={15} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+                ) : (
+                  <Info size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+                )}
+                <div className="min-w-0">
+                  <strong className="block font-semibold">
+                    {notice.bank}: {notice.title}
+                  </strong>
+                  <p className="mt-0.5 leading-relaxed opacity-90">{notice.body}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
         {result ? (
           <ImportResultSummary
             result={result}
@@ -130,7 +169,7 @@ export function ImportSheet({
             fileForName={fileForName}
             resultHeading={resultHeading}
             privateMode={privateMode}
-            showPostImportProOffer={!isPro && policy.enforcementEnabled}
+            showPostImportProOffer={!isPro && policy.enforcementEnabled && policy.postImportOfferEnabled}
             showStoreReviewOffer={showStoreReview}
             onRequestStoreReview={() => {
               setShowStoreReview(false)
@@ -169,7 +208,7 @@ export function ImportSheet({
           <div className="neta-surface space-y-3 p-5" role="region" aria-label="Aylık ekstre sınırı">
             <h2 className="text-title font-semibold text-ink">Bu ayın ücretsiz ekstre sınırına ulaştın</h2>
             <p className="text-body text-muted">
-              Ücretsiz planda takvim ayı başına 2 yeni PDF/CSV ekstre aktarılabilir. Mevcut ekstrelerini düzeltmeye devam edebilir veya sınırsız aktarım için Neta Pro’ya geçebilirsin.
+              Ücretsiz planda takvim ayı başına {policy.freeMaxMonthlyStatements} yeni PDF/CSV ekstre aktarılabilir. Mevcut ekstrelerini düzeltmeye devam edebilir veya sınırsız aktarım için Neta Pro’ya geçebilirsin.
             </p>
             <button
               type="button"

@@ -7,7 +7,7 @@ import {
   isFeatureUnlocked,
   resolveEffectiveEntitlement,
 } from './entitlements'
-import { DEFAULT_MONETIZATION_POLICY } from './policy'
+import { DEFAULT_MONETIZATION_POLICY, parseMonetizationPolicy } from './policy'
 import type { EntitlementSnapshot } from './types'
 import type { Statement } from '../domain/types'
 
@@ -141,5 +141,31 @@ describe('entitlement resolution and feature gating', () => {
     })
     expect(masked.lines.join(' ')).not.toContain('1.428,50')
     expect(masked.lines.join(' ')).toContain('•••')
+  })
+
+  it('respects dynamic Remote Config limits with safety clamping', () => {
+    const dynamicPolicy = parseMonetizationPolicy({
+      billing_enforcement_enabled: 'true',
+      free_max_cards: '3',
+      free_max_monthly_statements: '5',
+      paywall_default_plan: 'semiannual',
+      paywall_post_import_enabled: 'false',
+    })
+    expect(dynamicPolicy.freeMaxCards).toBe(3)
+    expect(dynamicPolicy.freeMaxMonthlyStatements).toBe(5)
+    expect(dynamicPolicy.defaultPlan).toBe('semiannual')
+    expect(dynamicPolicy.postImportOfferEnabled).toBe(false)
+
+    expect(canAddCard(2, FREE_ENTITLEMENT, dynamicPolicy)).toBe(true)
+    expect(canAddCard(3, FREE_ENTITLEMENT, dynamicPolicy)).toBe(false)
+
+    const clamped = parseMonetizationPolicy({
+      free_max_cards: '0',
+      free_max_monthly_statements: '999',
+      paywall_default_plan: 'invalid_plan',
+    })
+    expect(clamped.freeMaxCards).toBe(1)
+    expect(clamped.freeMaxMonthlyStatements).toBe(20)
+    expect(clamped.defaultPlan).toBe('annual')
   })
 })

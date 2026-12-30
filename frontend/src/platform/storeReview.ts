@@ -48,16 +48,20 @@ export function shouldOfferStoreReview({
   statements,
   latestOutcomes,
   native = isNative(),
+  enabled = true,
+  minReconciled = STORE_REVIEW_MIN_RECONCILED,
   nowMs = Date.now(),
   storage,
 }: {
   statements: readonly Statement[]
   latestOutcomes: readonly ImportOutcome[]
   native?: boolean
+  enabled?: boolean
+  minReconciled?: number
   nowMs?: number
   storage?: Storage
 }): boolean {
-  if (!native) return false
+  if (!native || !enabled) return false
   const justReconciled = latestOutcomes.some(
     (o) => o.ok && !o.alreadyImported && o.statement?.reconciliation?.status === 'match',
   )
@@ -70,7 +74,8 @@ export function shouldOfferStoreReview({
   for (const o of latestOutcomes) {
     if (o.ok && o.statement?.reconciliation?.status === 'match') reconciledIds.add(o.statement.id)
   }
-  if (reconciledIds.size < STORE_REVIEW_MIN_RECONCILED) return false
+  const threshold = Number.isFinite(minReconciled) && minReconciled >= 1 ? Math.floor(minReconciled) : STORE_REVIEW_MIN_RECONCILED
+  if (reconciledIds.size < threshold) return false
 
   const state = readState(storage)
   if (state.dismissedPermanently) return false

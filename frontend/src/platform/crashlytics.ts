@@ -93,6 +93,47 @@ async function initWebCrashlytics(): Promise<void> {
   }
 }
 
+/**
+ * Records strictly non-PII Remote Config operational flags on native Crashlytics
+ * only when the user has explicitly opted into crash reporting.
+ */
+export async function syncCrashlyticsRemoteFlags(flags: {
+  billingEnforced: boolean
+  offeringId: string
+  cloudSyncEnabled: boolean
+  cloudReadonly: boolean
+  appBuild?: number | null
+}): Promise<void> {
+  if (!isNative() || !cloudAvailable || !crashlyticsEnabled() || isEmulatorMode()) return
+  try {
+    const { FirebaseCrashlytics } = await import('@capacitor-firebase/crashlytics')
+    const offeringSafe = flags.offeringId.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) || 'default'
+    const calls = [
+      FirebaseCrashlytics.setCustomKey({ key: 'rc_billing_enforced', value: flags.billingEnforced, type: 'boolean' }),
+      FirebaseCrashlytics.setCustomKey({ key: 'rc_offering', value: offeringSafe, type: 'string' }),
+      FirebaseCrashlytics.setCustomKey({ key: 'rc_cloud_sync', value: flags.cloudSyncEnabled, type: 'boolean' }),
+      FirebaseCrashlytics.setCustomKey({ key: 'rc_cloud_readonly', value: flags.cloudReadonly, type: 'boolean' }),
+    ]
+    if (typeof flags.appBuild === 'number' && Number.isSafeInteger(flags.appBuild) && flags.appBuild > 0) {
+      calls.push(FirebaseCrashlytics.setCustomKey({ key: 'app_build', value: flags.appBuild, type: 'int' }))
+    }
+    await Promise.allSettled(calls)
+  } catch {
+    // Optional telemetry; never throw.
+  }
+}
+
+export async function setCrashlyticsAppBuild(appBuild: number | null): Promise<void> {
+  if (!isNative() || !cloudAvailable || !crashlyticsEnabled() || isEmulatorMode()) return
+  if (typeof appBuild !== 'number' || !Number.isSafeInteger(appBuild) || appBuild <= 0) return
+  try {
+    const { FirebaseCrashlytics } = await import('@capacitor-firebase/crashlytics')
+    await FirebaseCrashlytics.setCustomKey({ key: 'app_build', value: appBuild, type: 'int' })
+  } catch {
+    // Optional telemetry; never throw.
+  }
+}
+
 function updateNativeCrashlytics(): Promise<void> {
   nativeConfiguration = nativeConfiguration.then(async () => {
     try {

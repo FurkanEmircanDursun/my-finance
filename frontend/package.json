@@ -1,7 +1,7 @@
 {
   "name": "mizan-frontend",
   "private": true,
-  "version": "5.1.0",
+  "version": "5.1.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,6 +16,7 @@
     "verify": "vite-node scripts/verify-statement.ts --",
     "ios:configure": "node scripts/configure-ios-share.mjs",
     "ios:validate": "node scripts/validate-ios-share.mjs",
+    "rc:validate": "node scripts/validate-remote-config.mjs",
     "ios:sync": "cap sync ios && npm run ios:configure"
   },
   "dependencies": {

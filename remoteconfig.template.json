@@ -9,7 +9,7 @@
     },
     "latest_version": {
       "defaultValue": {
-        "value": "3.0.0"
+        "value": "5.1.0"
       },
       "description": "Bu sürümün altındaki, minimumu karşılayan kurulumlara 24 saat ertelenebilen güncelleme pop-up'ı önerilir.",
       "valueType": "STRING"
@@ -67,46 +67,62 @@
       "defaultValue": {
         "value": ""
       },
-      "description": "iOS App Store veya TestFlight bağlantısı (örn. https://apps.apple.com/tr/app/id...). Boşken iOS güncelleme istemi gösterilmez.",
+      "description": "iOS App Store veya TestFlight bağlantısı (örn. https://apps.apple.com/tr/app/id6838442964). Boşken iOS güncelleme istemi gösterilmez.",
       "valueType": "STRING"
     },
     "force_update_enabled_android": {
-      "defaultValue": { "value": "false" },
+      "defaultValue": {
+        "value": "false"
+      },
       "description": "Android zorunlu güncellemesini etkinleştirir. Hedef build etkilenen bölgelerde tüm kullanıcılara dağıtılınca açın. Acil durumda false yapın.",
       "valueType": "BOOLEAN"
     },
     "min_required_build_android": {
-      "defaultValue": { "value": "0" },
+      "defaultValue": {
+        "value": "0"
+      },
       "description": "Android için zorunlu en düşük versionCode. Kapalı durumda 0 kullanılır.",
       "valueType": "NUMBER"
     },
     "force_update_url_android": {
-      "defaultValue": { "value": "https://play.google.com/store/apps/details?id=com.faraday.followfinance" },
+      "defaultValue": {
+        "value": "https://play.google.com/store/apps/details?id=com.faraday.followfinance"
+      },
       "description": "Neta'nın resmî Google Play kaydı. Zorunlu akış yalnızca bu adresi kabul eder.",
       "valueType": "STRING"
     },
     "force_update_message_android": {
-      "defaultValue": { "value": "Neta’yı kullanmaya devam etmek için Google Play’den güncelle." },
+      "defaultValue": {
+        "value": "Neta’yı kullanmaya devam etmek için Google Play’den güncelle."
+      },
       "description": "Android zorunlu güncelleme ekranındaki Türkçe açıklama. En fazla 500 karakter.",
       "valueType": "STRING"
     },
     "force_update_enabled_ios": {
-      "defaultValue": { "value": "false" },
+      "defaultValue": {
+        "value": "false"
+      },
       "description": "iOS zorunlu güncellemesini etkinleştirir. Hedef build etkilenen bölgelerde tüm kullanıcılara dağıtılınca açın. Acil durumda false yapın.",
       "valueType": "BOOLEAN"
     },
     "min_required_build_ios": {
-      "defaultValue": { "value": "0" },
+      "defaultValue": {
+        "value": "0"
+      },
       "description": "iOS için zorunlu en düşük tam sayı CFBundleVersion. Kapalı durumda 0 kullanılır.",
       "valueType": "NUMBER"
     },
     "force_update_url_ios": {
-      "defaultValue": { "value": "https://apps.apple.com/app/id6838442964" },
+      "defaultValue": {
+        "value": "https://apps.apple.com/app/id6838442964"
+      },
       "description": "Neta'nın resmî App Store kaydı. Zorunlu akış yalnızca bu adresi kabul eder.",
       "valueType": "STRING"
     },
     "force_update_message_ios": {
-      "defaultValue": { "value": "Neta’yı kullanmaya devam etmek için App Store’dan güncelle." },
+      "defaultValue": {
+        "value": "Neta’yı kullanmaya devam etmek için App Store’dan güncelle."
+      },
       "description": "iOS zorunlu güncelleme ekranındaki Türkçe açıklama. En fazla 500 karakter.",
       "valueType": "STRING"
     },
@@ -114,7 +130,7 @@
       "defaultValue": {
         "value": "false"
       },
-      "description": "Acil bakım veya kesinti durumunda 'true' yapıldığında tüm istemcilerde kapatılamayan bakım ekranı gösterilir.",
+      "description": "Acil bakım veya kesinti durumunda 'true' yapıldığında tüm istemcilerde bakım ekranı gösterilir.",
       "valueType": "STRING"
     },
     "maintenance_message": {
@@ -124,25 +140,138 @@
       "description": "Bakım modu açıkken kullanıcıya gösterilecek en fazla 500 karakterlik düz metin açıklaması.",
       "valueType": "STRING"
     },
+    "maintenance_allow_offline": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Bakım ekranında kullanıcıya 'Çevrimdışı devam et (salt-okunur)' çıkış yolunu sunar. Yalnızca ağır veri bozulması riskinde false yapın.",
+      "valueType": "BOOLEAN"
+    },
+    "cloud_readonly_mode": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "True yapıldığında bulut okuma ve yerel PDF analizi çalışmaya devam eder, ancak Firestore yazma işlemleri bakım bitene kadar duraklatılır.",
+      "valueType": "BOOLEAN"
+    },
+    "cloud_readonly_message": {
+      "defaultValue": {
+        "value": ""
+      },
+      "description": "Salt-okunur bulut modu etkinken gösterilecek en fazla 300 karakterlik bilgilendirme metni.",
+      "valueType": "STRING"
+    },
+    "feature_cloud_sync_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Acil Firestore/maliyet koruma kill-switch'i. False yapıldığında uygulama yerel/çevrimdışı modda çalışır ve bulut eşitlemeyi durdurur.",
+      "valueType": "BOOLEAN"
+    },
+    "feature_ecb_rates_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "ECB döviz kuru yenileme servisi kill-switch'i. False yapıldığında ağ isteği atılmaz ve önbellekteki son kurlar gösterilir.",
+      "valueType": "BOOLEAN"
+    },
+    "feature_browser_ocr_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Taranmış PDF'ler için tarayıcı içi Tesseract.js OCR kill-switch'i. Düşük RAM cihazlarda çökme artarsa false yapılabilir.",
+      "valueType": "BOOLEAN"
+    },
+    "feature_store_review_enabled": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "2+ mutabakatlı PDF aktarımından sonra mağaza değerlendirme kartını açar. Her iki mağaza canlıya geçince true yapın.",
+      "valueType": "BOOLEAN"
+    },
+    "store_review_min_reconciled": {
+      "defaultValue": {
+        "value": "2"
+      },
+      "description": "Mağaza değerlendirme istemi için gereken minimum mutabakatlı ekstre sayısı (1–20).",
+      "valueType": "NUMBER"
+    },
     "billing_enforcement_enabled": {
-      "defaultValue": { "value": "false" },
+      "defaultValue": {
+        "value": "false"
+      },
       "description": "Neta Pro ücretsiz limitlerini ve Pro özellik kapılarını etkinleştirir. Mağaza ürünleri onaylanana kadar false tutulur.",
       "valueType": "BOOLEAN"
     },
     "paywall_offering_id": {
-      "defaultValue": { "value": "default" },
+      "defaultValue": {
+        "value": "default"
+      },
       "description": "Paywall ekranında gösterilecek aktif RevenueCat Offering lookup key değeri.",
       "valueType": "STRING"
     },
     "paywall_lifetime_enabled": {
-      "defaultValue": { "value": "false" },
+      "defaultValue": {
+        "value": "false"
+      },
       "description": "Eski istemci uyumluluğu için korunur; ömür boyu paket kaldırıldığından varsayılan false tutulur.",
       "valueType": "BOOLEAN"
     },
     "billing_grandfathered_before_ms": {
-      "defaultValue": { "value": "0" },
+      "defaultValue": {
+        "value": "0"
+      },
       "description": "0'dan büyük olduğunda bu Unix ms zamanından önce açılan erken kullanıcı hesaplarına otomatik Neta Pro hakkı tanır.",
       "valueType": "NUMBER"
+    },
+    "free_max_cards": {
+      "defaultValue": {
+        "value": "1"
+      },
+      "description": "Ücretsiz planda izin verilen aktif kart sayısı (güvenlik sınırı: 1–10).",
+      "valueType": "NUMBER"
+    },
+    "free_max_monthly_statements": {
+      "defaultValue": {
+        "value": "2"
+      },
+      "description": "Ücretsiz planda takvim ayı başına aktarılabilen yeni ekstre sayısı (güvenlik sınırı: 1–20).",
+      "valueType": "NUMBER"
+    },
+    "paywall_default_plan": {
+      "defaultValue": {
+        "value": "annual"
+      },
+      "description": "Paywall açıldığında varsayılan seçili plan: annual | semiannual | quarterly | monthly.",
+      "valueType": "STRING"
+    },
+    "paywall_post_import_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Ekstre aktarımı sonrası sonuç ekranında yumuşak Neta Pro tanıtım kartının gösterilip gösterilmeyeceğini belirler.",
+      "valueType": "BOOLEAN"
+    },
+    "bank_parser_notices_json": {
+      "defaultValue": {
+        "value": "[]"
+      },
+      "description": "Ekstre yükleme ekranında gösterilen banka bazlı PDF/format uyarıları JSON dizisi: [{bank, severity, title, body, maxBuild?, expiresAtMs?}].",
+      "valueType": "STRING"
+    },
+    "announcement_banner_json": {
+      "defaultValue": {
+        "value": ""
+      },
+      "description": "Kapatılabilir uygulama içi duyuru bandı JSON nesnesi: {id, severity, title, body, ctaLabel?, ctaUrl?, minBuild?, maxBuild?, expiresAtMs?}. Boşsa gizlidir.",
+      "valueType": "STRING"
+    },
+    "whats_new_json": {
+      "defaultValue": {
+        "value": ""
+      },
+      "description": "Yalnızca mevcut kullanıcı yeni sürüme yükselttiğinde tek seferlik gösterilen yenilik özeti JSON nesnesi: {version, title, items[], minBuild?}.",
+      "valueType": "STRING"
     }
   }
 }

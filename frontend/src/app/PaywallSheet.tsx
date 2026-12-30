@@ -78,6 +78,7 @@ export function PaywallSheet({
 }) {
   const {
     isPro,
+    policy,
     offerings,
     offeringsLoading,
     nativeBillingAvailable,
@@ -107,10 +108,13 @@ export function PaywallSheet({
   useEffect(() => {
     if (!offerings.length) return
     if (!selectedId || !offerings.some((p) => p.identifier === selectedId)) {
-      const preferred = offerings.find((p) => p.kind === 'annual') ?? offerings[0]
+      const preferred =
+        offerings.find((p) => p.kind === policy.defaultPlan) ??
+        offerings.find((p) => p.kind === 'annual') ??
+        offerings[0]
       setSelectedId(preferred.identifier)
     }
-  }, [offerings, selectedId])
+  }, [offerings, selectedId, policy.defaultPlan])
 
   const selectedPackage: BillingPackage | null = useMemo(
     () => offerings.find((p) => p.identifier === selectedId) ?? offerings[0] ?? null,
@@ -129,7 +133,19 @@ export function PaywallSheet({
     })
   }, [statements.length, profile.cards, overall.recurring, overall.feeLeakage.total, privateMode])
 
-  const copy = TRIGGER_COPY[trigger] ?? TRIGGER_COPY.settings
+  const baseCopy = TRIGGER_COPY[trigger] ?? TRIGGER_COPY.settings
+  const copy =
+    trigger === 'cards_limit'
+      ? {
+          title: baseCopy.title,
+          subtitle: `Ücretsiz planda ${policy.freeMaxCards} aktif kart bulunur. Neta Pro ile sınırsız kart ve ekstre mutabakatı açılır.`,
+        }
+      : trigger === 'import_limit'
+        ? {
+            title: baseCopy.title,
+            subtitle: `Ücretsiz planda ayda ${policy.freeMaxMonthlyStatements} PDF/CSV ekstre işlenir. Neta Pro ile tüm bankalarından sınırsız ekstre aktar.`,
+          }
+        : baseCopy
 
   const ctaLabel = selectedPackage?.freeTrialLabel
     ? selectedPackage.freeTrialLabel.replace(' ücretsiz deneme', ' ücretsiz dene')
@@ -231,7 +247,7 @@ export function PaywallSheet({
               >
                 {offerings.map((pkg) => {
                   const selected = selectedPackage?.identifier === pkg.identifier
-                  const recommended = pkg.kind === 'annual'
+                  const recommended = pkg.kind === policy.defaultPlan
                   return (
                     <button
                       key={pkg.identifier}
