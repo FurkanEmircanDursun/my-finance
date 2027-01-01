@@ -1,9 +1,9 @@
 import { cloudAvailable } from '../firebase/available'
 import { isAndroid, isIOS, isNative } from './index'
 
-export const CRASHLYTICS_UPDATED = 'mizan:crashlytics-updated'
+export const CRASHLYTICS_UPDATED = 'neta:crashlytics-updated'
 
-const PREF_KEY = 'mizan:crashlytics-enabled'
+const PREF_KEY = 'neta:crashlytics-enabled'
 const MAX_STACK_FRAMES = 12
 const ERROR_NAMES = new Set(['Error', 'TypeError', 'ReferenceError', 'RangeError', 'SyntaxError', 'URIError', 'FirebaseError'])
 const ASSET_LOCATION = /^\/?assets\/[a-z\d_-]{1,80}\.js$/i

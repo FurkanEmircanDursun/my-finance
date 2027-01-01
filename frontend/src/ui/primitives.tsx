@@ -235,14 +235,14 @@ export function Meter({
 
   return (
     <div
-      className={clsx('mizan-progress-track', className)}
+      className={clsx('neta-progress-track', className)}
       role="progressbar"
       aria-valuenow={Math.round(pct)}
       aria-valuemin={0}
       aria-valuemax={100}
     >
       <div
-        className="mizan-progress-fill"
+        className="neta-progress-fill"
         style={{ width: '100%', transform: `scaleX(${pct / 100})`, background: color }}
       />
     </div>
@@ -387,5 +387,5 @@ export function Empty({
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={clsx('mizan-skeleton', className)} />
+  return <div className={clsx('neta-skeleton', className)} />
 }

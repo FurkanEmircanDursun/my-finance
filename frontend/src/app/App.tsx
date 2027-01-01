@@ -28,8 +28,6 @@ import {
   setNavigationBackHandler,
 } from '../platform/native'
 import { hapticTap } from '../platform/haptics'
-import { LockScreen } from './LockScreen'
-import { BudgetPlayground, Onboarding } from './Onboarding'
 import { SplashScreen } from './SplashScreen'
 import { WorkspaceRail, WorkspaceToolbar, BottomNav } from './WorkspaceChrome'
 import { SheetProvider, useSheets } from './sheets'
@@ -55,13 +53,17 @@ import { useReminderSync } from './useReminderSync'
 import { consumePendingReminder, REMINDER_OPEN } from '../platform/reminders'
 import { firebaseErrorMessage } from '../firebase/errors'
 import { ReleaseEntryGate } from './ReleaseEntryGate'
-import { ReleaseTour } from './ReleaseTour'
-import { WebLanding } from './WebLanding'
 import { AccountLegalGate } from './AccountLegalGate'
 import { AccessScreen } from './AccessScreen'
-import { PreLoginShowcase } from './PreLoginShowcase'
 import { PrivacyPolicyLink } from './legalLinks'
 import './workspace-shell.css'
+
+const LockScreen = lazy(() => import('./LockScreen').then((m) => ({ default: m.LockScreen })))
+const Onboarding = lazy(() => import('./Onboarding').then((m) => ({ default: m.Onboarding })))
+const BudgetPlayground = lazy(() => import('./Onboarding').then((m) => ({ default: m.BudgetPlayground })))
+const ReleaseTour = lazy(() => import('./ReleaseTour').then((m) => ({ default: m.ReleaseTour })))
+const WebLanding = lazy(() => import('./WebLanding').then((m) => ({ default: m.WebLanding })))
+const PreLoginShowcase = lazy(() => import('./PreLoginShowcase').then((m) => ({ default: m.PreLoginShowcase })))
 
 const Cockpit = lazy(() => import('../views/Cockpit').then((m) => ({ default: m.Cockpit })))
 const MonthAnalysisView = lazy(() =>
@@ -210,31 +212,37 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
 
   if (!showSignIn && !authUser && authReady && !sessionBusy && !onCancelDeletion) {
     return (
-      <WebLanding
-        onStart={() => {
-          window.scrollTo(0, 0)
-          setShowSignIn(true)
-        }}
-        legalLinks={<PrivacyPolicyLink />}
-      />
+      <Suspense fallback={<div className="min-h-dvh bg-bg" aria-busy="true" />}>
+        <WebLanding
+          onStart={() => {
+            window.scrollTo(0, 0)
+            setShowSignIn(true)
+          }}
+          legalLinks={<PrivacyPolicyLink />}
+        />
+      </Suspense>
     )
   }
 
   if (tourPreview && !authUser && authReady && !sessionBusy) {
     return (
-      <ReleaseTour
-        replay
-        doneLabel="Giriş ekranına dön"
-        onDone={() => setTourPreview(false)}
-        legalLinks={<PrivacyPolicyLink />}
-      />
+      <Suspense fallback={<div className="min-h-dvh bg-bg" aria-busy="true" />}>
+        <ReleaseTour
+          replay
+          doneLabel="Giriş ekranına dön"
+          onDone={() => setTourPreview(false)}
+          legalLinks={<PrivacyPolicyLink />}
+        />
+      </Suspense>
     )
   }
 
   if (demoPreview && !authUser && authReady && !sessionBusy) {
     return (
       <AccessScreen title="Örnek bütçe" headingRef={heading} wide>
-        <BudgetPlayground />
+        <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+          <BudgetPlayground />
+        </Suspense>
         <div className="access-panel__secondary">
           <Button variant="primary" onClick={() => setDemoPreview(false)}>Giriş ekranına dön</Button>
           <p className="text-label text-faint">Bilgilendirme amaçlıdır. Yatırım, hukuki veya mali tavsiye değildir.</p>
@@ -248,7 +256,13 @@ function WorkspaceAccess({ onCancelDeletion }: { onCancelDeletion?: () => void }
   return (
     <AccessScreen
       split={showSplitPreLogin}
-      showcase={showSplitPreLogin ? <PreLoginShowcase /> : undefined}
+      showcase={
+        showSplitPreLogin ? (
+          <Suspense fallback={<Skeleton className="h-80 w-full" />}>
+            <PreLoginShowcase />
+          </Suspense>
+        ) : undefined
+      }
       title={
         authUser
           ? 'Hesabın hazırlanıyor'
@@ -367,11 +381,13 @@ function Introduced({ children }: { children: React.ReactNode }) {
   if (settings.onboardingSeen) return <>{children}</>
 
   return (
-    <Onboarding
-      onDone={() =>
-        dispatch({ type: 'setSettings', settings: { onboardingSeen: true } })
-      }
-    />
+    <Suspense fallback={<div className="min-h-dvh bg-bg" aria-busy="true" />}>
+      <Onboarding
+        onDone={() =>
+          dispatch({ type: 'setSettings', settings: { onboardingSeen: true } })
+        }
+      />
+    </Suspense>
   )
 }
 
@@ -394,13 +410,15 @@ function Locked({ children }: { children: React.ReactNode }) {
   if (!pinSet || unlocked) return <>{children}</>
 
   return (
-    <LockScreen
-      hash={settings.lockPinHash!}
-      salt={settings.lockPinSalt!}
-      onUnlock={unlock}
-      resetError={sessionError}
-      onForgotPin={logout}
-    />
+    <Suspense fallback={<div className="min-h-dvh bg-bg" aria-busy="true" />}>
+      <LockScreen
+        hash={settings.lockPinHash!}
+        salt={settings.lockPinSalt!}
+        onUnlock={unlock}
+        resetError={sessionError}
+        onForgotPin={logout}
+      />
+    </Suspense>
   )
 }
 
@@ -674,11 +692,15 @@ function Shell() {
   return (
     <>
       <PeriodGroupingGuard />
-      {showTour && (isNative() ? (
-        <ReleaseTour replay onDone={closeTour} legalLinks={<PrivacyPolicyLink />} />
-      ) : (
-        <WebLanding replay onStart={closeTour} legalLinks={<PrivacyPolicyLink />} />
-      ))}
+      {showTour && (
+        <Suspense fallback={<div className="min-h-dvh bg-bg" aria-busy="true" />}>
+          {isNative() ? (
+            <ReleaseTour replay onDone={closeTour} legalLinks={<PrivacyPolicyLink />} />
+          ) : (
+            <WebLanding replay onStart={closeTour} legalLinks={<PrivacyPolicyLink />} />
+          )}
+        </Suspense>
+      )}
       <div
         className="finance-app"
         data-inert-fallback={!('inert' in HTMLElement.prototype) || undefined}

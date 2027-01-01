@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SWE497 – Software Engineering Design Project I: Mizan</title>
+<style>
+  @page {
+    size: A4;
+    margin: 22mm 19mm 22mm 19mm;
+    @top-left {
+      content: "SWE497 – Software Engineering Design Project I";
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 8.5pt;
+      color: #64748b;
+      border-bottom: 0.5pt solid #cbd5e1;
+      padding-bottom: 4pt;
+      margin-bottom: 8pt;
+    }
+    @top-right {
+      content: "Mizan Personal Finance Platform";
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 8.5pt;
+      color: #0f766e;
+      font-weight: 600;
+      border-bottom: 0.5pt solid #cbd5e1;
+      padding-bottom: 4pt;
+      margin-bottom: 8pt;
+    }
+    @bottom-left {
+      content: "Department of Software Engineering";
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 8.5pt;
+      color: #64748b;
+      border-top: 0.5pt solid #cbd5e1;
+      padding-top: 4pt;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 8.5pt;
+      color: #334155;
+      font-weight: 600;
+      border-top: 0.5pt solid #cbd5e1;
+      padding-top: 4pt;
+    }
+  }
+
+  @page :first {
+    margin: 0;
+    @top-left { content: none; }
+    @top-right { content: none; }
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 10pt;
+    line-height: 1.55;
+    color: #1e293b;
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Cover Page */
+  .cover-page {
+    width: 100%;
+    height: 297mm;
+    padding: 24mm 22mm 20mm 24mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    background: linear-gradient(160deg, #0b1f33 0%, #0f2942 52%, #11404a 100%);
+    color: #f8fafc;
+    page-break-after: always;
+    overflow: hidden;
+  }
+
+  .cover-accent-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 8mm;
+    height: 100%;
+    background: linear-gradient(180deg, #14b8a6 0%, #0d9488 50%, #38bdf8 100%);
+  }
+
+  .cover-top {
+    border-bottom: 1pt solid rgba(255, 255, 255, 0.2);
+    padding-bottom: 14pt;
+  }
+
+  .cover-uni {
+    font-size: 13pt;
+    font-weight: 700;
+    letter-spacing: 1.2pt;
+    text-transform: uppercase;
+    color: #5eead4;
+    margin: 0 0 4pt 0;
+  }
+
+  .cover-dept {
+    font-size: 10.5pt;
+    color: #cbd5e1;
+    margin: 0;
+    letter-spacing: 0.4pt;
+  }
+
+  .cover-center {
+    margin: 18mm 0 auto 0;
+  }
+
+  .cover-course-badge {
+    display: inline-block;
+    background: rgba(20, 184, 166, 0.18);
+    border: 1pt solid rgba(94, 234, 212, 0.45);
+    color: #99f6e4;
+    font-size: 9.5pt;
+    font-weight: 700;
+    letter-spacing: 1pt;
+    text-transform: uppercase;
+    padding: 5pt 12pt;
+    border-radius: 4pt;
+    margin-bottom: 14pt;
+  }
+
+  .cover-title {
+    font-size: 25pt;
+    line-height: 1.2;
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0 0 12pt 0;
+    letter-spacing: -0.3pt;
+  }
+
+  .cover-subtitle {
+    font-size: 12.5pt;
+    line-height: 1.45;
+    color: #cbd5e1;
+    font-weight: 400;
+    margin: 0 0 22pt 0;
+    max-width: 92%;
+  }
+
+  .cover-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6pt;
+    margin-top: 8pt;
+  }
+
+  .cover-tag {
+    background: rgba(255, 255, 255, 0.08);
+    border: 0.6pt solid rgba(255, 255, 255, 0.18);
+    color: #e2e8f0;
+    font-size: 8.5pt;
+    padding: 3.5pt 9pt;
+    border-radius: 999pt;
+  }
+
+  .cover-meta-card {
+    background: rgba(15, 23, 42, 0.55);
+    border: 0.8pt solid rgba(148, 163, 184, 0.25);
+    border-radius: 8pt;
+    padding: 16pt 18pt;
+    margin-top: auto;
+  }
+
+  .cover-meta-grid {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .cover-meta-grid td {
+    padding: 5pt 4pt;
+    font-size: 9.8pt;
+    vertical-align: top;
+    border-bottom: 0.5pt solid rgba(148, 163, 184, 0.16);
+  }
+
+  .cover-meta-grid tr:last-child td {
+    border-bottom: none;
+  }
+
+  .cover-meta-label {
+    width: 34%;
+    color: #94a3b8;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 8.5pt;
+    letter-spacing: 0.5pt;
+  }
+
+  .cover-meta-value {
+    color: #f8fafc;
+    font-weight: 500;
+  }
+
+  .cover-footer {
+    margin-top: 14pt;
+    display: flex;
+    justify-content: space-between;
+    font-size: 8.5pt;
+    color: #94a3b8;
+  }
+
+  /* Headings & Typography */
+  h1 {
+    font-size: 16pt;
+    font-weight: 800;
+    color: #0f2942;
+    border-bottom: 1.8pt solid #0f766e;
+    padding-bottom: 4pt;
+    margin: 18pt 0 10pt 0;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  h1 .sec-num {
+    color: #0f766e;
+    margin-right: 6pt;
+  }
+
+  h2 {
+    font-size: 12.2pt;
+    font-weight: 700;
+    color: #0f2942;
+    margin: 14pt 0 6pt 0;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  h3 {
+    font-size: 10.6pt;
+    font-weight: 700;
+    color: #1e3a5f;
+    margin: 10pt 0 4pt 0;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  p {
+    margin: 0 0 7.5pt 0;
+    text-align: justify;
+  }
+
+  ul, ol {
+    margin: 4pt 0 9pt 0;
+    padding-left: 18pt;
+  }
+
+  li {
+    margin-bottom: 3.5pt;
+    text-align: justify;
+  }
+
+  code {
+    font-family: "Cascadia Code", "Consolas", "Courier New", monospace;
+    font-size: 8.8pt;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 1pt 3.5pt;
+    border-radius: 3pt;
+    border: 0.4pt solid #e2e8f0;
+  }
+
+  .page-break {
+    page-break-before: always;
+    break-before: page;
+  }
+
+  /* Callout Boxes */
+  .callout {
+    background: #f0fdfa;
+    border-left: 3.5pt solid #0f766e;
+    border-top: 0.5pt solid #ccfbf1;
+    border-right: 0.5pt solid #ccfbf1;
+    border-bottom: 0.5pt solid #ccfbf1;
+    border-radius: 0 5pt 5pt 0;
+    padding: 9pt 12pt;
+    margin: 10pt 0;
+    break-inside: avoid;
+  }
+
+  .callout-title {
+    font-weight: 700;
+    color: #0f766e;
+    font-size: 9.5pt;
+    margin-bottom: 3pt;
+    text-transform: uppercase;
+    letter-spacing: 0.4pt;
+  }
+
+  .callout p:last-child {
+    margin-bottom: 0;
+  }
+
+  .formula-box {
+    background: #f8fafc;
+    border: 0.8pt solid #cbd5e1;
+    border-radius: 5pt;
+    padding: 8pt 12pt;
+    margin: 8pt 0 10pt 0;
+    font-family: "Cascadia Code", "Consolas", monospace;
+    font-size: 9pt;
+    color: #0f2942;
+    text-align: center;
+    break-inside: avoid;
+  }
+
+  /* Tables */
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 9pt 0 12pt 0;
+    font-size: 8.8pt;
+    line-height: 1.4;
+    break-inside: avoid;
+  }
+
+  table.data-table.allow-split {
+    break-inside: auto;
+  }
+
+  table.data-table.allow-split tr {
+    break-inside: avoid;
+  }
+
+  table.data-table thead {
+    display: table-header-group;
+  }
+
+  table.data-table th {
+    background: #0f2942;
+    color: #ffffff;
+    font-weight: 600;
+    text-align: left;
+    padding: 6pt 7pt;
+    border: 0.6pt solid #0f2942;
+  }
+
+  table.data-table td {
+    padding: 5.5pt 7pt;
+    border: 0.5pt solid #cbd5e1;
+    vertical-align: top;
+    text-align: left;
+  }
+
+  table.data-table tbody tr:nth-child(even) {
+    background: #f8fafc;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 7.6pt;
+    font-weight: 700;
+    padding: 1.5pt 5pt;
+    border-radius: 3pt;
+    text-transform: uppercase;
+  }
+
+  .badge-high { background: #fee2e2; color: #991b1b; }
+  .badge-med { background: #fef3c7; color: #92400e; }
+  .badge-ok { background: #dcfce7; color: #166534; }
+  .badge-teal { background: #ccfbf1; color: #115e59; }
+
+  /* Table of Contents */
+  .toc-box {
+    border: 0.8pt solid #cbd5e1;
+    border-radius: 6pt;
+    padding: 10pt 16pt;
+    background: #f8fafc;
+    break-inside: avoid;
+  }
+
+  .toc-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 2pt 0;
+    border-bottom: 0.5pt dotted #cbd5e1;
+    font-size: 9.3pt;
+  }
+
+  .toc-item.toc-l1 {
+    font-weight: 700;
+    color: #0f2942;
+    margin-top: 2pt;
+  }
+
+  .toc-item.toc-l2 {
+    padding-left: 16pt;
+    font-weight: 400;
+    color: #334155;
+    font-size: 8.8pt;
+  }
+
+  .diagram-block {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .toc-sec {
+    color: #0f766e;
+    font-weight: 700;
+    margin-right: 6pt;
+  }
+
+  /* Figures & Diagrams */
+  .figure-box {
+    border: 0.8pt solid #cbd5e1;
+    border-radius: 6pt;
+    background: #ffffff;
+    padding: 10pt 10pt 8pt 10pt;
+    margin: 10pt 0 13pt 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    text-align: center;
+  }
+
+  .figure-box svg {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+
+  .figure-caption {
+    font-size: 8.6pt;
+    color: #475569;
+    margin-top: 7pt;
+    padding-top: 5pt;
+    border-top: 0.5pt solid #e2e8f0;
+    text-align: center;
+  }
+
+  .figure-caption strong {
+    color: #0f2942;
+  }
+
+  /* Two-column compact cards */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10pt;
+    margin: 8pt 0 10pt 0;
+    break-inside: avoid;
+  }
+
+  .card {
+    border: 0.7pt solid #cbd5e1;
+    border-radius: 5pt;
+    padding: 9pt 11pt;
+    background: #ffffff;
+  }
+
+  .card h4 {
+    margin: 0 0 4pt 0;
+    font-size: 9.8pt;
+    color: #0f2942;
+    border-bottom: 1pt solid #e2e8f0;
+    padding-bottom: 3pt;
+  }
+
+  .card ul {
+    margin: 4pt 0 0 0;
+    padding-left: 14pt;
+    font-size: 9pt;
+  }
+
+  /* References */
+  .ref-list {
+    padding-left: 20pt;
+    font-size: 9pt;
+    line-height: 1.5;
+  }
+
+  .ref-list li {
+    margin-bottom: 5pt;
+    text-align: left;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== COVER PAGE ==================== -->
+<div class="cover-page">
+  <div class="cover-accent-bar"></div>
+
+  <div class="cover-top">
+    <p class="cover-uni">[University Name]</p>
+    <p class="cover-dept">[Faculty of Engineering] &nbsp;&bull;&nbsp; Department of Software Engineering</p>
+  </div>
+
+  <div class="cover-center">
+    <div class="cover-course-badge">SWE497 &mdash; Software Engineering Design Project I</div>
+    <h1 class="cover-title" style="border:none;color:#ffffff;margin:0 0 12pt 0;padding:0;">
+      Mizan: A Privacy-First, On-Device Credit Card Statement Analysis, Reconciliation, and Personal Finance Platform
+    </h1>
+    <p class="cover-subtitle">
+      Two-Semester Graduation Project &mdash; Phase I Report:<br/>
+      Problem Definition, Requirements Engineering, System Architecture, UML Modeling, and Implementation Plan
+    </p>
+    <div class="cover-tags">
+      <span class="cover-tag">Local-First Architecture</span>
+      <span class="cover-tag">On-Device PDF &amp; EBCDIC Parsing</span>
+      <span class="cover-tag">Kuruş-Exact Reconciliation</span>
+      <span class="cover-tag">Single-Pass Financial Analytics</span>
+      <span class="cover-tag">Sharded Cloud Sync</span>
+      <span class="cover-tag">Web &bull; Android &bull; iOS</span>
+    </div>
+  </div>
+
+  <div class="cover-meta-card">
+    <table class="cover-meta-grid">
+      <tr>
+        <td class="cover-meta-label">Project Format</td>
+        <td class="cover-meta-value">Two-Semester Project (SWE497 Design Project I &rarr; SWE498 Graduation Project II)</td>
+      </tr>
+      <tr>
+        <td class="cover-meta-label">Project Category</td>
+        <td class="cover-meta-value">Expense-Tracking and Personal Finance Application</td>
+      </tr>
+      <tr>
+        <td class="cover-meta-label">Student Name</td>
+        <td class="cover-meta-value">[Student Full Name]</td>
+      </tr>
+      <tr>
+        <td class="cover-meta-label">Student ID</td>
+        <td class="cover-meta-value">[Student ID Number]</td>
+      </tr>
+      <tr>
+        <td class="cover-meta-label">Project Advisor</td>
+        <td class="cover-meta-value">[Advisor / Instructor Title &amp; Full Name]</td>
+      </tr>
+      <tr>
+        <td class="cover-meta-label">Academic Term</td>
+        <td class="cover-meta-value">Fall 2026 &mdash; Submission Date: [DD Month YYYY]</td>
+      </tr>
+    </table>
+    <div class="cover-footer">
+      <span>Prepared in accordance with SWE497 Project Guidelines</span>
+      <span>Confidentiality: Academic Submission</span>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ABSTRACT & TOC ==================== -->
+<h1><span class="sec-num">0.</span>Executive Summary &amp; Table of Contents</h1>
+
+<div class="callout">
+  <div class="callout-title">Abstract</div>
+  <p>
+    Managing personal finances in installment-heavy banking ecosystems remains difficult because monthly credit card statements are delivered as heterogeneous, unstructured PDF documents whose layouts vary drastically across institutions&mdash;including legacy mainframe EBCDIC-encoded fonts and custom glyph tables. Existing personal finance applications either require manual transaction entry or mandate uploading sensitive banking credentials and raw statements to third-party cloud servers, creating significant privacy and regulatory concerns under frameworks such as KVKK and GDPR.
+  </p>
+  <p>
+    This report presents the complete requirements analysis, architectural specification, and preliminary software design for <strong>Mizan</strong>, a privacy-first, local-first personal finance platform targeting Web, Android, and iOS. Mizan performs 100% on-device statement parsing across ten Turkish banking formats plus generic CSV, verifies extracted rows down to the exact minor currency unit (kuruş) against each bank&rsquo;s printed statement balance, executes a deterministic single-pass analytics engine for recurring subscriptions, 12-month installment ladders, and Median/MAD anomaly detection, and tracks multi-currency and precious-metal holdings at micro-unit (<code>1e6</code>) precision. An optional, zero-PDF-upload, tombstone-based sharded cloud synchronization layer enables multi-device continuity without sacrificing device-first sovereignty. Implementation, empirical evaluation, and cross-platform release are scheduled for Software Engineering Graduation Project II (SWE498).
+  </p>
+</div>
+
+<h2>Table of Contents</h2>
+<div class="toc-box">
+  <div class="toc-item toc-l1"><span><span class="toc-sec">1.</span>Project Title</span><span>Section 1</span></div>
+  <div class="toc-item toc-l1"><span><span class="toc-sec">2.</span>Introduction and Problem Definition</span><span>Section 2</span></div>
+  <div class="toc-item toc-l1"><span><span class="toc-sec">3.</span>Project Aim and Specific Objectives</span><span>Section 3</span></div>
+  <div class="toc-item toc-l1"><span><span class="toc-sec">4.</span>Project Scope (In-Scope &amp; Out-of-Scope Boundaries)</span><span>Section 4</span></div>
+  <div class="toc-item toc-l1"><span><span class="toc-sec">5.</span>Literature Review and Analysis of Similar Systems</span><span>Section 5</span></div>
+  <div class="toc-item toc-l1"><span><span class="toc-sec">6.</span>Functional and Non-Functional Requirements</span><span>Section 6</span></div>
+  <div class="toc-item toc-l2"><span>6.1 Functional Requirements Specification (FR-01 &ndash; FR-14)</span><span>Section 6.1</span></div>
+  <div class="toc-item toc-l2"><span>6.2 Non-Functional Requirements Specification (NFR-01 &ndash; NFR-10)</span><span>Section 6.2</span></div>
+  <div class="toc-item toc-l1"><span><span class="toc-sec">7.</span>Proposed Software Engineering Methodology</span><span>Section 7</span></div>
+  <div class="toc-item toc-l1"><span><span class="toc-sec">8.</span>Software Tools and Technologies</span><span>Section 8</span></div>
+  <div class="toc-item toc-l1"><span><span class="toc-sec">9.</span>System Architecture and Preliminary Design</span><span>Section 9</span></div>
+  <div class="toc-item toc-l1"><span><span class="toc-sec">10.</span>System Diagrams and User-Interface Prototypes</span><span>Section 10</span></div>
+  <div class="toc-item toc-l2"><span>10.1 Use-Case Diagram &nbsp;|&nbsp; 10.2 Activity Diagram &nbsp;|&nbsp; 10.3 Class Diagram</span><span>Figs. 2&ndash;4</span></div>
+  <div class="toc-item toc-l2"><span>10.4 Sequence Diagram &nbsp;|&nbsp; 10.5 Entity&ndash;Relationship Diagram (ERD)</span><span>Figs. 5&ndash;6</span></div>
+  <div class="toc-item toc-l2"><span>10.6 User-Interface Designs and Mobile Prototypes</span><span>Fig. 7</span></div>
+  <div class="toc-item toc-l1"><span><span class="toc-sec">11.</span>Implementation Plan and Project Timeline</span><span>Section 11</span></div>
+  <div class="toc-item toc-l1"><span><span class="toc-sec">12.</span>Expected Results</span><span>Section 12</span></div>
+  <div class="toc-item toc-l1"><span><span class="toc-sec">13.</span>References</span><span>Section 13</span></div>
+</div>
+
+<!-- ==================== SECTION 1 & 2 ==================== -->
+<div class="page-break"></div>
+<h1><span class="sec-num">1.</span>Project Title</h1>
+<p>
+  <strong>Mizan: A Privacy-First, On-Device Credit Card Statement Analysis, Reconciliation, and Personal Finance Management Platform.</strong>
+</p>
+<p>
+  The name <em>Mizan</em> (derived from the classical accounting term meaning &ldquo;trial balance&rdquo; or &ldquo;equilibrium&rdquo;) reflects the system&rsquo;s central engineering guarantee: every parsed statement, category breakdown, and future obligation must mathematically reconcile down to the single minor currency unit (<code>₺0.01</code>) against the bank&rsquo;s own printed ledger.
+</p>
+
+<h1><span class="sec-num">2.</span>Introduction and Problem Definition</h1>
+<p>
+  Individual consumers in modern digital economies routinely operate across multiple credit cards, bank accounts, installment plans, digital subscriptions, and inflation-hedging asset classes such as foreign currency and precious metals. In Türkiye in particular, credit card usage is characterized by multi-month installment plans (<em>taksit</em>), loyalty point ecosystems (e.g., Bonus, Chip-para), and non-calendar billing cycles (for example, running from the 27th of one month to the 26th of the next). Although banks issue detailed monthly PDF statements, raw statement tables are optimized for archival billing rather than financial comprehension.
+</p>
+<p>
+  Consequently, everyday cardholders struggle to answer three fundamental questions directly from their bank statements:
+</p>
+<ol>
+  <li><strong>Expenditure Visibility:</strong> <em>Where is my money actually going across all cards after refunds, loyalty credits, and merchant branch noise are separated?</em></li>
+  <li><strong>Forward Commitment Awareness:</strong> <em>Even if I stop discretionary spending today, how much am I already obligated to pay next month and across the next 12 months due to active installments and recurring subscriptions?</em></li>
+  <li><strong>Anomaly and Leakage Detection:</strong> <em>Did anything unusual occur in this billing cycle&mdash;such as a duplicate charge, an unannounced subscription price increase, a hidden fee, or an abnormal spending spike?</em></li>
+</ol>
+
+<h2>2.1 Technical Challenges and Industry Gaps</h2>
+<p>
+  Bridging this gap presents four non-trivial software engineering challenges that existing consumer finance tools fail to address simultaneously:
+</p>
+<ul>
+  <li><strong>Heterogeneous and Legacy PDF Encodings:</strong> Turkish bank PDF statements do not follow a unified digital schema. Several banks emit legacy mainframe PDFs whose embedded subset fonts encode glyphs as raw EBCDIC bytes (CP037/CP1026) without valid <code>ToUnicode</code> tables, while others utilize proprietary font encodings or right-aligned multi-column layouts where loyalty point numbers sit immediately beside billed transaction amounts. Naive text extraction either produces unreadable gibberish or miscounts loyalty points as thousands of lira in phantom spending.</li>
+  <li><strong>Installment Identity and Date Ambiguity:</strong> Banks print the <em>original purchase date</em> on every subsequent monthly installment line. Naive deduplication keys (<code>date + amount + merchant</code>) silently drop the 2nd and 3rd installments as duplicates, while calendar-based time series incorrectly stretch a single billing period backwards across prior months.</li>
+  <li><strong>Floating-Point Drift and Lack of Reconciliation:</strong> Standard IEEE-754 floating-point summation accumulates rounding errors across hundreds of statement rows, making exact tie-out against the bank&rsquo;s printed statement balance impossible. Most consumer apps display parsed rows blindly without verifying whether lines were missed or double-counted.</li>
+  <li><strong>Privacy and Cloud-Mandatory Surveillance:</strong> Commercial aggregators typically demand live banking credentials (screen scraping or Open Banking tokens) or upload raw PDF statements to remote servers for server-side OCR and LLM processing. Privacy-conscious users subject to the Turkish Personal Data Protection Law (KVKK, Law No. 6698) [1] and GDPR [2] are forced to choose between tedious manual spreadsheets and surrendering sensitive financial histories to third parties.</li>
+</ul>
+
+<!-- ==================== SECTION 3 ==================== -->
+<h1><span class="sec-num">3.</span>Project Aim and Specific Objectives</h1>
+<p>
+  The overarching aim of this two-semester software engineering project is to design, implement, verify, and deploy a <strong>local-first, privacy-preserving personal finance platform</strong> that transforms raw multi-bank credit card statements and asset records into auditable, reconciled financial intelligence entirely on the user&rsquo;s device.
+</p>
+<p>
+  To achieve this aim, the project defines seven specific, verifiable engineering objectives:
+</p>
+<ol>
+  <li><strong>Multi-Stage On-Device Document Ingestion:</strong> Engineer a deterministic, client-side extraction pipeline supporting UTF-8/Windows-1254 text/CSV, PDF.js geometry-aware line reconstruction, lossless EBCDIC and custom-font decoding, optional loopback local OCR, and in-browser Tesseract.js fallback across ten Turkish banks (Akbank, Garanti BBVA, İş Bankası, QNB, Halkbank, Dünya Katılım, Enpara, VakıfBank, Albaraka, TOM Bank) plus RFC 4180 CSV.</li>
+  <li><strong>Kuruş-Exact Arithmetic and Automated Statement Reconciliation:</strong> Represent all monetary amounts strictly as minor-unit integers (kuruş) and verify every imported statement against the bank&rsquo;s cover arithmetic (<code>Printed Debt = Previous Balance &minus; Payments + Net Charges</code>), surfacing any non-zero discrepancy transparently.</li>
+  <li><strong>Explainable Rule-Based Categorization with User Learning:</strong> Classify merchants across 18 structured spending categories (classified by nature: <em>need</em>, <em>mixed</em>, <em>want</em>, <em>neutral</em>) using normalized merchant keys and persistent user-taught rules, without external LLM dependencies.</li>
+  <li><strong>Single-Pass Financial Analytics and Forecasting Engine:</strong> Compute cash-flow summaries, three-gate recurring payment detection, 12-month installment commitment ladders, Median/MAD robust anomaly detection, duplicate-charge alerts, habit annualization, 50/30/20 rule evaluation, and a weighted 6-component financial health score in a single <code>O(n)</code> pass.</li>
+  <li><strong>Micro-Precision Asset Portfolio Tracking:</strong> Support multi-currency (TRY, USD, EUR) and precious-metal (gram gold, silver) holdings using integer micro-unit (<code>1e6</code>) quantity arithmetic and historical valuation snapshots.</li>
+  <li><strong>Optional Zero-PDF-Upload Sharded Cloud Synchronization:</strong> Provide opt-in multi-device synchronization via a low-read Firestore v3 sharded bucket architecture (<code>meta/syncIndex</code>, <code>txMonths/{YYYY-MM[#N]}</code>, <code>statementYears/{YYYY[#N]}</code>) using document-level Last-Write-Wins (LWW) timestamps and tombstones, while guaranteeing that raw PDFs and PIN hashes never leave the device.</li>
+  <li><strong>Cross-Platform Native-Feel Delivery and KVKK Privacy Controls:</strong> Deliver a cohesive mobile-first interface across Web, Android, and iOS (via Capacitor 8) featuring OS Share Intent / Share Extension PDF import, biometric/PIN app lock, privacy balance masking, and opt-in telemetry.</li>
+</ol>
+
+<!-- ==================== SECTION 4 ==================== -->
+<h1><span class="sec-num">4.</span>Project Scope</h1>
+<p>
+  Establishing crisp scope boundaries ensures architectural focus and realistic delivery across SWE497 (Design) and SWE498 (Implementation and Evaluation).
+</p>
+
+<div class="grid-2">
+  <div class="card">
+    <h4>In-Scope Deliverables</h4>
+    <ul>
+      <li>100% client-side PDF, TXT, and CSV statement parsing for 10 Turkish banks + generic CSV.</li>
+      <li>Column-aware PDF layout analysis separating loyalty points (Bonus/Chip-para) from billed amounts.</li>
+      <li>Automated cover-to-line arithmetic reconciliation and auditable ignored-row inspection.</li>
+      <li>Content-addressed transaction identity hashing preserving multi-month installments and preventing duplicates.</li>
+      <li>18-category rule engine with instant rule learning and bulk reclassification.</li>
+      <li>Single-pass analytics: Overview Cockpit, Spending Analysis, Future Commitments (12-month ladder), Recurring Detection, Anomaly &amp; Duplicate Alerts, Health Score, and What-If Simulator.</li>
+      <li>Multi-currency and precious-metal asset portfolio with <code>1e6</code> micro-unit precision.</li>
+      <li>Offline-first IndexedDB persistence, schema migration engine, and full JSON/CSV backup &amp; restore.</li>
+      <li>Optional Firebase Auth + Firestore v3 sharded cloud sync with account-conflict resolution.</li>
+      <li>Cross-platform Web + Capacitor 8 Android/iOS builds with Share Intent / Share Extension, PIN lock, and Privacy Mask.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>Out-of-Scope Boundaries</h4>
+    <ul>
+      <li><strong>Open Banking / Screen Scraping:</strong> Live bank credential storage or automated bank portal polling is excluded by design to eliminate credential liability.</li>
+      <li><strong>Multi-User / Shared Family Ledgers:</strong> Optional cloud synchronization is strictly scoped to a single authenticated user&rsquo;s own devices (<code>users/{uid}/**</code>).</li>
+      <li><strong>Cloud Storage of Raw Statements:</strong> Original PDF files are never uploaded to cloud object storage; only structured, reconciled records are synchronized if the user opts in.</li>
+      <li><strong>Automated Investment Advisory:</strong> The asset module tracks holdings and historical valuations but does not execute trades or provide regulated financial advice.</li>
+      <li><strong>Cloud-Hosted ML/LLM Categorization:</strong> Transaction categorization remains deterministic, offline, and auditable rather than relying on opaque external AI APIs.</li>
+      <li><strong>Tax Filing &amp; Enterprise Accounting:</strong> Double-entry corporate bookkeeping, e-Invoice (e-Fatura) integration, and tax submission are outside the consumer personal-finance scope.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================== SECTION 5 ==================== -->
+<div class="page-break"></div>
+<h1><span class="sec-num">5.</span>Literature Review and Analysis of Similar Systems</h1>
+
+<h2>5.1 Theoretical Foundations</h2>
+<p>
+  The architectural design of Mizan draws upon four established bodies of computer science and software engineering literature:
+</p>
+<ul>
+  <li><strong>Local-First Software Architecture:</strong> Kleppmann et al. [3] articulated seven ideals for local-first software, arguing that storing primary state on the client device enables zero-latency interaction, uninterrupted offline operation, long-term data ownership, and optional peer or cloud synchronization without vendor lock-in. Mizan adopts IndexedDB as its authoritative source of truth and layers a decoupled, tombstone-based sync engine on top.</li>
+  <li><strong>Robust Statistical Anomaly Detection:</strong> Personal spending distributions are heavily right-skewed due to irregular large expenses (such as rent, tuition, or travel). As demonstrated by Rousseeuw and Croux [4] and Leys et al. [5], classical mean and standard deviation thresholds are easily distorted by a single outlier. Mizan therefore employs the Median and Median Absolute Deviation (MAD) scaled to a robust z-score threshold of <code>3.5</code> across both category baselines and merchant-specific histories.</li>
+  <li><strong>Exact Integer Monetary Representation:</strong> Fowler&rsquo;s enterprise application patterns [6] emphasize avoiding binary floating-point types for financial calculations. Storing values in minor units (ISO 4217 [7] kuruş integers) eliminates cumulative drift and enables strict algebraic reconciliation.</li>
+  <li><strong>Deterministic vs. Black-Box Document Extraction:</strong> While recent fintech pipelines experiment with cloud LLMs for document extraction, deterministic layout-aware parsers [8] offer predictable <code>O(n)</code> latency, zero hallucination risk, zero external data leakage, and reproducible unit-testable verification against real statement fixtures.</li>
+</ul>
+
+<h2>5.2 Comparative Analysis of Existing Systems</h2>
+<p>
+  Table 1 evaluates five prominent personal finance platforms against Mizan across eight criteria critical to privacy-conscious, multi-card users.
+</p>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th style="width:17%;">System / Platform</th>
+      <th style="width:10%;">On-Device PDF Parse</th>
+      <th style="width:11%;">Turkish Bank Formats</th>
+      <th style="width:11%;">Kuruş-Exact Reconcile</th>
+      <th style="width:11%;">12-Mo Installment Ladder</th>
+      <th style="width:10%;">Local-First / No Cloud Req.</th>
+      <th style="width:10%;">Optional Multi-Device Sync</th>
+      <th style="width:10%;">FX / Gold Assets</th>
+      <th style="width:10%;">Mobile Share Import</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>YNAB</strong> (You Need A Budget)</td>
+      <td>No</td>
+      <td>Manual / CSV</td>
+      <td>Manual</td>
+      <td>No</td>
+      <td>No (Cloud SaaS)</td>
+      <td>Yes (Paid)</td>
+      <td>Limited</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td><strong>Wallet by BudgetBakers</strong></td>
+      <td>No (Cloud Bank API)</td>
+      <td>Partial (PSD2/CSV)</td>
+      <td>No</td>
+      <td>No</td>
+      <td>No (Cloud SaaS)</td>
+      <td>Yes</td>
+      <td>Basic FX</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td><strong>Turkish Bank Apps</strong> (Garanti / Akbank)</td>
+      <td>N/A (Single Bank)</td>
+      <td>Own Bank Only</td>
+      <td>Own Bank Only</td>
+      <td>Own Card Only</td>
+      <td>No</td>
+      <td>Yes</td>
+      <td>Own Bank Only</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td><strong>Actual Budget</strong> (Open Source)</td>
+      <td>No (OFX/CSV)</td>
+      <td>CSV Only</td>
+      <td>Manual</td>
+      <td>No</td>
+      <td>Yes</td>
+      <td>Yes (Self-Host)</td>
+      <td>No</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td><strong>Mint / Credit Karma</strong></td>
+      <td>No (Aggregator)</td>
+      <td>No (US Only)</td>
+      <td>No</td>
+      <td>No</td>
+      <td>No</td>
+      <td>Yes</td>
+      <td>Basic</td>
+      <td>No</td>
+    </tr>
+    <tr style="background:#f0fdfa;font-weight:600;">
+      <td><strong>Mizan (Proposed)</strong></td>
+      <td><span class="badge badge-ok">Yes (100%)</span></td>
+      <td><span class="badge badge-ok">10 Banks + CSV</span></td>
+      <td><span class="badge badge-ok">Automated</span></td>
+      <td><span class="badge badge-ok">Yes</span></td>
+      <td><span class="badge badge-ok">Yes</span></td>
+      <td><span class="badge badge-ok">Opt-In v3</span></td>
+      <td><span class="badge badge-ok">1e6 Micro</span></td>
+      <td><span class="badge badge-ok">Android/iOS</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<p>
+  <strong>Key Takeaway from Literature Review:</strong> No existing commercial or open-source platform combines local-first privacy, lossless decoding of Turkish legacy EBCDIC/custom-font PDF statements, mathematical statement-to-row reconciliation, cross-bank installment commitment forecasting, and optional low-read cloud sync. Mizan directly addresses this unfilled niche.
+</p>
+
+<!-- ==================== SECTION 6 ==================== -->
+<h1><span class="sec-num">6.</span>Functional and Non-Functional Requirements</h1>
+
+<h2>6.1 Functional Requirements (FR)</h2>
+<p>
+  Functional requirements were elicited through domain analysis of real Turkish credit card billing cycles and structured according to IEEE 830 / ISO/IEC/IEEE 29148 software requirements engineering standards [9].
+</p>
+
+<table class="data-table allow-split">
+  <thead>
+    <tr>
+      <th style="width:9%;">ID</th>
+      <th style="width:20%;">Requirement Name</th>
+      <th style="width:59%;">Specification</th>
+      <th style="width:12%;">Priority</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>FR-01</strong></td>
+      <td>Multi-Format Ingestion</td>
+      <td>The system shall accept PDF, TXT, and CSV statements via drag-and-drop, file picker, Android Share Intent, and iOS Share Extension without uploading raw files to any remote server.</td>
+      <td><span class="badge badge-high">Must (P0)</span></td>
+    </tr>
+    <tr>
+      <td><strong>FR-02</strong></td>
+      <td>Multi-Stage Text Extraction</td>
+      <td>The ingestion pipeline shall sequentially attempt UTF-8/Windows-1254 decoding, PDF.js geometry-aware line reconstruction, EBCDIC (CP037/CP1026) and custom QNB font decoding, optional loopback OCR, and in-browser Tesseract.js fallback.</td>
+      <td><span class="badge badge-high">Must (P0)</span></td>
+    </tr>
+    <tr>
+      <td><strong>FR-03</strong></td>
+      <td>Bank Adapter Registry</td>
+      <td>The system shall auto-detect statement issuers using confidence scoring (<code>&ge; 0.35</code>) across 10 Turkish banks (Akbank, Garanti BBVA, İş Bankası, QNB, Halkbank, Dünya Katılım, Enpara, VakıfBank, Albaraka, TOM Bank) and generic RFC 4180 CSV.</td>
+      <td><span class="badge badge-high">Must (P0)</span></td>
+    </tr>
+    <tr>
+      <td><strong>FR-04</strong></td>
+      <td>Column-Aware Loyalty Separation</td>
+      <td>The parser shall detect numeric column boundaries from table headers to distinguish loyalty figures (Bonus/Chip-para) from billed amounts, recording loyalty-only lines under auditable <code>Statement.ignored</code> rows rather than spending.</td>
+      <td><span class="badge badge-high">Must (P0)</span></td>
+    </tr>
+    <tr>
+      <td><strong>FR-05</strong></td>
+      <td>Automated Statement Reconciliation</td>
+      <td>The system shall verify <code>Parsed Net Charges == Printed Debt &minus; Previous Balance + Payments</code> in kuruş, assigning status <code>match</code>, <code>mismatch</code> (with exact delta), or <code>unverified</code>.</td>
+      <td><span class="badge badge-high">Must (P0)</span></td>
+    </tr>
+    <tr>
+      <td><strong>FR-06</strong></td>
+      <td>Content-Addressed Deduplication</td>
+      <td>Each transaction shall receive a deterministic content hash incorporating bank, account, date, amount, frozen description digest, kind, installment index, and ordinal so re-importing overlapping statements never duplicates or drops installments.</td>
+      <td><span class="badge badge-high">Must (P0)</span></td>
+    </tr>
+    <tr>
+      <td><strong>FR-07</strong></td>
+      <td>Categorization &amp; Rule Learning</td>
+      <td>The system shall classify transactions into 18 categories using normalized merchant keys. User manual edits shall optionally persist a merchant-to-category rule that retroactively and prospectively reclassifies matching transactions.</td>
+      <td><span class="badge badge-high">Must (P0)</span></td>
+    </tr>
+    <tr>
+      <td><strong>FR-08</strong></td>
+      <td>Single-Pass Analytics &amp; Insights</td>
+      <td>The analytics engine shall compute net spending, category breakdowns (net of refunds), daily moving averages, 50/30/20 need/want splits, weighted 6-component financial health scores, and prioritized natural-language findings.</td>
+      <td><span class="badge badge-high">Must (P0)</span></td>
+    </tr>
+    <tr>
+      <td><strong>FR-09</strong></td>
+      <td>Recurring &amp; Installment Forecasting</td>
+      <td>The system shall detect recurring subscriptions via a three-gate algorithm (periodicity, amount stability, repetition count) and project a 12-month installment commitment ladder aligned to each statement&rsquo;s billing month.</td>
+      <td><span class="badge badge-med">Should (P1)</span></td>
+    </tr>
+    <tr>
+      <td><strong>FR-10</strong></td>
+      <td>Anomaly &amp; Duplicate Detection</td>
+      <td>The system shall flag statistical spending outliers (robust Median/MAD z-score &ge; 3.5), potential duplicate charges (&le; 3 days, identical merchant/amount), and frequent low-ticket spending habits annualized over 12 months.</td>
+      <td><span class="badge badge-med">Should (P1)</span></td>
+    </tr>
+    <tr>
+      <td><strong>FR-11</strong></td>
+      <td>Asset Portfolio Management</td>
+      <td>Users shall record cash, foreign currency (USD, EUR), and precious-metal (gold, silver) holdings at <code>1e6</code> micro-unit precision and view historical portfolio valuation snapshots.</td>
+      <td><span class="badge badge-med">Should (P1)</span></td>
+    </tr>
+    <tr>
+      <td><strong>FR-12</strong></td>
+      <td>Local Persistence, Migration &amp; Backup</td>
+      <td>All state shall persist locally in IndexedDB with non-destructive versioned schema migrations, full structured JSON export/import (merge or replace), and Excel-compatible UTF-8 BOM CSV export.</td>
+      <td><span class="badge badge-high">Must (P0)</span></td>
+    </tr>
+    <tr>
+      <td><strong>FR-13</strong></td>
+      <td>Optional Sharded Cloud Sync</td>
+      <td>Authenticated users (Email or Google) may opt in to synchronize parsed records across devices via Firestore v3 sharded buckets with tombstone deletions, offline queuing, and explicit account-switch conflict resolution.</td>
+      <td><span class="badge badge-med">Should (P1)</span></td>
+    </tr>
+    <tr>
+      <td><strong>FR-14</strong></td>
+      <td>Privacy Lock, Masking &amp; Reminders</td>
+      <td>The system shall provide a salted-hash 4-digit PIN lock (never synced to cloud), one-tap balance privacy masking, local/push statement due-date reminders, and full cloud/account deletion upon re-authentication.</td>
+      <td><span class="badge badge-med">Should (P1)</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>6.2 Non-Functional Requirements (NFR)</h2>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th style="width:10%;">ID</th>
+      <th style="width:19%;">Quality Attribute</th>
+      <th style="width:71%;">Measurable Target &amp; Verification Criterion</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>NFR-01</strong></td>
+      <td>Parsing &amp; Analytics Latency</td>
+      <td>A 500-row statement shall be parsed, reconciled, and rendered on the Overview dashboard in <strong>&lt; 2.0 seconds</strong> on mid-range mobile devices; core aggregation runs in <code>O(n)</code> single pass with <code>WeakMap</code> memoization.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-02</strong></td>
+      <td>Numerical Accuracy</td>
+      <td>All monetary calculations shall use integer minor units (kuruş) and asset quantities shall use <code>1e6</code> micro-units, guaranteeing <strong>₺0.00</strong> floating-point drift and exact tie-out between category totals and headline net spend.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-03</strong></td>
+      <td>Privacy &amp; KVKK Compliance</td>
+      <td>Zero raw PDF files, zero PIN hashes/salts, and zero PII logs shall be transmitted over the network. Analytics, Crashlytics, and Push notifications shall require explicit user opt-in. Temporary shared PDFs shall be purged immediately after ingestion.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-04</strong></td>
+      <td>Offline-First Availability</td>
+      <td>100% of core functionality (ingestion, analytics, editing, backup) shall operate with zero internet connectivity and without creating an account.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-05</strong></td>
+      <td>Initial Bundle Efficiency</td>
+      <td>Heavy subsystems (<code>pdfjs-dist</code>, <code>tesseract.js</code>, <code>recharts</code>, Firebase Auth/Firestore) shall be code-split via dynamic <code>import()</code>, keeping the initial shell payload <strong>&lt; 100 KB gzipped</strong>.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-06</strong></td>
+      <td>Data Integrity &amp; Security</td>
+      <td>Firestore security rules shall enforce strict owner-only isolation (<code>request.auth.uid == uid</code>) with App Check attestation. Schema upgrades shall migrate existing user histories non-destructively.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-07</strong></td>
+      <td>Accessibility (a11y)</td>
+      <td>All foreground/background color pairs in both Light and Dark themes shall meet <strong>WCAG 2.1 Level AA</strong> (&ge; 4.5:1 contrast ratio) [10], with keyboard focus trapping and Escape-stack handling on modals.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-08</strong></td>
+      <td>Native Mobile Ergonomics</td>
+      <td>Mobile WebViews shall enforce safe-area insets, disable unintended pinch-zoom and non-input text selection, prevent keyboard/bottom-bar collisions, and maintain 60 FPS GPU-composited transitions.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-09</strong></td>
+      <td>Maintainability &amp; Decoupling</td>
+      <td>Business logic layers (<code>core/</code>, <code>domain/</code>, <code>ingest/</code>, <code>analytics/</code>, <code>sync/</code>) shall have zero React dependencies, enabling headless Node/Vitest execution and CLI verification.</td>
+    </tr>
+    <tr>
+      <td><strong>NFR-10</strong></td>
+      <td>Cross-Platform Portability</td>
+      <td>A single TypeScript codebase shall deploy cleanly to modern desktop/mobile browsers, Android (API 35/36 via Capacitor 8), and iOS (iOS 17+/26 SDK via Capacitor 8).</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ==================== SECTION 7 & 8 ==================== -->
+<div class="page-break"></div>
+<h1><span class="sec-num">7.</span>Proposed Software Engineering Methodology</h1>
+<p>
+  Because personal finance parsing involves evolving real-world bank statement edge cases alongside strict accounting invariants, a rigid Waterfall process is unsuitable. Instead, this project adopts an <strong>Iterative and Incremental Agile Methodology</strong> combined with <strong>Clean Layered Architecture</strong> and <strong>Test-Driven Verification (TDD)</strong> [11].
+</p>
+<ul>
+  <li><strong>Phase I &mdash; Requirements, Domain Modeling &amp; Architecture (SWE497):</strong> Problem discovery, comparative market analysis, IEEE 830 requirements specification, pure domain type design, UML behavioral/structural modeling, UI prototyping, and risk mitigation planning.</li>
+  <li><strong>Phase II &mdash; Incremental Sprint Execution (SWE498):</strong> Development is organized into seven two-week sprints, each delivering a vertically verifiable increment: (1) Core Money/Date/Storage &amp; Migration, (2) PDF/EBCDIC Extraction &amp; Bank Adapters, (3) Reconciliation &amp; Rule Engine, (4) Single-Pass Analytics &amp; Forecasting, (5) Asset Portfolio &amp; UI Views, (6) Optional Sharded Firestore Sync &amp; Cloud Functions, and (7) Capacitor Mobile Packaging, Security Rules Testing, and UAT.</li>
+  <li><strong>Fixture-Driven Regression Strategy:</strong> Every parser edge case discovered in real statements (such as bonus column collisions, installment date shifts, or custom font glyphs) is anonymized into a deterministic test fixture before implementing the fix, ensuring permanent regression immunity.</li>
+</ul>
+
+<h1><span class="sec-num">8.</span>Software Tools and Technologies</h1>
+<p>
+  Table 2 summarizes the selected software stack and the engineering rationale behind each technological choice.
+</p>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th style="width:20%;">Architectural Layer</th>
+      <th style="width:32%;">Tools &amp; Technologies</th>
+      <th style="width:48%;">Engineering Rationale</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Frontend UI &amp; State</strong></td>
+      <td>React 18.3, TypeScript 5.4, Vite 5.3, Tailwind CSS 3.4, Motion, Lucide Icons</td>
+      <td>Strict static typing for financial domain invariants; rapid HMR builds; CSS custom-property theming without dark-mode duplication; lazy chunking.</td>
+    </tr>
+    <tr>
+      <td><strong>Data Visualization</strong></td>
+      <td>Recharts 2.12, NumberFlow</td>
+      <td>Composable, responsive SVG charts loaded lazily only for dashboard views; animated tabular numeric transitions for balance updates.</td>
+    </tr>
+    <tr>
+      <td><strong>Cross-Platform Mobile</strong></td>
+      <td>Capacitor 8.5 (Android &amp; iOS), Native Share Intent / Share Extension, Status Bar &amp; Keyboard APIs</td>
+      <td>Wraps the unified TypeScript web app into native Android/iOS binaries with direct OS share-sheet PDF ingestion and native secure lifecycle hooks.</td>
+    </tr>
+    <tr>
+      <td><strong>On-Device Parsing &amp; OCR</strong></td>
+      <td><code>pdfjs-dist</code> 5.6, Custom EBCDIC (CP037/CP1026) &amp; QNB Decoders, <code>tesseract.js</code> 7.0, Optional FastAPI + RapidOCR</td>
+      <td>Executes 100% locally on the user&rsquo;s device; dynamic import avoids penalizing text/CSV users; optional loopback FastAPI service accelerates scanned PDFs.</td>
+    </tr>
+    <tr>
+      <td><strong>Local Persistence</strong></td>
+      <td>IndexedDB (debounced KV wrapper), JSON/CSV Backup Engine</td>
+      <td>High-capacity, asynchronous client-side storage surviving browser restarts with graceful in-memory fallback in private browsing modes.</td>
+    </tr>
+    <tr>
+      <td><strong>Optional Cloud Sync &amp; Backend</strong></td>
+      <td>Firebase Auth, Cloud Firestore (v3 Sharded Buckets), Cloud Functions v2 (Node 22), App Check, Remote Config</td>
+      <td>Serverless, pay-as-you-go optional sync; sharded monthly/yearly buckets minimize Firestore read costs; Cloud Functions power opt-in reminders and account cleanup.</td>
+    </tr>
+    <tr>
+      <td><strong>Testing &amp; Quality Assurance</strong></td>
+      <td>Vitest 2.1, <code>fake-indexeddb</code>, Node Test Runner, <code>@firebase/rules-unit-testing</code>, Git/GitHub</td>
+      <td>Fast headless verification of pure TypeScript core, multi-device memory-transport sync simulations, and Firestore security rules unit tests.</td>
+    </tr>
+  </tbody>
+</table>

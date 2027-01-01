@@ -9,10 +9,12 @@ import './styles/workspace.css'
 import App from './app/App'
 import { ErrorBoundary } from './app/ErrorBoundary'
 import { initializeCrashlytics } from './platform/crashlytics'
+import { migrateLegacyStorageKeys } from './platform/storageMigration'
 import { AppStoreProvider } from './store/AppStore'
 
 const loadMotionFeatures = () => import('./ui/motionFeatures').then((mod) => mod.default)
 
+migrateLegacyStorageKeys()
 initializeCrashlytics()
 
 const container = document.getElementById('root')

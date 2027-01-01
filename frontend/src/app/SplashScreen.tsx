@@ -48,15 +48,15 @@ export function SplashScreen({ ready }: { ready: boolean }) {
 
   return (
     <div
-      className={`mizan-splash ${phase === 'exiting' ? 'mizan-splash--exiting' : ''}`}
+      className={`neta-splash ${phase === 'exiting' ? 'neta-splash--exiting' : ''}`}
       aria-hidden="true"
     >
-      <div className="mizan-splash__inner">
-        <div className="mizan-splash__ring">
+      <div className="neta-splash__inner">
+        <div className="neta-splash__ring">
           <BrandMark size={78} animated />
         </div>
-        <p className="mizan-splash__title">Neta</p>
-        <p className="mizan-splash__tag">Ayın dengesi, senin elinde.</p>
+        <p className="neta-splash__title">Neta</p>
+        <p className="neta-splash__tag">Ayın dengesi, senin elinde.</p>
       </div>
     </div>
   )

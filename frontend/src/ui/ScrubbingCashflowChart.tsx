@@ -255,16 +255,16 @@ export function ScrubbingCashflowChart({
 
   return (
     <div
-      className={`mizan-scrub-chart ${className}`.trim()}
+      className={`neta-scrub-chart ${className}`.trim()}
       data-private={privateMode ? 'true' : undefined}
     >
-      <div className="mizan-scrub-chart__head">
-        <div className="mizan-scrub-chart__readout" aria-live="polite">
-          <div className="mizan-scrub-chart__period">
+      <div className="neta-scrub-chart__head">
+        <div className="neta-scrub-chart__readout" aria-live="polite">
+          <div className="neta-scrub-chart__period">
             <span>{monthLabel(active.month)}</span>
             {deltaPct !== null && (
               <span
-                className={`mizan-scrub-chart__delta num ${
+                className={`neta-scrub-chart__delta num ${
                   effectiveMode === 'networth'
                     ? deltaPct >= 0
                       ? 'is-pos'
@@ -280,8 +280,8 @@ export function ScrubbingCashflowChart({
           </div>
 
           {effectiveMode === 'cashflow' ? (
-            <div className="mizan-scrub-chart__figures">
-              <div className="mizan-scrub-chart__metric">
+            <div className="neta-scrub-chart__figures">
+              <div className="neta-scrub-chart__metric">
                 <i style={{ background: 'var(--series-spend)' }} aria-hidden="true" />
                 <span>Harcama</span>
                 <strong className="num text-ink">
@@ -293,7 +293,7 @@ export function ScrubbingCashflowChart({
                 </strong>
               </div>
               {activeIncome !== null && (
-                <div className="mizan-scrub-chart__metric">
+                <div className="neta-scrub-chart__metric">
                   <i style={{ background: 'var(--series-income)' }} aria-hidden="true" />
                   <span>Gelir</span>
                   <strong className="num text-positive">
@@ -302,7 +302,7 @@ export function ScrubbingCashflowChart({
                 </div>
               )}
               {activeResidual !== null && (
-                <div className="mizan-scrub-chart__metric">
+                <div className="neta-scrub-chart__metric">
                   <span>Kalan</span>
                   <strong className={`num ${activeResidual >= 0 ? 'text-positive' : 'text-negative'}`}>
                     <MoneyValue value={activeResidual} sign duration={260} privateMode={privateMode} />
@@ -311,8 +311,8 @@ export function ScrubbingCashflowChart({
               )}
             </div>
           ) : (
-            <div className="mizan-scrub-chart__figures">
-              <div className="mizan-scrub-chart__metric">
+            <div className="neta-scrub-chart__figures">
+              <div className="neta-scrub-chart__metric">
                 <i style={{ background: 'var(--gold)' }} aria-hidden="true" />
                 <span>Gözlemlenen portföy</span>
                 <strong className="num text-ink">
@@ -345,7 +345,7 @@ export function ScrubbingCashflowChart({
       <svg
         ref={svgRef}
         viewBox={`0 0 ${geom.width} ${geom.height}`}
-        className="mizan-scrub-chart__svg"
+        className="neta-scrub-chart__svg"
         role="slider"
         tabIndex={0}
         aria-label={
@@ -407,7 +407,7 @@ export function ScrubbingCashflowChart({
               x={geom.padL - 8}
               y={tick.y + 3.5}
               textAnchor="end"
-              className="mizan-scrub-chart__axis num"
+              className="neta-scrub-chart__axis num"
             >
               {privateMode ? '••' : moneyCompact(tick.value)}
             </text>
@@ -507,7 +507,7 @@ export function ScrubbingCashflowChart({
               x={pt.x}
               y={geom.height - 8}
               textAnchor={idx === 0 ? 'start' : idx === geom.coords.length - 1 ? 'end' : 'middle'}
-              className={`mizan-scrub-chart__axis ${idx === activeIdx ? 'is-active' : ''}`}
+              className={`neta-scrub-chart__axis ${idx === activeIdx ? 'is-active' : ''}`}
             >
               {monthLabel(pt.month, true)}
             </text>
@@ -515,7 +515,7 @@ export function ScrubbingCashflowChart({
         })}
       </svg>
 
-      <details className="mizan-a11y-table">
+      <details className="neta-a11y-table">
         <summary>Trend verilerini tablo olarak aç</summary>
         <div className="overflow-x-auto">
           <table>

@@ -1,0 +1,149 @@
+<!-- ==================== SECTION 11 ==================== -->
+<div class="page-break"></div>
+<h1><span class="sec-num">11.</span>Implementation Plan and Project Timeline</h1>
+
+<p>
+  As a two-semester graduation project, execution is partitioned cleanly between <strong>SWE497 (Semester I: Problem Definition, Requirements, Architecture &amp; Design)</strong> and <strong>SWE498 (Semester II: Full Implementation, Verification, Security Auditing &amp; Final Deployment)</strong>. Figure 8 and Table 3 outline the 28-week engineering roadmap across both semesters.
+</p>
+
+<div class="figure-box">
+  <svg viewBox="0 0 760 288" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, system-ui, sans-serif">
+    <!-- Header Background -->
+    <rect x="0" y="0" width="760" height="44" fill="#0f2942" rx="4"/>
+    <text x="12" y="26" font-size="9.5" font-weight="700" fill="#ffffff">Work Package / Milestone</text>
+    <text x="348" y="17" font-size="8.8" font-weight="700" fill="#5eead4" text-anchor="middle">SEMESTER I (SWE497: W1&ndash;W14)</text>
+    <text x="604" y="17" font-size="8.8" font-weight="700" fill="#fde68a" text-anchor="middle">SEMESTER II (SWE498: W15&ndash;W28)</text>
+    <line x1="220" y1="22" x2="756" y2="22" stroke="rgba(255,255,255,0.2)"/>
+    <!-- Week ticks -->
+    <text x="252" y="37" font-size="7.5" fill="#cbd5e1" text-anchor="middle">W1-3</text>
+    <text x="316" y="37" font-size="7.5" fill="#cbd5e1" text-anchor="middle">W4-6</text>
+    <text x="380" y="37" font-size="7.5" fill="#cbd5e1" text-anchor="middle">W7-10</text>
+    <text x="444" y="37" font-size="7.5" fill="#cbd5e1" text-anchor="middle">W11-14</text>
+    <text x="510" y="37" font-size="7.5" fill="#cbd5e1" text-anchor="middle">W15-17</text>
+    <text x="574" y="37" font-size="7.5" fill="#cbd5e1" text-anchor="middle">W18-20</text>
+    <text x="638" y="37" font-size="7.5" fill="#cbd5e1" text-anchor="middle">W21-24</text>
+    <text x="708" y="37" font-size="7.5" fill="#cbd5e1" text-anchor="middle">W25-28</text>
+
+    <!-- Vertical Divider between Sem I and Sem II -->
+    <line x1="476" y1="0" x2="476" y2="286" stroke="#d97706" stroke-width="1.4" stroke-dasharray="4,3"/>
+
+    <!-- Grid Rows -->
+    <rect x="0" y="44" width="760" height="24" fill="#f8fafc"/>
+    <text x="10" y="60" font-size="8.5" font-weight="600" fill="#1e293b">1. Problem, Literature &amp; SRS</text>
+    <rect x="224" y="50" width="96" height="12" rx="3" fill="#0f766e"/>
+
+    <rect x="0" y="68" width="760" height="24" fill="#ffffff"/>
+    <text x="10" y="84" font-size="8.5" font-weight="600" fill="#1e293b">2. System Architecture &amp; UML</text>
+    <rect x="304" y="74" width="106" height="12" rx="3" fill="#0f766e"/>
+
+    <rect x="0" y="92" width="760" height="24" fill="#f8fafc"/>
+    <text x="10" y="108" font-size="8.5" font-weight="600" fill="#1e293b">3. UI Prototypes &amp; Design Report</text>
+    <rect x="388" y="98" width="84" height="12" rx="3" fill="#14b8a6"/>
+
+    <rect x="0" y="116" width="760" height="24" fill="#ffffff"/>
+    <text x="10" y="132" font-size="8.5" font-weight="600" fill="#1e293b">4. Core Types, IDB &amp; Migrations</text>
+    <rect x="480" y="122" width="58" height="12" rx="3" fill="#0284c7"/>
+
+    <rect x="0" y="140" width="760" height="24" fill="#f8fafc"/>
+    <text x="10" y="156" font-size="8.5" font-weight="600" fill="#1e293b">5. PDF/EBCDIC &amp; 10 Bank Adapters</text>
+    <rect x="518" y="146" width="82" height="12" rx="3" fill="#0284c7"/>
+
+    <rect x="0" y="164" width="760" height="24" fill="#ffffff"/>
+    <text x="10" y="180" font-size="8.5" font-weight="600" fill="#1e293b">6. Single-Pass Analytics &amp; Rules</text>
+    <rect x="572" y="170" width="66" height="12" rx="3" fill="#0284c7"/>
+
+    <rect x="0" y="188" width="760" height="24" fill="#f8fafc"/>
+    <text x="10" y="204" font-size="8.5" font-weight="600" fill="#1e293b">7. UI Views, Charts &amp; Assets (1e6)</text>
+    <rect x="612" y="194" width="68" height="12" rx="3" fill="#0284c7"/>
+
+    <rect x="0" y="212" width="760" height="24" fill="#ffffff"/>
+    <text x="10" y="228" font-size="8.5" font-weight="600" fill="#1e293b">8. Sharded Firestore v3 Sync</text>
+    <rect x="646" y="218" width="52" height="12" rx="3" fill="#d97706"/>
+
+    <rect x="0" y="236" width="760" height="24" fill="#f8fafc"/>
+    <text x="10" y="252" font-size="8.5" font-weight="600" fill="#1e293b">9. Capacitor Android/iOS &amp; Tests</text>
+    <rect x="676" y="242" width="54" height="12" rx="3" fill="#d97706"/>
+
+    <rect x="0" y="260" width="760" height="24" fill="#ffffff"/>
+    <text x="10" y="276" font-size="8.5" font-weight="600" fill="#1e293b">10. Evaluation, Final Report &amp; Demo</text>
+    <rect x="710" y="266" width="44" height="12" rx="3" fill="#15803d"/>
+  </svg>
+  <div class="figure-caption"><strong>Figure 8.</strong> Two-Semester Project Gantt Chart spanning SWE497 (Design Phase, Weeks 1&ndash;14) and SWE498 (Implementation, Verification &amp; Release Phase, Weeks 15&ndash;28).</div>
+</div>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th style="width:14%;">Phase / Sprint</th>
+      <th style="width:15%;">Timeline</th>
+      <th style="width:45%;">Key Engineering Deliverables</th>
+      <th style="width:26%;">Verification Gate</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>SWE497 (Sem I)</strong></td>
+      <td>Weeks 1&ndash;14</td>
+      <td>Problem definition, literature review, IEEE 830 SRS, layered architecture, UML suite (Use-Case, Activity, Class, Sequence, ERD), mobile UI prototypes.</td>
+      <td>Advisor approval &amp; SWE497 Design Report submission.</td>
+    </tr>
+    <tr>
+      <td><strong>Sprint 1&ndash;2</strong></td>
+      <td>Weeks 15&ndash;18</td>
+      <td>Core domain types (<code>Money</code>, <code>DayKey</code>, <code>1e6</code> assets), IndexedDB persistence, schema migration, PDF.js geometry &amp; EBCDIC/QNB decoders.</td>
+      <td>Unit tests for money/date math, EBCDIC decoding, and migrations.</td>
+    </tr>
+    <tr>
+      <td><strong>Sprint 3&ndash;4</strong></td>
+      <td>Weeks 19&ndash;22</td>
+      <td>10 Turkish bank adapters + CSV, column-aware bonus tagging, cover reconciliation, rule engine, single-pass analytics, recurring &amp; anomaly detectors.</td>
+      <td><code>npm run verify</code> achieving ₺0.00 delta on anonymized fixtures.</td>
+    </tr>
+    <tr>
+      <td><strong>Sprint 5&ndash;6</strong></td>
+      <td>Weeks 23&ndash;26</td>
+      <td>3-tab mobile-first UI, Recharts visualizations, Asset portfolio, Firestore v3 sharded sync engine, Cloud Functions v2, Capacitor 8 Android/iOS Share Intent.</td>
+      <td>350+ Vitest unit tests, 31-scenario memory sync simulation, Firestore rules tests.</td>
+    </tr>
+    <tr>
+      <td><strong>Sprint 7</strong></td>
+      <td>Weeks 27&ndash;28</td>
+      <td>Performance profiling (LCP, INP, bundle size), WCAG AA accessibility audit, real-device mobile verification, final report and live defense demo.</td>
+      <td>Final SWE498 report &amp; live system demonstration.</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ==================== SECTION 12 ==================== -->
+<h1><span class="sec-num">12.</span>Expected Results</h1>
+<p>
+  Upon completing Software Engineering Graduation Project II (SWE498), the finished Mizan platform is expected to satisfy the following quantitative and qualitative success criteria:
+</p>
+<ol>
+  <li><strong>Exact Financial Reconciliation (<code>&Delta; = ₺0.00</code>):</strong> Automated parsing of multi-month real-world statements across supported Turkish banks will achieve zero unparsed transaction rows and exact kuruş-level agreement between summed transactions and each bank&rsquo;s printed statement balance.</li>
+  <li><strong>High Categorization Coverage (&lt; 15% &ldquo;Other&rdquo;):</strong> Normalized merchant keys combined with persistent user-taught rules will classify over 85% of statement expenditure automatically on initial import and approach 98%+ after minimal user feedback.</li>
+  <li><strong>Low-Latency On-Device Execution (&lt; 2.0 s):</strong> Importing and analyzing a 500-row statement will complete within 2 seconds locally on mid-range mobile hardware, supported by an <code>O(n)</code> single-pass analytics engine and an initial gzipped web bundle under 100 KB.</li>
+  <li><strong>Near-Zero False-Positive Recurring &amp; Duplicate Alerts:</strong> The three-gate recurring payment detector (periodicity, amount stability, repetition count) and two-tier duplicate-charge classifier will eliminate spurious subscription alerts caused by variable-amount frequent merchants.</li>
+  <li><strong>Demonstrated Privacy &amp; Security Guarantees:</strong> Static code verification and Firestore security rules unit testing will confirm that raw PDFs and PIN credentials never traverse the network, owner-only access isolation is enforced (<code>request.auth.uid == uid</code>), and full functionality works completely offline.</li>
+  <li><strong>Verified Cross-Platform Software Artifact:</strong> A production-grade Web application alongside signed Capacitor 8 Android and iOS builds backed by an automated test suite exceeding 350 unit, integration, and rules tests.</li>
+</ol>
+
+<!-- ==================== SECTION 13 ==================== -->
+<h1><span class="sec-num">13.</span>References</h1>
+<ol class="ref-list">
+  <li>Republic of Türkiye, <em>Personal Data Protection Law (KVKK — Law No. 6698)</em>, Official Gazette No. 29677, Apr. 7, 2016. Available: https://www.kvkk.gov.tr/</li>
+  <li>European Parliament and Council, <em>Regulation (EU) 2016/679 (General Data Protection Regulation — GDPR)</em>, Official Journal of the European Union, 2016.</li>
+  <li>M. Kleppmann, A. Wiggins, P. van Hardenberg, and M. McGranaghan, &ldquo;Local-First Software: You Own Your Data, in spite of the Cloud,&rdquo; in <em>Proceedings of the 2019 ACM SIGPLAN International Symposium on New Ideas, New Paradigms, and Reflections on Programming and Software (Onward! &rsquo;19)</em>, Athens, Greece, Oct. 2019, pp. 154&ndash;178. doi: 10.1145/3359591.3359737.</li>
+  <li>P. J. Rousseeuw and C. Croux, &ldquo;Alternatives to the Median Absolute Deviation,&rdquo; <em>Journal of the American Statistical Association</em>, vol. 88, no. 424, pp. 1273&ndash;1283, Dec. 1993.</li>
+  <li>C. Leys, C. Ley, O. Klein, P. Bernard, and L. Licata, &ldquo;Detecting outliers: Do not use standard deviation around the mean, use absolute deviation around the median,&rdquo; <em>Journal of Experimental Social Psychology</em>, vol. 49, no. 4, pp. 764&ndash;766, Jul. 2013.</li>
+  <li>M. Fowler, <em>Patterns of Enterprise Application Architecture</em>. Boston, MA, USA: Addison-Wesley Professional, 2002.</li>
+  <li>International Organization for Standardization, <em>ISO 4217:2015 — Codes for the representation of currencies</em>, Geneva, Switzerland, 2015.</li>
+  <li>Mozilla Foundation, <em>PDF.js: A Portable Document Format (PDF) Viewer Built with HTML5</em>, Technical Documentation, 2025. Available: https://mozilla.github.io/pdf.js/</li>
+  <li>ISO/IEC/IEEE, <em>ISO/IEC/IEEE 29148:2018 — Systems and Software Engineering — Life Cycle Processes — Requirements Engineering</em>, Nov. 2018.</li>
+  <li>W3C Web Accessibility Initiative (WAI), <em>Web Content Accessibility Guidelines (WCAG) 2.1</em>, W3C Recommendation, Jun. 2018. Available: https://www.w3.org/TR/WCAG21/</li>
+  <li>I. Sommerville, <em>Software Engineering</em>, 10th ed. Harlow, UK: Pearson Education, 2016.</li>
+  <li>Google Firebase Documentation, <em>Cloud Firestore Data Model, Offline Persistence, and Security Rules</em>, 2026; and Ionic Team, <em>Capacitor 8 Cross-Platform Native Runtime Documentation</em>, 2026.</li>
+</ol>
+
+</body>
+</html>

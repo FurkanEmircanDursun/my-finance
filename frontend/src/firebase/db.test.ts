@@ -40,7 +40,7 @@ describe('device-only Firebase cache cleanup', () => {
 
   it('retains a confirmed native (Android & iOS) account cache across startup and clears it before another account can query', async () => {
     const values = new Map<string, string>()
-    const key = 'mizan:firestore-cache-owner'
+    const key = 'neta:firestore-cache-owner'
     vi.stubGlobal('localStorage', {
       getItem: (name: string) => values.get(name) ?? null,
       setItem: (name: string, value: string) => values.set(name, value),

@@ -8,7 +8,7 @@ import {
 import { hapticTap } from '../platform/haptics'
 
 const mobileQuery = '(max-width: 767px)'
-const activeDialog = '.mizan-modal-native[open], .mizan-modal-fallback'
+const activeDialog = '.neta-modal-native[open], .neta-modal-fallback'
 const SHEET_EXIT_MS = 190
 const SHEET_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 

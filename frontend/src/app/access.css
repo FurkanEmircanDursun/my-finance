@@ -1,4 +1,4 @@
-/* Mizan 4.0 — Centered Gate & Dual-Platform Split Pre-Login */
+/* Neta 5.0 — Centered Gate & Dual-Platform Split Pre-Login */
 
 .access-screen {
   min-block-size: 100vh;
@@ -212,7 +212,7 @@
 .prelogin-stage__panel {
   display: grid;
   gap: 16px;
-  animation: mizan-fade-in 200ms var(--ease-out) both;
+  animation: neta-fade-in 200ms var(--ease-out) both;
 }
 
 .prelogin-kpi-strip {

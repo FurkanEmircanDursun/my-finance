@@ -189,9 +189,9 @@ export function CategoryList({
                 </span>
               </div>
               <div className="mt-2 flex items-center gap-2.5">
-                <div className="mizan-progress-track h-1.5 flex-1">
+                <div className="neta-progress-track h-1.5 flex-1">
                   <div
-                    className="mizan-progress-fill"
+                    className="neta-progress-fill"
                     style={{
                       width: '100%',
                       transform: `scaleX(${privateMode ? 0 : Math.min(1, Math.max(0, stat.total / max))})`,

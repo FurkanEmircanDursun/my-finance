@@ -352,11 +352,11 @@
   border-radius: 50%;
 }
 
-.transactions-page .mizan-cal-day {
+.transactions-page .neta-cal-day {
   transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
 }
 
-.transactions-page .mizan-cal-day:focus-visible {
+.transactions-page .neta-cal-day:focus-visible {
   outline-offset: -2px;
 }
 
@@ -512,7 +512,7 @@
     padding: 14px;
   }
 
-  .transactions-page .mizan-cal-day__top {
+  .transactions-page .neta-cal-day__top {
     align-items: flex-start;
     flex-direction: column;
   }

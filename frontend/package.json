@@ -1,5 +1,5 @@
 {
-  "name": "mizan-frontend",
+  "name": "neta-frontend",
   "private": true,
   "version": "5.1.1",
   "type": "module",
@@ -17,6 +17,7 @@
     "ios:configure": "node scripts/configure-ios-share.mjs",
     "ios:validate": "node scripts/validate-ios-share.mjs",
     "rc:validate": "node scripts/validate-remote-config.mjs",
+    "check:all": "node scripts/check-all.mjs",
     "ios:sync": "cap sync ios && npm run ios:configure"
   },
   "dependencies": {

@@ -1,4 +1,4 @@
-# Mizan Production R8 / ProGuard Rules
+# Neta Production R8 / ProGuard Rules
 # Keeps Capacitor JS bridge plugins, custom SharedPdfPlugin, Firebase SDKs,
 # Play Integrity App Check, and readable Crashlytics stack traces.
 
@@ -14,7 +14,7 @@
     @android.webkit.JavascriptInterface <methods>;
 }
 
-# Mizan custom native classes (MainActivity, SharedPdfPlugin, SharedPdfCopy)
+# Neta custom native classes (MainActivity, SharedPdfPlugin, SharedPdfCopy, NetaStoreReviewPlugin, NetaAppUpdatePlugin)
 -keep class com.faraday.followfinance.** { *; }
 
 # Official Capacitor & Capawesome Firebase plugins

@@ -4,7 +4,7 @@ import { UserFacingError } from '../core/errors'
 import { isAndroid, isIOS } from '../platform'
 import type { ParseResult } from '../domain/types'
 
-const REPORTS_KEY_PREFIX = 'mizan:failed-statement-reports:'
+const REPORTS_KEY_PREFIX = 'neta:failed-statement-reports:'
 const MAX_TEXT_STATEMENT_BYTES = 5 * 1024 * 1024
 const MAX_REPORT_JSON_BYTES = 4 * 1024
 const MAX_LOCAL_RECORDS = 50

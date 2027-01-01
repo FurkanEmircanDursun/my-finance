@@ -143,7 +143,7 @@ export const CARD_COLOR_PRESETS: Array<{
 ]
 
 function EmvChip() {
-  const gradId = `mizan-emv-${useId().replace(/:/g, '')}`
+  const gradId = `neta-emv-${useId().replace(/:/g, '')}`
   return (
     <svg width="34" height="25" viewBox="0 0 34 25" fill="none" aria-hidden="true">
       <defs>

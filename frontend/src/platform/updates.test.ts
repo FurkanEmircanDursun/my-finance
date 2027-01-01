@@ -20,8 +20,8 @@ vi.mock('firebase/remote-config', () => ({
 const androidStore = 'https://play.google.com/store/apps/details?id=com.faraday.followfinance'
 const iosStore = 'https://apps.apple.com/app/id6838442964'
 const policy = {
-  min_required_version: '2.6.0', latest_version: '2.7.0', update_url: 'https://example.com/mizan',
-  update_url_android: 'https://example.com/mizan.apk', update_message: 'Güncelle.',
+  min_required_version: '2.6.0', latest_version: '2.7.0', update_url: 'https://example.com/neta',
+  update_url_android: 'https://example.com/neta.apk', update_message: 'Güncelle.',
   force_update_enabled_android: 'true', min_required_build_android: '4010',
   force_update_url_android: androidStore, force_update_message_android: 'Neta’nın Android sürümünü güncelle.',
 }

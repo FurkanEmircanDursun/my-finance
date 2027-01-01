@@ -62,7 +62,7 @@ export interface SankeyLayout {
 }
 
 /**
- * Pure geometric layout builder for Mizan's Cashflow Sankey.
+ * Pure geometric layout builder for Neta's Cashflow Sankey.
  * Balances inflows and outflows cleanly and spreads label Y-coordinates
  * so adjacent small categories never overlap.
  */
@@ -263,7 +263,7 @@ export function buildSankeyLayout({
 }
 
 /**
- * Helper to derive balanced Sankey inflows & outflows directly from Mizan's Analysis slice.
+ * Helper to derive balanced Sankey inflows & outflows directly from Neta's Analysis slice.
  */
 export function buildMonthlySankeySeries({
   income,
@@ -403,18 +403,18 @@ export function CashflowSankey({
     <div
       data-private={privateMode ? 'true' : undefined}
       className={clsx(
-        'mizan-sankey',
-        animated && 'mizan-sankey--animated',
-        compact && 'mizan-sankey--compact',
+        'neta-sankey',
+        animated && 'neta-sankey--animated',
+        compact && 'neta-sankey--compact',
         className,
       )}
     >
-      <div className="mizan-sankey__status" aria-live="polite">
-        <span className="mizan-sankey__status-label">
+      <div className="neta-sankey__status" aria-live="polite">
+        <span className="neta-sankey__status-label">
           {activeNode ? activeNode.label : totalLabel}
-          {sample && <span className="mizan-sankey__sample-tag">Örnek veri</span>}
+          {sample && <span className="neta-sankey__sample-tag">Örnek veri</span>}
         </span>
-        <span className="mizan-sankey__status-figure mizan-sankey__value num">
+        <span className="neta-sankey__status-figure neta-sankey__value num">
           {privateMode ? (
             '••••'
           ) : activeNode ? (
@@ -428,10 +428,10 @@ export function CashflowSankey({
         </span>
       </div>
 
-      <div className="mizan-sankey__canvas">
+      <div className="neta-sankey__canvas">
         <svg
           viewBox={`0 0 ${layout.width} ${layout.height}`}
-          className="mizan-sankey__svg"
+          className="neta-sankey__svg"
           role="img"
           aria-label={privateMode ? `${totalLabel}: gizli` : `${totalLabel}: ${money(layout.total)}`}
         >
@@ -452,7 +452,7 @@ export function CashflowSankey({
           </defs>
 
           {/* Inflow ribbons (when multi-inflow spine is present) */}
-          <g className="mizan-sankey__ribbons">
+          <g className="neta-sankey__ribbons">
             {layout.inflowRibbons.map((ribbon) => {
               const dimmed = activeId !== null && activeId !== ribbon.fromId
               const highlighted = activeId === ribbon.fromId
@@ -462,7 +462,7 @@ export function CashflowSankey({
                   d={ribbon.path}
                   fill={`url(#sg-${uid}-${ribbon.id})`}
                   className={clsx(
-                    'mizan-sankey__ribbon',
+                    'neta-sankey__ribbon',
                     dimmed && 'is-dimmed',
                     highlighted && 'is-highlighted',
                   )}
@@ -484,7 +484,7 @@ export function CashflowSankey({
                   d={ribbon.path}
                   fill={`url(#sg-${uid}-${ribbon.id})`}
                   className={clsx(
-                    'mizan-sankey__ribbon',
+                    'neta-sankey__ribbon',
                     dimmed && 'is-dimmed',
                     highlighted && 'is-highlighted',
                     node?.categoryId && onSelectOutflow && 'is-clickable',
@@ -503,7 +503,7 @@ export function CashflowSankey({
             return (
               <g
                 key={node.id}
-                className={clsx('mizan-sankey__node', dimmed && 'is-dimmed')}
+                className={clsx('neta-sankey__node', dimmed && 'is-dimmed')}
                 onMouseEnter={() => setActiveId(node.id)}
                 onMouseLeave={() => setActiveId(null)}
               >
@@ -517,10 +517,10 @@ export function CashflowSankey({
                 />
                 {!compact && (
                   <g transform={`translate(${layout.leftX + layout.barWidth + 10}, ${node.labelY})`}>
-                    <text className="mizan-sankey__svg-label" dy="-2">
+                    <text className="neta-sankey__svg-label" dy="-2">
                       {node.label}
                     </text>
-                    <text className="mizan-sankey__svg-amount mizan-sankey__value" dy="14">
+                    <text className="neta-sankey__svg-amount neta-sankey__value" dy="14">
                       {privateMode ? '••••' : money(node.amount)}
                     </text>
                   </g>
@@ -538,7 +538,7 @@ export function CashflowSankey({
               height={layout.spineHeight}
               rx={4}
               fill="var(--positive)"
-              className="mizan-sankey__spine"
+              className="neta-sankey__spine"
             />
           )}
 
@@ -552,7 +552,7 @@ export function CashflowSankey({
               <g
                 key={node.id}
                 className={clsx(
-                  'mizan-sankey__node',
+                  'neta-sankey__node',
                   dimmed && 'is-dimmed',
                   interactive && 'is-clickable',
                 )}
@@ -593,12 +593,12 @@ export function CashflowSankey({
                   />
                 )}
                 <g transform={`translate(${layout.rightX + layout.barWidth + 10}, ${node.labelY})`}>
-                  <text className="mizan-sankey__svg-label" dy="-1">
+                  <text className="neta-sankey__svg-label" dy="-1">
                     {node.label.length > (compact ? 14 : 20)
                       ? `${node.label.slice(0, compact ? 13 : 19)}…`
                       : node.label}
                   </text>
-                  <text className="mizan-sankey__svg-amount mizan-sankey__value" dy="14">
+                  <text className="neta-sankey__svg-amount neta-sankey__value" dy="14">
                     {privateMode ? '••••' : `${money(node.amount)} · %${Math.round(node.share)}`}
                   </text>
                 </g>
@@ -609,7 +609,7 @@ export function CashflowSankey({
       </div>
 
       {showTable && (
-        <details className="mizan-a11y-table">
+        <details className="neta-a11y-table">
           <summary>Nakit akışı verilerini tablo olarak aç</summary>
           <div className="overflow-x-auto">
             <table>

@@ -5,7 +5,7 @@ import './access.css'
 /**
  * Dual-mode pre-login & security gate container:
  * - `split` (Desktop >= 800px): getquin-style 50/50 split with crisp auth left & obsidian showcase right.
- * - `split` (Mobile < 800px): Waia-caliber full-bleed iOS pre-login with Mizan geometric horizon & trust laurels.
+ * - `split` (Mobile < 800px): Waia-caliber full-bleed iOS pre-login with Neta geometric horizon & trust laurels.
  * - Default (PIN lock, legal gate, deletion): clean centered hairline card.
  */
 export function AccessScreen({

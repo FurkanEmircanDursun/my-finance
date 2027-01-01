@@ -18,7 +18,7 @@ beforeEach(() => {
     setItem: (key: string, value: string) => { values.set(key, value) },
   })
   vi.stubGlobal('window', Object.assign(new EventTarget(), {
-    location: new URL('https://mizan.test/?private=ACCOUNT#/cards/PRIVATE-CARD'),
+    location: new URL('https://neta.test/?private=ACCOUNT#/cards/PRIVATE-CARD'),
   }))
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -37,7 +37,7 @@ describe('web measurement metadata', () => {
     expect(sdk.logEvent).toHaveBeenCalledWith(expect.anything(), 'screen_view', {
       firebase_screen: 'cards', firebase_screen_class: 'FinanceApp', ...context,
     })
-    expect(JSON.stringify(sdk.logEvent.mock.calls)).not.toMatch(/PRIVATE|ACCOUNT|mizan\.test/)
+    expect(JSON.stringify(sdk.logEvent.mock.calls)).not.toMatch(/PRIVATE|ACCOUNT|neta\.test/)
   })
   it('does not initialize without consent and blocks new web events immediately on revocation', async () => {
     const api = await import('./analytics')

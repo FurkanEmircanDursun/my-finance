@@ -322,7 +322,7 @@ function FlowPanel({
   return (
     <section
       ref={mergeRefs(innerRef, panelRef)}
-      className="mizan-flow-screen"
+      className="neta-flow-screen"
       data-flow-screen
       data-mobile-sheet={mobileSheet || undefined}
       role={fallback ? 'dialog' : undefined}
@@ -332,9 +332,9 @@ function FlowPanel({
       tabIndex={fallback ? -1 : undefined}
     >
       {mobileSheet && (
-        <div className="mizan-sheet-drag-zone" {...dragHandlers}>
-          <div className="mizan-sheet-handle" aria-hidden="true" />
-          <header className="mizan-flow-header">
+        <div className="neta-sheet-drag-zone" {...dragHandlers}>
+          <div className="neta-sheet-handle" aria-hidden="true" />
+          <header className="neta-flow-header">
             <IconButton label="Geri dön" onClick={onBack} data-modal-close data-flow-back>
               <ArrowLeft size={20} aria-hidden="true" />
             </IconButton>
@@ -343,19 +343,19 @@ function FlowPanel({
         </div>
       )}
       {!mobileSheet && (
-        <header className="mizan-flow-header">
+        <header className="neta-flow-header">
           <IconButton label="Geri dön" onClick={onBack} data-modal-close data-flow-back>
             <ArrowLeft size={20} aria-hidden="true" />
           </IconButton>
           <h1 id={titleId} tabIndex={-1} data-flow-focus>{title}</h1>
         </header>
       )}
-      <div className="mizan-flow-body">
-        {description && <p id={descriptionId} className="mizan-flow-description text-body text-muted">{description}</p>}
+      <div className="neta-flow-body">
+        {description && <p id={descriptionId} className="neta-flow-description text-body text-muted">{description}</p>}
         {children}
       </div>
       <FeedbackHost />
-      {footer && <footer className="mizan-flow-footer">{footer}</footer>}
+      {footer && <footer className="neta-flow-footer">{footer}</footer>}
     </section>
   )
 }
@@ -516,7 +516,7 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
     >{children}</FlowPanel>
   ) : (
     <section
-      className="mizan-modal-panel"
+      className="neta-modal-panel"
       ref={panelRef}
       data-mobile-sheet={mobileSheet || undefined}
       role={native ? undefined : 'dialog'}
@@ -525,9 +525,9 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
       aria-describedby={!native && description ? descriptionId : undefined}
       tabIndex={native ? undefined : -1}
     >
-      <div className={mobileSheet ? 'mizan-sheet-drag-zone' : undefined} {...(mobileSheet ? dragHandlers : undefined)}>
-        {mobileSheet && <div className="mizan-sheet-handle" aria-hidden="true" />}
-        <header className="mizan-modal-header">
+      <div className={mobileSheet ? 'neta-sheet-drag-zone' : undefined} {...(mobileSheet ? dragHandlers : undefined)}>
+        {mobileSheet && <div className="neta-sheet-handle" aria-hidden="true" />}
+        <header className="neta-modal-header">
           <div className="min-w-0">
             <h2 id={titleId} className="text-title font-semibold text-ink">{title}</h2>
             {description && <p id={descriptionId} className="mt-1 text-body text-muted">{description}</p>}
@@ -539,22 +539,22 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
               dismiss(false)
             }}
             data-modal-close
-            className="mizan-modal-close shrink-0"
+            className="neta-modal-close shrink-0"
           >
             <X size={18} aria-hidden="true" />
           </IconButton>
         </header>
       </div>
-      <div className="mizan-modal-body">{children}</div>
+      <div className="neta-modal-body">{children}</div>
       <FeedbackHost />
-      {footer && <footer className="mizan-modal-footer">{footer}</footer>}
+      {footer && <footer className="neta-modal-footer">{footer}</footer>}
     </section>
   )
 
   return createPortal(native ? (
     <dialog
       ref={dialogRef}
-      className="mizan-modal-native"
+      className="neta-modal-native"
       data-modal-size={size}
       data-modal-fullscreen={fullscreen || undefined}
       data-modal-sheet={mobileSheet || undefined}
@@ -570,7 +570,7 @@ function OpenModal({ onClose, title, description, children, footer, size = 'md',
   ) : (
     <div
       ref={fallbackRef}
-      className="mizan-modal-fallback"
+      className="neta-modal-fallback"
       data-modal-size={size}
       data-modal-fullscreen={fullscreen || undefined}
       data-modal-sheet={mobileSheet || undefined}

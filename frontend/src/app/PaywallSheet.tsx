@@ -236,7 +236,7 @@ export function PaywallSheet({
               <div className="neta-paywall__plan-list neta-paywall__plan-list--quad" role="status" aria-label="Planlar yükleniyor">
                 <span className="sr-only">Planlar yükleniyor…</span>
                 {[0, 1, 2, 3].map((slot) => (
-                  <div key={slot} className="mizan-skeleton neta-paywall__plan-skeleton" aria-hidden="true" />
+                  <div key={slot} className="neta-skeleton neta-paywall__plan-skeleton" aria-hidden="true" />
                 ))}
               </div>
             ) : offerings.length > 0 ? (

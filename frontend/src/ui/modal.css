@@ -1,5 +1,5 @@
-.mizan-modal-native,
-.mizan-modal-fallback {
+.neta-modal-native,
+.neta-modal-fallback {
   --modal-width: 33rem;
   --modal-viewport-fallback: 100vh;
   --modal-height: calc(var(--modal-visible-height, var(--modal-viewport-fallback)) - var(--safe-top) - var(--safe-bottom) - 32px);
@@ -10,22 +10,22 @@
 }
 
 @supports (height: 100dvh) {
-  .mizan-modal-native,
-  .mizan-modal-fallback {
+  .neta-modal-native,
+  .neta-modal-fallback {
     --modal-viewport-fallback: 100dvh;
   }
 }
 
-.mizan-modal-native[data-modal-size="sm"],
-.mizan-modal-fallback[data-modal-size="sm"] { --modal-width: 26rem; }
+.neta-modal-native[data-modal-size="sm"],
+.neta-modal-fallback[data-modal-size="sm"] { --modal-width: 26rem; }
 
-.mizan-modal-native[data-modal-size="wide"],
-.mizan-modal-fallback[data-modal-size="wide"] { --modal-width: 40rem; }
+.neta-modal-native[data-modal-size="wide"],
+.neta-modal-fallback[data-modal-size="wide"] { --modal-width: 40rem; }
 
-.mizan-modal-native[data-modal-size="lg"],
-.mizan-modal-fallback[data-modal-size="lg"] { --modal-width: 50rem; }
+.neta-modal-native[data-modal-size="lg"],
+.neta-modal-fallback[data-modal-size="lg"] { --modal-width: 50rem; }
 
-.mizan-modal-native {
+.neta-modal-native {
   width: min(var(--modal-width), calc(100% - 32px - var(--safe-left) - var(--safe-right)));
   max-width: none;
   max-height: none;
@@ -39,7 +39,7 @@
   box-shadow: var(--shadow-overlay);
 }
 
-.mizan-modal-native::backdrop {
+.neta-modal-native::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
   background: var(--modal-scrim);
@@ -47,7 +47,7 @@
   -webkit-backdrop-filter: blur(8px);
 }
 
-.mizan-modal-fallback {
+.neta-modal-fallback {
   z-index: 150;
   display: flex;
   align-items: center;
@@ -59,12 +59,12 @@
   -webkit-backdrop-filter: blur(8px);
 }
 
-.mizan-modal-fallback > .mizan-modal-panel {
+.neta-modal-fallback > .neta-modal-panel {
   width: min(var(--modal-width), 100%);
   box-shadow: var(--shadow-overlay);
 }
 
-.mizan-modal-panel {
+.neta-modal-panel {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -77,7 +77,7 @@
   overscroll-behavior: contain;
 }
 
-.mizan-modal-header {
+.neta-modal-header {
   display: flex;
   flex: none;
   align-items: flex-start;
@@ -86,13 +86,13 @@
   padding: 20px 20px 12px;
 }
 
-.mizan-modal-close {
+.neta-modal-close {
   margin: -6px -6px -6px 0;
   min-width: var(--hit-target);
   min-height: var(--hit-target);
 }
 
-.mizan-modal-body {
+.neta-modal-body {
   min-height: 0;
   flex: 1 1 auto;
   overflow: auto;
@@ -101,8 +101,8 @@
   scroll-padding: 12px 0;
 }
 
-.mizan-modal-footer,
-.mizan-flow-footer {
+.neta-modal-footer,
+.neta-flow-footer {
   display: flex;
   flex: none;
   flex-wrap: wrap;
@@ -112,12 +112,12 @@
   background: var(--bg-raised);
 }
 
-.mizan-modal-footer {
+.neta-modal-footer {
   padding: 14px 20px;
 }
 
-.mizan-modal-native[data-modal-fullscreen],
-.mizan-modal-fallback[data-modal-fullscreen] {
+.neta-modal-native[data-modal-fullscreen],
+.neta-modal-fallback[data-modal-fullscreen] {
   height: var(--modal-visible-height, var(--modal-viewport-fallback));
   width: 100%;
   padding: 0;
@@ -125,18 +125,18 @@
   box-shadow: none;
 }
 
-.mizan-sheet-drag-zone {
+.neta-sheet-drag-zone {
   flex: none;
   touch-action: pan-x;
   cursor: grab;
   background: var(--bg-raised);
 }
 
-.mizan-sheet-drag-zone:active {
+.neta-sheet-drag-zone:active {
   cursor: grabbing;
 }
 
-.mizan-sheet-handle {
+.neta-sheet-handle {
   width: 36px;
   height: 4px;
   margin: 8px auto 2px;
@@ -145,7 +145,7 @@
   opacity: 0.85;
 }
 
-.mizan-flow-screen {
+.neta-flow-screen {
   --flow-left: max(var(--space-4), calc(var(--safe-left) + var(--space-2)));
   --flow-right: max(var(--space-4), calc(var(--safe-right) + var(--space-2)));
   display: flex;
@@ -159,7 +159,7 @@
   color: var(--text);
 }
 
-.mizan-flow-screen[data-mobile-sheet] {
+.neta-flow-screen[data-mobile-sheet] {
   height: 100%;
   max-height: 100%;
   padding-top: 0;
@@ -169,7 +169,7 @@
   box-shadow: var(--shadow-overlay);
 }
 
-.mizan-flow-header {
+.neta-flow-header {
   display: flex;
   flex: none;
   align-items: center;
@@ -180,13 +180,13 @@
   background: var(--bg-raised);
 }
 
-.mizan-flow-header button {
+.neta-flow-header button {
   flex: none;
   min-width: var(--hit-target);
   min-height: var(--hit-target);
 }
 
-.mizan-flow-header h1 {
+.neta-flow-header h1 {
   min-width: 0;
   margin: 0;
   font-size: 1.125rem;
@@ -198,7 +198,7 @@
   text-overflow: ellipsis;
 }
 
-.mizan-flow-body {
+.neta-flow-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -208,114 +208,114 @@
   scroll-padding-block: var(--space-4);
 }
 
-.mizan-flow-description {
+.neta-flow-description {
   margin: 0 0 var(--space-4);
 }
 
-.mizan-flow-footer {
+.neta-flow-footer {
   padding: var(--space-3) var(--flow-right) max(var(--space-3), var(--safe-bottom)) var(--flow-left);
 }
 
 @media (max-width: 767px) {
-  .mizan-modal-native[data-modal-sheet] {
+  .neta-modal-native[data-modal-sheet] {
     width: 100%;
     margin: auto 0 0;
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   }
 
-  .mizan-modal-fallback[data-modal-sheet] {
+  .neta-modal-fallback[data-modal-sheet] {
     align-items: flex-end;
     padding: max(12px, var(--safe-top)) 0 0;
   }
 
-  .mizan-modal-panel[data-mobile-sheet] {
+  .neta-modal-panel[data-mobile-sheet] {
     max-height: calc(var(--modal-visible-height, var(--modal-viewport-fallback)) - max(12px, var(--safe-top)));
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     border-inline: 0;
     border-bottom: 0;
   }
 
-  .mizan-modal-panel[data-mobile-sheet] .mizan-modal-header {
+  .neta-modal-panel[data-mobile-sheet] .neta-modal-header {
     padding: 8px max(20px, var(--safe-right)) 12px max(20px, var(--safe-left));
   }
 
-  .mizan-modal-panel[data-mobile-sheet] .mizan-modal-body {
+  .neta-modal-panel[data-mobile-sheet] .neta-modal-body {
     padding: 0 max(20px, var(--safe-right)) max(20px, var(--safe-bottom)) max(20px, var(--safe-left));
   }
 
-  .mizan-modal-panel[data-mobile-sheet] .mizan-modal-footer {
+  .neta-modal-panel[data-mobile-sheet] .neta-modal-footer {
     padding: 12px max(20px, var(--safe-right)) max(14px, var(--safe-bottom)) max(20px, var(--safe-left));
   }
 
-  :root[data-keyboard-open] .mizan-modal-panel[data-mobile-sheet] .mizan-modal-body {
+  :root[data-keyboard-open] .neta-modal-panel[data-mobile-sheet] .neta-modal-body {
     padding-bottom: 16px;
   }
 
-  :root[data-keyboard-open] .mizan-modal-panel[data-mobile-sheet] .mizan-modal-footer {
+  :root[data-keyboard-open] .neta-modal-panel[data-mobile-sheet] .neta-modal-footer {
     padding-bottom: 12px;
   }
 }
 
 @media (min-width: 768px) {
-  .mizan-modal-native,
-  .mizan-modal-fallback {
+  .neta-modal-native,
+  .neta-modal-fallback {
     --modal-height: calc(var(--modal-visible-height, var(--modal-viewport-fallback)) - 48px);
   }
 
-  .mizan-modal-header {
+  .neta-modal-header {
     padding: 24px 26px 16px;
   }
 
-  .mizan-modal-body {
+  .neta-modal-body {
     padding: 0 26px 26px;
   }
 
-  .mizan-modal-footer {
+  .neta-modal-footer {
     padding: 16px 26px;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .mizan-modal-native[open]:not([data-modal-fullscreen]):not([data-modal-sheet]),
-  .mizan-modal-fallback:not([data-modal-fullscreen]):not([data-modal-sheet]) > .mizan-modal-panel {
-    animation: mizan-modal-enter 220ms var(--ease-smooth);
+  .neta-modal-native[open]:not([data-modal-fullscreen]):not([data-modal-sheet]),
+  .neta-modal-fallback:not([data-modal-fullscreen]):not([data-modal-sheet]) > .neta-modal-panel {
+    animation: neta-modal-enter 220ms var(--ease-smooth);
   }
 
-  .mizan-modal-native[open][data-modal-sheet],
-  .mizan-modal-fallback[data-modal-sheet] > .mizan-modal-panel,
-  .mizan-modal-native[open][data-modal-fullscreen],
-  .mizan-modal-fallback[data-modal-fullscreen] > .mizan-flow-screen {
-    animation: mizan-sheet-slide-up var(--dur-sheet) var(--ease-ios);
+  .neta-modal-native[open][data-modal-sheet],
+  .neta-modal-fallback[data-modal-sheet] > .neta-modal-panel,
+  .neta-modal-native[open][data-modal-fullscreen],
+  .neta-modal-fallback[data-modal-fullscreen] > .neta-flow-screen {
+    animation: neta-sheet-slide-up var(--dur-sheet) var(--ease-ios);
   }
 
-  .mizan-modal-native::backdrop {
-    animation: mizan-backdrop-fade 200ms ease-out;
+  .neta-modal-native::backdrop {
+    animation: neta-backdrop-fade 200ms ease-out;
     transition: opacity 180ms ease-out;
   }
 
-  .mizan-modal-native[data-dismissing]::backdrop {
+  .neta-modal-native[data-dismissing]::backdrop {
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mizan-modal-native[open],
-  .mizan-modal-fallback {
-    animation: mizan-backdrop-fade 160ms ease;
+  .neta-modal-native[open],
+  .neta-modal-fallback {
+    animation: neta-backdrop-fade 160ms ease;
   }
 }
 
-@keyframes mizan-modal-enter {
+@keyframes neta-modal-enter {
   from { opacity: 0; transform: translateY(6px) scale(0.96); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-@keyframes mizan-sheet-slide-up {
+@keyframes neta-sheet-slide-up {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
 
-@keyframes mizan-backdrop-fade {
+@keyframes neta-backdrop-fade {
   from { opacity: 0; }
   to { opacity: 1; }
 }

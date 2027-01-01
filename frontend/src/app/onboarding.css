@@ -1,4 +1,4 @@
-.mizan-onboarding {
+.neta-onboarding {
   min-height: 100vh;
   min-height: 100dvh;
   padding-block: calc(var(--safe-top) + 28px) calc(var(--safe-bottom) + 36px);
@@ -7,7 +7,7 @@
   color: var(--text);
 }
 
-.mizan-onboarding .onb-header {
+.neta-onboarding .onb-header {
   max-width: 36rem;
   margin: auto;
   display: flex;
@@ -16,7 +16,7 @@
   gap: 16px;
 }
 
-.mizan-onboarding .onb-quiet-action {
+.neta-onboarding .onb-quiet-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -31,20 +31,20 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .mizan-onboarding .onb-quiet-action:hover {
+  .neta-onboarding .onb-quiet-action:hover {
     color: var(--accent-text);
     background: var(--bg-hover);
   }
 }
 
-.mizan-onboarding .onb-layout {
+.neta-onboarding .onb-layout {
   max-width: 36rem;
   display: grid;
   gap: 0.75rem;
   margin: clamp(20px, 3.8vh, 48px) auto 0;
 }
 
-.mizan-onboarding .onb-primary {
+.neta-onboarding .onb-primary {
   min-height: 50px;
   height: auto;
   white-space: normal;
@@ -314,13 +314,13 @@
 }
 
 /* Multi-step setup rail & form panel */
-.mizan-onboarding .onb-steps {
+.neta-onboarding .onb-steps {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
 }
 
-.mizan-onboarding .onb-steps li {
+.neta-onboarding .onb-steps li {
   display: flex;
   gap: 0.5rem;
   align-items: center;
@@ -331,7 +331,7 @@
   color: var(--text-muted);
 }
 
-.mizan-onboarding .onb-steps li > span {
+.neta-onboarding .onb-steps li > span {
   width: 28px;
   height: 28px;
   display: grid;
@@ -342,25 +342,25 @@
   flex-shrink: 0;
 }
 
-.mizan-onboarding .onb-steps li[aria-current='step'] {
+.neta-onboarding .onb-steps li[aria-current='step'] {
   color: var(--text);
   background: var(--bg-raised);
   font-weight: 620;
 }
 
-.mizan-onboarding .onb-steps li[aria-current='step'] > span {
+.neta-onboarding .onb-steps li[aria-current='step'] > span {
   color: var(--text-inverse);
   background: var(--accent);
   border-color: transparent;
 }
 
-.mizan-onboarding .onb-steps .onb-step-complete > span {
+.neta-onboarding .onb-steps .onb-step-complete > span {
   color: var(--accent-text);
   background: var(--accent-soft);
   border-color: var(--accent-border);
 }
 
-.mizan-onboarding .onb-form-panel {
+.neta-onboarding .onb-form-panel {
   min-width: 0;
   padding: clamp(1rem, 4vw, 2rem);
   background-color: var(--bg-raised);
@@ -368,7 +368,7 @@
   border-radius: var(--radius-xl);
 }
 
-.mizan-onboarding .onb-form-panel h1 {
+.neta-onboarding .onb-form-panel h1 {
   font-size: clamp(1.65rem, 5vw, 2.15rem);
   font-weight: 640;
   line-height: 1.2;
@@ -376,14 +376,14 @@
   text-wrap: balance;
 }
 
-.mizan-onboarding .onb-form-panel > h1 + p {
+.neta-onboarding .onb-form-panel > h1 + p {
   font-size: 0.875rem;
   color: var(--text-muted);
   line-height: 1.65;
   margin: 12px 0 22px;
 }
 
-.mizan-onboarding .onb-saved {
+.neta-onboarding .onb-saved {
   display: flex;
   gap: 8px;
   color: var(--positive);
@@ -392,13 +392,13 @@
   font-weight: 600;
 }
 
-.mizan-onboarding .onb-quick-amounts {
+.neta-onboarding .onb-quick-amounts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 
-.mizan-onboarding .onb-quick-amounts button {
+.neta-onboarding .onb-quick-amounts button {
   min-height: 44px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
@@ -414,41 +414,41 @@
     transform var(--dur-press) var(--ease-out);
 }
 
-.mizan-onboarding .onb-quick-amounts button:active {
+.neta-onboarding .onb-quick-amounts button:active {
   transform: scale(0.97);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .mizan-onboarding .onb-quick-amounts button:hover {
+  .neta-onboarding .onb-quick-amounts button:hover {
     color: var(--text);
     border-color: var(--line-strong);
   }
 }
 
-.mizan-onboarding .onb-quick-amounts button[aria-pressed='true'] {
+.neta-onboarding .onb-quick-amounts button[aria-pressed='true'] {
   background: var(--accent-soft);
   border-color: var(--accent-border);
   color: var(--accent-text);
 }
 
-.mizan-onboarding .onb-income-form {
+.neta-onboarding .onb-income-form {
   display: grid;
   gap: 16px;
 }
 
-.mizan-onboarding .onb-income-form input {
+.neta-onboarding .onb-income-form input {
   font-size: 1.5rem;
   min-height: 56px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 
-.mizan-onboarding .onb-skip {
+.neta-onboarding .onb-skip {
   margin-top: 12px;
   padding-inline: 0;
 }
 
-.mizan-onboarding .onb-back {
+.neta-onboarding .onb-back {
   width: 100%;
   justify-content: flex-start;
   border-top: 1px solid var(--line);
@@ -457,8 +457,8 @@
   margin-top: 24px;
 }
 
-.mizan-onboarding .onb-privacy-note,
-.mizan-onboarding .onb-share-tip {
+.neta-onboarding .onb-privacy-note,
+.neta-onboarding .onb-share-tip {
   margin-top: 0.75rem;
   padding: 0.75rem;
   border-radius: var(--radius);
@@ -466,7 +466,7 @@
   background: var(--bg-sunken);
 }
 
-.mizan-onboarding .onb-step0-actions {
+.neta-onboarding .onb-step0-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -475,7 +475,7 @@
 }
 
 @media (max-width: 640px) {
-  .mizan-onboarding {
+  .neta-onboarding {
     padding-block: calc(var(--safe-top) + 18px) calc(var(--safe-bottom) + 28px);
     padding-inline: max(16px, var(--safe-left)) max(16px, var(--safe-right));
   }
@@ -487,7 +487,7 @@
   .onb-preview .onb-mini-chips {
     justify-content: center;
   }
-  .mizan-onboarding .onb-quick-amounts {
+  .neta-onboarding .onb-quick-amounts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useAuthSync } from '../store/AppStore'
 import { firebaseErrorMessage } from '../firebase/errors'
 import { Button, Field, TextInput } from '../ui/primitives'
 import { setBackInterceptor } from '../platform/native'
 import { isNative } from '../platform'
 import { AccessScreen } from './AccessScreen'
-import { ReleaseTour } from './ReleaseTour'
-import { WebLanding } from './WebLanding'
 import { LegalLink, PrivacyPolicyLink } from './legalLinks'
 
+const ReleaseTour = lazy(() => import('./ReleaseTour').then((m) => ({ default: m.ReleaseTour })))
+const WebLanding = lazy(() => import('./WebLanding').then((m) => ({ default: m.WebLanding })))
+
 export const RELEASE_ENTRY_VERSION = '3.1.0'
-const entryVersionKey = 'mizan:release-entry-version'
+const entryVersionKey = 'neta:release-entry-version'
 
 function enteredRelease() {
   try {
@@ -90,23 +91,27 @@ export function ReleaseEntryGate({ children, deletionRequested }: { children: Re
   }
   if (!isNative()) {
     return (
-      <WebLanding
-        onStart={() => void enter()}
+      <Suspense fallback={<div className="min-h-dvh bg-bg" aria-busy="true" />}>
+        <WebLanding
+          onStart={() => void enter()}
+          returning={Boolean(authUser && !authUser.isAnonymous)}
+          pending={pending}
+          error={error}
+          legalLinks={<PrivacyPolicyLink />}
+        />
+      </Suspense>
+    )
+  }
+  return (
+    <Suspense fallback={<div className="min-h-dvh bg-bg" aria-busy="true" />}>
+      <ReleaseTour
+        onDone={() => void enter()}
         returning={Boolean(authUser && !authUser.isAnonymous)}
         pending={pending}
         error={error}
         legalLinks={<PrivacyPolicyLink />}
       />
-    )
-  }
-  return (
-    <ReleaseTour
-      onDone={() => void enter()}
-      returning={Boolean(authUser && !authUser.isAnonymous)}
-      pending={pending}
-      error={error}
-      legalLinks={<PrivacyPolicyLink />}
-    />
+    </Suspense>
   )
 }
 

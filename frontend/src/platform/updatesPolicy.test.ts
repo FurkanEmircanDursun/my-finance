@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cacheUpdatePolicy, compareVersions, dismissSoftUpdate, parseUpdatePolicy, readCachedUpdatePolicy, resolveUpdateUrl, safeUpdateUrl, softUpdateDismissed, updateDecision, UPDATE_CACHE_KEY } from './updatesPolicy'
 
-const config = { min_required_version: '2.4.0', latest_version: '2.6.0', update_url: 'https://play.google.com/store/apps/details?id=com.faraday.followfinance', update_message: 'Daha akıcı bir Mizan.' }
+const config = { min_required_version: '2.4.0', latest_version: '2.6.0', update_url: 'https://play.google.com/store/apps/details?id=com.faraday.followfinance', update_message: 'Daha akıcı bir Neta.' }
 function storage() {
   const data = new Map<string, string>()
   return { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value) } }
@@ -83,10 +83,10 @@ describe('update destination and durable offline policy', () => {
     expect(resolveUpdateUrl(policy, 'android')).toBeNull()
   })
   it('resolves independent native URLs without crossing platforms', () => {
-    const policy = parseUpdatePolicy({ ...config, update_url: 'https://mizan.test/web', update_url_android: 'https://mizan.test/release.apk', update_url_ios: 'https://apps.apple.com/tr/app/id123456789' })!
-    expect(resolveUpdateUrl(policy, 'android')).toBe('https://mizan.test/release.apk')
+    const policy = parseUpdatePolicy({ ...config, update_url: 'https://neta.test/web', update_url_android: 'https://neta.test/release.apk', update_url_ios: 'https://apps.apple.com/tr/app/id123456789' })!
+    expect(resolveUpdateUrl(policy, 'android')).toBe('https://neta.test/release.apk')
     expect(resolveUpdateUrl(policy, 'ios')).toBe('https://apps.apple.com/tr/app/id123456789')
-    expect(resolveUpdateUrl(policy, 'web')).toBe('https://mizan.test/web')
+    expect(resolveUpdateUrl(policy, 'web')).toBe('https://neta.test/web')
     expect(updateDecision('2.4.0', policy, 'android')).toBe('soft')
     expect(updateDecision('2.3.0', policy, 'ios')).toBe('hard')
   })
@@ -103,13 +103,13 @@ describe('update destination and durable offline policy', () => {
     expect(resolveUpdateUrl(market, 'ios')).toBeNull()
   })
   it('drops unsafe dedicated URLs without forcing an unusable native update', () => {
-    const policy = parseUpdatePolicy({ ...config, update_url: 'https://mizan.test/web', update_url_android: 'javascript:alert(1)', update_url_ios: 'market://details?id=com.faraday.followfinance' })!
+    const policy = parseUpdatePolicy({ ...config, update_url: 'https://neta.test/web', update_url_android: 'javascript:alert(1)', update_url_ios: 'market://details?id=com.faraday.followfinance' })!
     expect(updateDecision('2.0.0', policy, 'android')).toBe('none')
     expect(updateDecision('2.0.0', policy, 'ios')).toBe('none')
   })
   it('reads a legacy cache without platform fields while retaining safe fallback rules', () => {
     const local = storage()
-    local.setItem(UPDATE_CACHE_KEY, JSON.stringify({ schema: 1, policy: { minRequiredVersion: '2.4.0', latestVersion: '2.6.0', updateUrl: 'https://mizan.test/web', message: '' } }))
+    local.setItem(UPDATE_CACHE_KEY, JSON.stringify({ schema: 1, policy: { minRequiredVersion: '2.4.0', latestVersion: '2.6.0', updateUrl: 'https://neta.test/web', message: '' } }))
     const policy = readCachedUpdatePolicy(local)!
     expect(updateDecision('2.3.0', policy, 'web')).toBe('hard')
     expect(updateDecision('2.3.0', policy, 'android')).toBe('none')

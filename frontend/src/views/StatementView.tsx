@@ -261,7 +261,7 @@ function Section({ section, privateMode = false }: { section: LedgerSection; pri
           Önceki dönemin borcunu kapatır; harcama sayılmaz.
         </p>
       )}
-      <ul className="mizan-scroll-box mizan-scroll-box--lg">
+      <ul className="neta-scroll-box neta-scroll-box--lg">
         {section.rows.map((tx) => (
           <Row key={tx.id} tx={tx} sign={section.sign} privateMode={privateMode} />
         ))}

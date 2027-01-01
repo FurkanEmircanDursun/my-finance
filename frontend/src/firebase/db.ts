@@ -10,7 +10,7 @@ import { clearAllLocalBucketRevs } from '../sync/buckets'
 
 let dbInstance: Firestore | null = null
 let persistOnDevice = false
-const cacheOwnerKey = 'mizan:firestore-cache-owner'
+const cacheOwnerKey = 'neta:firestore-cache-owner'
 
 /** Whether the active Firestore instance uses persistent on-device cache (Android & iOS). */
 export function hasPersistentCache(): boolean {

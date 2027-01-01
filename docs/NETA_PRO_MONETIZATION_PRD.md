@@ -1,6 +1,6 @@
 # Neta Pro — Gelir Mimarisi ve Monetizasyon PRD
 
-> **Belge Sürümü:** 1.0 · **Hedef Sürüm:** v5.1 (Faz 1)  
+> **Belge Sürümü:** 2.0 · **Hedef Sürüm:** v5.1.1 (Build 48)  
 > **Kanonik Kaynak:** `.agents/product-marketing.md` · **Tasarım Sistemi:** `DESIGN.md` (Neta 5.0 — Ölçü Aleti Disiplini)  
 > **Paket Kimliği:** `com.faraday.followfinance` (iOS & Android) · **Birincil Pazar:** Türkiye (`tr-TR`)
 
@@ -60,8 +60,12 @@ Firebase Remote Config parametreleri (`remoteconfig.template.json`):
 | --- | --- | --- | --- |
 | `billing_enforcement_enabled` | `BOOLEAN` | `false` | Mağaza IAP ürünleri onaylanana kadar mevcut kullanıcıları kesintiye uğratmaz. Açıldığında Ücretsiz limitler ve Pro kapıları devreye girer. |
 | `paywall_offering_id` | `STRING` | `"default"` | Aktif RevenueCat Offering anahtarı (A/B test ve dönemsel kampanyalar için). |
-| `paywall_lifetime_enabled` | `BOOLEAN` | `true` | Sınırlı süreli Ömür Boyu Kurucu Paketi kartının görünürlüğü. |
+| `paywall_lifetime_enabled` | `BOOLEAN` | `false` | Eski istemci uyumluluğu için korunur; ömür boyu paket kaldırıldığından `false` tutulur. |
 | `billing_grandfathered_before_ms` | `NUMBER` | `0` | Pozitif bir Unix ms değeri verilirse bu tarihten önce oluşturulan erken hesaplar otomatik Neta Pro sayılır. |
+| `free_max_cards` | `NUMBER` | `1` | Ücretsiz planda izin verilen aktif kart sayısı (güvenlik sınırı: `1–10`). |
+| `free_max_monthly_statements` | `NUMBER` | `2` | Ücretsiz planda takvim ayı başına aktarılabilen yeni ekstre sayısı (güvenlik sınırı: `1–20`). |
+| `paywall_default_plan` | `STRING` | `"annual"` | Paywall varsayılan seçili planı (`annual` \| `semiannual` \| `quarterly` \| `monthly`). |
+| `paywall_post_import_enabled` | `BOOLEAN` | `true` | Ekstre aktarımı sonrası yumuşak Neta Pro tanıtım kartı görünürlüğü. |
 
 Ayrıca Firestore `users/{uid}/meta/entitlement.grandfathered === true` alanı sunucu webhook ve `syncRevenueCatEntitlement` yenilemelerinde **asla ezilmez**.
 
@@ -100,7 +104,7 @@ Ayrıca Firestore `users/{uid}/meta/entitlement.grandfathered === true` alanı s
 - [x] **"Aboneliği Yönet"** doğrudan App Store / Google Play abonelik ayarlarına bağlanır.
 - [x] Gizlilik Politikası (`/gizlilik-politikasi`) ve Kullanım Koşulları (`/kullanim-kosullari`) bağlantıları görünür.
 - [x] Web sürümünde harici ödeme / Stripe yönlendirmesi yoktur; iOS/Android uygulamasına yönlendirir.
-- [ ] App Store Connect'te ilk otomatik yenilenebilir abonelik ve tek seferlik kurucu paketi uygulama sürümüyle birlikte incelemeye eklenir.
+- [ ] App Store Connect'te 4 otomatik yenilenebilir abonelik ürünü (`Neta Pro` grubu) gerçek Sandbox Paywall ekran görüntüleriyle uygulama sürümüyle birlikte incelemeye eklenir.
 - [ ] Sandbox test hesabı ile satın alma, yenileme, iptal ve geri yükleme akışı fiziksel cihazda doğrulanır.
 
 ---
@@ -114,8 +118,8 @@ Ayrıca Firestore `users/{uid}/meta/entitlement.grandfathered === true` alanı s
    - Transfer Behavior: **Transfer to new App User ID**
 2. **Entitlement, Ürünler & Offering:**
    - Entitlement: `neta_pro`
-   - App Store Connect & Play Console'da `neta_pro_monthly`, `neta_pro_annual` (7-day free trial intro offer), `neta_pro_lifetime` (non-consumable) ürünlerini oluşturup RevenueCat'e bağla ve `neta_pro` entitlement'ına ekle.
-   - `default` Offering altında `$rc_monthly`, `$rc_annual`, `$rc_lifetime` paketlerini bağla.
+   - App Store Connect & Play Console'da `neta_pro_monthly`, `neta_pro_quarterly`, `neta_pro_semiannual`, `neta_pro_annual` (7 gün ücretsiz deneme) ürünlerini oluşturup RevenueCat'e bağla ve `neta_pro` entitlement'ına ekle.
+   - `default` Offering altında `$rc_annual`, `$rc_six_month`, `$rc_three_month`, `$rc_monthly` paketlerini bağla.
 3. **REST API v2 & Webhook:**
    - RevenueCat → API Keys → v2 Secret Key (`sk_...`, izinler: `customer_information:customers:read`, `project_configuration:entitlements:read`).
    - Firebase Functions ortamına `REVENUECAT_PROJECT_ID`, `REVENUECAT_API_V2_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH_SECRET`, (opsiyonel) `REVENUECAT_WEBHOOK_HMAC_SECRET` secret'larını tanımla (asla Git'e veya `frontend/` içine koyma).

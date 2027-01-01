@@ -1,7 +1,7 @@
 import { cloudAvailable } from '../firebase/available'
 import { DIAGNOSTICS_PATH, isDiagnosticSample, type DiagnosticTrace } from './diagnosticsContract'
 
-export const DIAGNOSTICS_UPDATED = 'mizan:diagnostics-updated'
+export const DIAGNOSTICS_UPDATED = 'neta:diagnostics-updated'
 export type { DiagnosticTrace } from './diagnosticsContract'
 export interface DiagnosticsStatus { enabled: boolean; active: boolean; error?: string }
 interface Bridge { frame: HTMLIFrameElement; origin: string; channel: string; ready: boolean; dispose: () => void }

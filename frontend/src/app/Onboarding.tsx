@@ -271,7 +271,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <main className="mizan-onboarding">
+    <main className="neta-onboarding">
       <header className="onb-header">
         <Brand size={36} />
         <button

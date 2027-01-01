@@ -45,19 +45,19 @@ export function ChartTooltipShell({
   rows: Array<{ label: string; value: ReactNode; color?: string }>
 }) {
   return (
-    <div className="mizan-chart-tooltip">
-      {title && <p className="mizan-chart-tooltip__title">{title}</p>}
-      <div className="mizan-chart-tooltip__rows">
+    <div className="neta-chart-tooltip">
+      {title && <p className="neta-chart-tooltip__title">{title}</p>}
+      <div className="neta-chart-tooltip__rows">
         {rows.map((row) => (
-          <div key={row.label} className="mizan-chart-tooltip__row">
+          <div key={row.label} className="neta-chart-tooltip__row">
             {row.color && (
               <span
-                className="mizan-chart-tooltip__dot"
+                className="neta-chart-tooltip__dot"
                 style={{ background: row.color }}
               />
             )}
-            <span className="mizan-chart-tooltip__label">{row.label}</span>
-            <span className="mizan-chart-tooltip__value num">{row.value}</span>
+            <span className="neta-chart-tooltip__label">{row.label}</span>
+            <span className="neta-chart-tooltip__value num">{row.value}</span>
           </div>
         ))}
       </div>
@@ -170,7 +170,7 @@ export function InteractiveDonutChart({
     : null
 
   return (
-    <div className="mizan-donut" style={{ height }}>
+    <div className="neta-donut" style={{ height }}>
       <ResponsiveContainer width="100%" height={height}>
         <PieChart>
           <Pie
@@ -213,17 +213,17 @@ export function InteractiveDonutChart({
       {/* Dynamic Center Readout */}
       <div
         key={activeSlice?.id ?? 'total'}
-        className="mizan-donut__center"
+        className="neta-donut__center"
         aria-live="polite"
       >
-        <span className="mizan-donut__center-label">
+        <span className="neta-donut__center-label">
           {activeSlice ? activeSlice.label : totalLabel}
         </span>
-        <span className="mizan-donut__center-value num" data-masked={privateMode ? 'true' : undefined}>
+        <span className="neta-donut__center-value num" data-masked={privateMode ? 'true' : undefined}>
           {privateMode ? '••••' : money2(activeSlice ? activeSlice.value : total)}
         </span>
         {shareText && (
-          <span className="mizan-donut__center-share num" data-masked={privateMode ? 'true' : undefined}>
+          <span className="neta-donut__center-share num" data-masked={privateMode ? 'true' : undefined}>
             <span
               className="h-1.5 w-1.5 rounded-full"
               style={{ background: activeSlice?.color }}
@@ -722,7 +722,7 @@ export function CategorySparkline({
         width={width}
         height={height}
         viewBox={`0 0 ${width} ${height}`}
-        className="mizan-sparkline"
+        className="neta-sparkline"
         aria-hidden="true"
       >
         <line
@@ -757,7 +757,7 @@ export function CategorySparkline({
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}
-      className="mizan-sparkline"
+      className="neta-sparkline"
       aria-hidden="true"
     >
       <path d={d} fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />

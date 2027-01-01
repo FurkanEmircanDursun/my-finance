@@ -172,8 +172,8 @@ export function WhatIfWaterfallChart({
   }
 
   return (
-    <div className="mizan-waterfall" data-private={privateMode ? 'true' : undefined}>
-      <div className="mizan-waterfall__readout" aria-live="polite">
+    <div className="neta-waterfall" data-private={privateMode ? 'true' : undefined}>
+      <div className="neta-waterfall__readout" aria-live="polite">
         <span className="text-label font-medium text-muted">{focused.label}</span>
         <strong className="num text-body font-semibold text-ink">
           {privateMode
@@ -186,7 +186,7 @@ export function WhatIfWaterfallChart({
 
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="mizan-waterfall__svg"
+        className="neta-waterfall__svg"
         role="img"
         aria-label={
           privateMode
@@ -197,7 +197,7 @@ export function WhatIfWaterfallChart({
         {yTicks.map((t, idx) => (
           <g key={idx}>
             <line x1={padL} y1={t.y} x2={width - padR} y2={t.y} stroke="var(--grid)" strokeDasharray="3 5" />
-            <text x={padL - 8} y={t.y + 3.5} textAnchor="end" className="mizan-scrub-chart__axis num">
+            <text x={padL - 8} y={t.y + 3.5} textAnchor="end" className="neta-scrub-chart__axis num">
               {privateMode ? '••' : moneyCompact(t.val)}
             </text>
           </g>
@@ -219,7 +219,7 @@ export function WhatIfWaterfallChart({
               x={width - padR}
               y={Math.max(12, targetY - 5)}
               textAnchor="end"
-              className="mizan-waterfall__target-label num"
+              className="neta-waterfall__target-label num"
             >
               Hedef {privateMode ? '••••' : moneyCompact(targetAmount)}
             </text>
@@ -280,7 +280,7 @@ export function WhatIfWaterfallChart({
                 x={cx}
                 y={Math.max(12, yTop - 6)}
                 textAnchor="middle"
-                className="mizan-waterfall__val num"
+                className="neta-waterfall__val num"
               >
                 {privateMode
                   ? '••'
@@ -294,7 +294,7 @@ export function WhatIfWaterfallChart({
                 x={cx}
                 y={height - 8}
                 textAnchor="middle"
-                className={`mizan-scrub-chart__axis ${active ? 'is-active' : ''}`}
+                className={`neta-scrub-chart__axis ${active ? 'is-active' : ''}`}
               >
                 {step.shortLabel}
               </text>
@@ -303,7 +303,7 @@ export function WhatIfWaterfallChart({
         })}
       </svg>
 
-      <details className="mizan-a11y-table">
+      <details className="neta-a11y-table">
         <summary>Senaryo köprüsü verilerini tablo olarak aç</summary>
         <div className="overflow-x-auto">
           <table>

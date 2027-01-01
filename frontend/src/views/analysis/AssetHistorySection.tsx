@@ -67,7 +67,7 @@ export function AnalysisTablesTab({
         </p>
         {report.merchants.length > 0 && (
           <div
-            className="analysis-table-scroll mizan-scroll-box mizan-scroll-box--md overflow-x-auto"
+            className="analysis-table-scroll neta-scroll-box neta-scroll-box--md overflow-x-auto"
             role="region"
             tabIndex={0}
             aria-label="İşyeri harcamaları"
@@ -104,7 +104,7 @@ export function AnalysisTablesTab({
       >
         {report.monthly.length > 0 ? (
           <div
-            className="analysis-table-scroll mizan-scroll-box mizan-scroll-box--md overflow-x-auto"
+            className="analysis-table-scroll neta-scroll-box neta-scroll-box--md overflow-x-auto"
             role="region"
             tabIndex={0}
             aria-label="Aylık finansal analiz tablosu"

@@ -70,7 +70,7 @@ data/statement-audit-*.md
 /tmp/
 media-studio/out/
 
-# Mizan workspace & sensitive files
+# Neta workspace & sensitive files
 .firebase/
 local.properties
 .env.*

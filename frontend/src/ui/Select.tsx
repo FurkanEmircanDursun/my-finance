@@ -66,7 +66,7 @@ export function Select<T extends string = string>({
   const positionMenu = useCallback(() => {
     const trigger = triggerRef.current
     if (!trigger) return
-    const screen = trigger.closest('dialog, .mizan-modal-fallback, [data-flow-screen]')
+    const screen = trigger.closest('dialog, .neta-modal-fallback, [data-flow-screen]')
     setPortalHost(screen instanceof HTMLElement ? screen : document.body)
     const rect = trigger.getBoundingClientRect()
     const viewportH = window.innerHeight
@@ -211,14 +211,14 @@ export function Select<T extends string = string>({
           setOpen((prev) => !prev)
         }}
         onKeyDown={onKeyDown}
-        className={clsx('mizan-select-trigger', open && 'is-open', className)}
+        className={clsx('neta-select-trigger', open && 'is-open', className)}
       >
-        <span className="mizan-select-value">
+        <span className="neta-select-value">
           {current?.icon ? (
-            <span className="mizan-select-leading">{current.icon}</span>
+            <span className="neta-select-leading">{current.icon}</span>
           ) : current?.dot ? (
             <span
-              className="mizan-select-dot"
+              className="neta-select-dot"
               style={{ background: current.dot }}
               aria-hidden="true"
             />
@@ -227,7 +227,7 @@ export function Select<T extends string = string>({
         </span>
         <ChevronDown
           size={16}
-          className={clsx('mizan-select-chevron', open && 'is-open')}
+          className={clsx('neta-select-chevron', open && 'is-open')}
           aria-hidden="true"
         />
       </button>
@@ -240,7 +240,7 @@ export function Select<T extends string = string>({
             id={listboxId}
             role="listbox"
             data-placement={placement}
-            className="mizan-select-popover"
+            className="neta-select-popover"
             style={menuStyle}
           >
             {options.map((option, idx) => {
@@ -256,28 +256,28 @@ export function Select<T extends string = string>({
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={() => commit(option)}
                   className={clsx(
-                    'mizan-select-option',
+                    'neta-select-option',
                     selected && 'is-selected',
                     active && 'is-active',
                   )}
                 >
                   {option.icon ? (
-                    <span className="mizan-select-leading">{option.icon}</span>
+                    <span className="neta-select-leading">{option.icon}</span>
                   ) : option.dot ? (
                     <span
-                      className="mizan-select-dot"
+                      className="neta-select-dot"
                       style={{ background: option.dot }}
                       aria-hidden="true"
                     />
                   ) : null}
-                  <span className="mizan-select-option-copy">
+                  <span className="neta-select-option-copy">
                     <span className="truncate">{option.label}</span>
                     {option.subtitle && (
                       <small className="truncate">{option.subtitle}</small>
                     )}
                   </span>
                   {option.badge && (
-                    <span className="mizan-select-badge">{option.badge}</span>
+                    <span className="neta-select-badge">{option.badge}</span>
                   )}
                   {selected && (
                     <Check

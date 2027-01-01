@@ -55,7 +55,7 @@ export function CategoryExplorerPanel({
               totalLabel="Net dağılım"
             />
           )}
-          <ul className="analysis-key mizan-scroll-box mizan-scroll-box--sm">
+          <ul className="analysis-key neta-scroll-box neta-scroll-box--sm">
             {report.categories.map((row) => {
               const sparkValues = recentSixMonths.map((m) => m.categories[row.id] ?? 0)
               const deltaPct = moverMap.get(row.id) ?? null
@@ -152,7 +152,7 @@ export function CategoryExplorerPanel({
           </div>
 
           {explorerTransactions.length > 0 ? (
-            <ul className="analysis-explorer-txs mizan-scroll-box mizan-scroll-box--lg">
+            <ul className="analysis-explorer-txs neta-scroll-box neta-scroll-box--lg">
               {explorerTransactions.map((tx) => {
                 const isRefund = tx.kind === 'refund'
                 return (
@@ -288,7 +288,7 @@ export function MonthlyCategoryTrendPanel({
 
       {report.categoryMovers.length > 0 ? (
         <div
-          className="analysis-table-scroll mizan-scroll-box mizan-scroll-box--md overflow-x-auto"
+          className="analysis-table-scroll neta-scroll-box neta-scroll-box--md overflow-x-auto"
           tabIndex={0}
           role="region"
           aria-label="Kategori değişimleri tablosu"

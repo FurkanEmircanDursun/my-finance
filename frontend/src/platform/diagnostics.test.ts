@@ -28,7 +28,7 @@ beforeEach(() => {
   frames = []
   const values = new Map<string, string>()
   vi.stubGlobal('localStorage', { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value) } })
-  host = Object.assign(new EventTarget(), { location: { origin: 'https://mizan.test', href: 'https://mizan.test/?private=query#/cards/PRIVATE-CARD-ID' } })
+  host = Object.assign(new EventTarget(), { location: { origin: 'https://neta.test', href: 'https://neta.test/?private=query#/cards/PRIVATE-CARD-ID' } })
   vi.stubGlobal('window', host)
   vi.stubGlobal('document', { createElement: () => new TestFrame(), body: { append: (frame: TestFrame) => frames.push(frame) } })
 })
@@ -45,12 +45,12 @@ describe('isolated optional Performance Monitoring', () => {
   })
   it('sends only public Firebase configuration into a fixed URL without referrer', async () => {
     const api = await import('./diagnostics'), { frame, init } = await connect(api)
-    expect(frame.src).toBe('https://mizan.test/diagnostics.html')
+    expect(frame.src).toBe('https://neta.test/diagnostics.html')
     expect(frame.referrerPolicy).toBe('no-referrer')
     expect(frame.hidden).toBe(true)
     expect(init).toEqual({ channel: expect.any(String), type: 'init', payload: { apiKey: 'public-key', projectId: 'public-project', appId: 'public-app' } })
     expect(api.recordDiagnostic('quote_refresh', 125)).toBe(true)
-    expect(frame.contentWindow.postMessage).toHaveBeenLastCalledWith({ channel: init.channel, type: 'sample', payload: { name: 'quote_refresh', durationMs: 125 } }, 'https://mizan.test')
+    expect(frame.contentWindow.postMessage).toHaveBeenLastCalledWith({ channel: init.channel, type: 'sample', payload: { name: 'quote_refresh', durationMs: 125 } }, 'https://neta.test')
     expect(JSON.stringify(frame.contentWindow.postMessage.mock.calls)).not.toContain('PRIVATE')
     expect(api.recordDiagnostic('private merchant' as never, 10)).toBe(false)
     for (const duration of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 600001]) expect(api.recordDiagnostic('statement_parse', duration)).toBe(false)
@@ -103,7 +103,7 @@ describe('measurement protocol and document guards', () => {
     expect(isDiagnosticEnvelope({ channel: '1', type: 'sample', payload: { name: 'update_check', durationMs: 10 } })).toBe(true)
   })
   it('allows only the exact fixed transport path with no hash, query or credentials', () => {
-    expect(isFixedDiagnosticsDocument('https://mizan.test/diagnostics.html')).toBe(true)
-    for (const url of ['https://mizan.test/diagnostics.html#/cards/ID', 'https://mizan.test/diagnostics.html?user=ID', 'https://mizan.test/#/cards/ID', 'https://user:pw@mizan.test/diagnostics.html', 'data:/diagnostics.html']) expect(isFixedDiagnosticsDocument(url)).toBe(false)
+    expect(isFixedDiagnosticsDocument('https://neta.test/diagnostics.html')).toBe(true)
+    for (const url of ['https://neta.test/diagnostics.html#/cards/ID', 'https://neta.test/diagnostics.html?user=ID', 'https://neta.test/#/cards/ID', 'https://user:pw@neta.test/diagnostics.html', 'data:/diagnostics.html']) expect(isFixedDiagnosticsDocument(url)).toBe(false)
   })
 })

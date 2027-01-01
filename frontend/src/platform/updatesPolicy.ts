@@ -22,9 +22,9 @@ export type NativeBuildPolicy = { enabled: false } | {
   storeUrl: string
   message: string
 }
-export const UPDATE_CACHE_KEY = 'mizan.update-policy.v1'
-export const UPDATE_DISMISS_KEY = 'mizan.update-dismissed.v1'
-const NATIVE_BUILD_CACHE_PREFIX = 'mizan.native-update.v1.'
+export const UPDATE_CACHE_KEY = 'neta.update-policy.v1'
+export const UPDATE_DISMISS_KEY = 'neta.update-dismissed.v1'
+const NATIVE_BUILD_CACHE_PREFIX = 'neta.native-update.v1.'
 const NATIVE_STORE_URLS: Record<NativeUpdatePlatform, string> = {
   android: 'https://play.google.com/store/apps/details?id=com.faraday.followfinance',
   ios: 'https://apps.apple.com/app/id6838442964',

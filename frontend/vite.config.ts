@@ -39,7 +39,7 @@ function rewritePublicDocument(request: IncomingMessage, _response: ServerRespon
 
 export default defineConfig({
   plugins: [react(), {
-    name: 'mizan-public-document-routes',
+    name: 'neta-public-document-routes',
     configureServer: ({ middlewares }) => { middlewares.use(rewritePublicDocument) },
     configurePreviewServer: ({ middlewares }) => { middlewares.use(rewritePublicDocument) },
   }],

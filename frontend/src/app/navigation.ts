@@ -92,7 +92,7 @@ interface OverlayEntry {
   dismiss?: (immediate?: boolean) => void
 }
 
-const historyKey = 'mizanNavigation'
+const historyKey = 'netaNavigation'
 const documentKey = Math.random().toString(36).slice(2)
 let sequence = 0
 let cachedRoute: StoredRouteEntry | undefined
@@ -361,7 +361,7 @@ export function topOverlayId(): string | undefined {
 export function goBack(fallback: ViewId = 'overview'): void {
   if (popTopOverlay()) return
   const current = getNavigationSnapshot()
-  if (current.hasPrevious || window.history.state?.mizanPreviousHash) {
+  if (current.hasPrevious || window.history.state?.netaPreviousHash) {
     traverseRouteBack(current)
   } else {
     writeRouteEntry(makeRouteEntry(routeHash(fallback)), false)
@@ -377,7 +377,7 @@ export function goBack(fallback: ViewId = 'overview'): void {
 export function handleHardwareBack(): boolean {
   if (popTopOverlay()) return true
   const current = getNavigationSnapshot()
-  if (current.hasPrevious || window.history.state?.mizanPreviousHash || !isPrimaryView(current.route.view)) {
+  if (current.hasPrevious || window.history.state?.netaPreviousHash || !isPrimaryView(current.route.view)) {
     goBack(routeFallback(current.route.view))
     return true
   }

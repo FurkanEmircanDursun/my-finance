@@ -5,7 +5,7 @@ import { getRemoteRuntimeFlags } from './remoteConfig'
 const MAX_QUOTE_AGE = 7 * 24 * 60 * 60 * 1000
 const CACHE_TTL = 5 * 60 * 1000
 const REQUEST_COOLDOWN = 60 * 1000
-export const RATES_STORAGE_KEY = 'mizan:asset-rates.v2'
+export const RATES_STORAGE_KEY = 'neta:asset-rates.v2'
 const ECB_ENDPOINT = 'https://data-api.ecb.europa.eu/service/data/EXR/D.USD+TRY.EUR.SP00.A?lastNObservations=2&format=csvdata&detail=dataonly'
 const ECB_HEADER = 'KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE'
 

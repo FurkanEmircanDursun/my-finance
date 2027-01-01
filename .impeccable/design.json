@@ -13,7 +13,7 @@
       "text": { "role": "neutral", "displayName": "Ink Primary", "hex": "#0C0E12" },
       "text-muted": { "role": "neutral", "displayName": "Ink Muted", "hex": "#555C68" },
       "cta": { "role": "primary", "displayName": "Monochrome CTA Light", "hex": "#0C0E12" },
-      "accent": { "role": "success", "displayName": "Mizan Emerald Light", "hex": "#057A55" },
+      "accent": { "role": "success", "displayName": "Neta Emerald Light", "hex": "#057A55" },
       "positive": { "role": "success", "displayName": "Positive Light", "hex": "#057A55" },
       "negative": { "role": "error", "displayName": "Negative Light", "hex": "#BE123C" },
       "warning": { "role": "warning", "displayName": "Warning Light", "hex": "#B45309" },
@@ -26,7 +26,7 @@
       "dark-text": { "role": "neutral", "displayName": "Chalk Primary", "hex": "#F5F7FA" },
       "dark-text-muted": { "role": "neutral", "displayName": "Slate Muted", "hex": "#9BA3B0" },
       "dark-cta": { "role": "primary", "displayName": "Monochrome CTA Dark", "hex": "#F5F7FA" },
-      "dark-accent": { "role": "success", "displayName": "Mizan Emerald Dark", "hex": "#34D399" },
+      "dark-accent": { "role": "success", "displayName": "Neta Emerald Dark", "hex": "#34D399" },
       "dark-positive": { "role": "success", "displayName": "Positive Dark", "hex": "#34D399" },
       "dark-negative": { "role": "error", "displayName": "Negative Dark", "hex": "#FB7185" },
       "dark-warning": { "role": "warning", "displayName": "Warning Dark", "hex": "#F59E0B" },
@@ -131,7 +131,7 @@
       "name": "CashflowSankey",
       "kind": "chart",
       "refersTo": "cashflow-sankey",
-      "description": "Signature SVG cashflow Sankey showing income sources flowing through Mizan equilibrium spine into spending categories and remainder.",
+      "description": "Signature SVG cashflow Sankey showing income sources flowing through Neta equilibrium spine into spending categories and remainder.",
       "html": "<div class=\"mizan-sankey\"><svg viewBox=\"0 0 640 240\"></svg></div>",
       "css": ".mizan-sankey{display:grid;gap:12px}.mizan-sankey__value{font-variant-numeric:tabular-nums lining-nums}"
     },
@@ -149,7 +149,7 @@
     "overview": "Neta 4.0 pairs OLED obsidian dark mode and warm porcelain light mode with flat 1px hairlines, Geist Variable typography with crisp Turkish Lira (₺) tabular numerals, an architectural folded-ribbon N brand mark, an on-device trademark-safe MerchantBadge monogram engine, monochrome CTAs, and color strictly reserved for financial signal.",
     "keyCharacteristics": [
       "Zero resting card shadows, zero card-in-card nesting, zero decorative glow blobs",
-      "Signature interactive CashflowSankey powered by live Mizan Analysis data",
+      "Signature interactive CashflowSankey powered by live Neta Analysis data",
       "Pure-black 5-step OLED mobile pre-login tour and 50/50 desktop split showcase",
       "Instant 0ms Cmd+K Command Palette and Emil Kowalski ease-out motion discipline"
     ],

@@ -48,7 +48,7 @@ beforeEach(async () => {
     removeItem: (key: string) => { store.delete(key) },
   })
   vi.stubGlobal('window', new EventTarget())
-  vi.stubGlobal('location', { href: 'https://mizan.example/' })
+  vi.stubGlobal('location', { href: 'https://neta.example/' })
   const mod = await import('./crashlytics')
   mod._resetCrashlyticsForTests()
 })
@@ -86,7 +86,7 @@ describe('Firebase Crashlytics (Web + Native)', () => {
     const error = new TypeError('Private merchant 1234 and alice@test.com')
     error.stack = [
       `${error.name}: ${error.message}`,
-      '    at privateMerchant (https://mizan.example/assets/app-ABC123.js?sensitive=statement:42:10)',
+      '    at privateMerchant (https://neta.example/assets/app-ABC123.js?sensitive=statement:42:10)',
       '    at unrelated (https://third-party.example/assets/raw.js:55:20)',
       '    at localPdf (file:///private/statement.pdf:1:1)',
     ].join('\n')

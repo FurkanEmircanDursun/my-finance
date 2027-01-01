@@ -30,7 +30,7 @@ export function BrandMark({
       height={size}
       viewBox="0 0 64 64"
       fill="none"
-      className={`mizan-mark ${animated ? 'mizan-mark--animated' : ''} ${className}`.trim()}
+      className={`neta-mark ${animated ? 'neta-mark--animated' : ''} ${className}`.trim()}
       aria-hidden="true"
       focusable="false"
       style={{ flexShrink: 0 }}
@@ -83,7 +83,7 @@ export function BrandMark({
 
       {/* Sculpted diagonal emerald ribbon */}
       <path
-        className="mizan-mark__beam"
+        className="neta-mark__beam"
         d="M18.4 16H24.6C25.45 16 26.24 16.43 26.71 17.13L47.55 44.32C48.36 45.38 47.6 48 45.6 48H39.4C38.55 48 37.76 47.57 37.29 46.87L16.45 19.68C15.64 18.62 16.4 16 18.4 16Z"
         fill={`url(#${ribbonId})`}
       />
@@ -105,12 +105,12 @@ export function Brand({
   className?: string
 }) {
   return (
-    <span className={`mizan-brand ${className}`.trim()}>
+    <span className={`neta-brand ${className}`.trim()}>
       <BrandMark size={size} animated={animated} />
       {wordmark && (
-        <span className="mizan-brand__text">
-          <span className="mizan-wordmark">Neta</span>
-          {subtitle && <span className="mizan-brand__subtitle">{subtitle}</span>}
+        <span className="neta-brand__text">
+          <span className="neta-wordmark">Neta</span>
+          {subtitle && <span className="neta-brand__subtitle">{subtitle}</span>}
         </span>
       )}
     </span>

@@ -83,11 +83,11 @@
     bottom: 14px;
   }
 
-  :root[data-keyboard-open] .mizan-flow-body {
+  :root[data-keyboard-open] .neta-flow-body {
     padding-bottom: var(--space-4);
   }
 
-  :root[data-keyboard-open] .mizan-flow-footer {
+  :root[data-keyboard-open] .neta-flow-footer {
     padding-bottom: var(--space-3);
   }
 
@@ -244,7 +244,7 @@
     animation: workspace-sheet-backdrop-in 200ms ease-out;
   }
 
-  .workspace-flow-layer[data-enter] > .mizan-flow-screen {
+  .workspace-flow-layer[data-enter] > .neta-flow-screen {
     animation: workspace-sheet-rise var(--dur-sheet) var(--ease-ios);
   }
 }
@@ -267,7 +267,7 @@
 @media (prefers-reduced-motion: reduce) {
   .workspace-route-frame[data-enter],
   .workspace-flow-layer[data-enter],
-  .workspace-flow-layer[data-enter] > .mizan-flow-screen {
+  .workspace-flow-layer[data-enter] > .neta-flow-screen {
     animation: workspace-sheet-backdrop-in 160ms ease;
   }
 

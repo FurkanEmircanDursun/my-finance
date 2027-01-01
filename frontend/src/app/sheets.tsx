@@ -14,7 +14,6 @@ import {
   type ReactNode,
   type SyntheticEvent,
 } from 'react'
-import { ImportSheet } from './ImportSheet'
 import {
   useAuthSync,
   useDerivedAnalytics,
@@ -23,7 +22,7 @@ import {
 } from '../store/AppStore'
 import { categoryLabel, type CategoryId } from '../domain/categories'
 import { effectiveDate, type TxKind } from '../domain/types'
-import { EntrySheet, type EntryPrefill } from './EntrySheet'
+import type { EntryPrefill } from './EntrySheet'
 import { useSharedPdfImport } from '../hooks/useSharedPdfImport'
 import { Skeleton } from '../ui/primitives'
 
@@ -35,12 +34,17 @@ import { Skeleton } from '../ui/primitives'
  * That is what lets a category row, a merchant row, a subscription and an
  * insight all lead to the same place without any of them knowing about it.
  *
- * Every sheet except the importer is lazily loaded and only mounted once it has
- * been opened. Hesap ve senkron is the one that matters: it is the module that
- * pulls in Firebase's auth code, and importing it eagerly would put a large
- * chunk of cloud code in front of the first paint for everyone, including the
- * majority who never sign in.
+ * Every sheet is lazily loaded and only mounted once opened so cold start
+ * never parses Firebase auth, react-dropzone, or the 10-bank ingest pipeline
+ * ahead of first paint.
  */
+
+const ImportSheet = lazy(() =>
+  import('./ImportSheet').then((m) => ({ default: m.ImportSheet })),
+)
+const EntrySheet = lazy(() =>
+  import('./EntrySheet').then((m) => ({ default: m.EntrySheet })),
+)
 
 const AccountSheet = lazy(() =>
   import('./AccountSheet').then((m) => ({ default: m.AccountSheet })),
@@ -265,21 +269,36 @@ export function SheetProvider({ children }: { children: ReactNode }) {
       {sharedImport.error && <div role="alert" className="mx-5 mt-4 rounded-lg bg-warning-soft p-4 text-body text-warning"><p>{sharedImport.error}</p><div className="mt-2 flex gap-4"><button type="button" className="text-button" onClick={sharedImport.retry}>Yeniden dene</button><button type="button" className="text-button" onClick={sharedImport.dismissError}>Kapat</button></div></div>}
       {sharedImport.delivery && !sharedReady && <p role="status" className="mx-5 mt-4 text-body text-muted">Paylaşılan PDF hazır. Açık işlemini bitirdiğinde otomatik eklenecek.</p>}
       {children}
-      {entryOpen && (
-        <EntrySheet
-          initialKind={entryOpen}
-          initialDraft={entryDraft}
-          onClose={() => {
-            setEntryOpen(null)
-            setEntryDraft(undefined)
-          }}
-        />
-      )}
-
-      <ImportSheet open={importOpen} onClose={() => setImportOpen(false)} initialCardId={importCardId} repairStatementId={repairStatementId} privateMode={privateMode} />
-      {sharedImport.delivery && <ImportSheet key={sharedImport.delivery.id} open={sharedReady} onClose={sharedImport.finish} sharedFiles={sharedImport.delivery.files} privateMode={privateMode} />}
 
       <Suspense fallback={null}>
+        {entryOpen && (
+          <EntrySheet
+            initialKind={entryOpen}
+            initialDraft={entryDraft}
+            onClose={() => {
+              setEntryOpen(null)
+              setEntryDraft(undefined)
+            }}
+          />
+        )}
+        {importOpen && (
+          <ImportSheet
+            open
+            onClose={() => setImportOpen(false)}
+            initialCardId={importCardId}
+            repairStatementId={repairStatementId}
+            privateMode={privateMode}
+          />
+        )}
+        {sharedImport.delivery && sharedReady && (
+          <ImportSheet
+            key={sharedImport.delivery.id}
+            open
+            onClose={sharedImport.finish}
+            sharedFiles={sharedImport.delivery.files}
+            privateMode={privateMode}
+          />
+        )}
         {accountOpen && (
           <AccountSheet open onClose={() => setAccountOpen(false)} />
         )}

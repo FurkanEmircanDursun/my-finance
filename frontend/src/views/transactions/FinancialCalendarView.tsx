@@ -261,16 +261,16 @@ export function FinancialCalendarView({ privateMode }: { privateMode: boolean })
           )}
 
           {monthReady && (
-            <div className="mizan-cal-window" role="region" aria-label="Takvim günleri" tabIndex={0}>
-              <div className="mizan-cal-weekdays" aria-hidden="true">
+            <div className="neta-cal-window" role="region" aria-label="Takvim günleri" tabIndex={0}>
+              <div className="neta-cal-weekdays" aria-hidden="true">
                 {WEEKDAY_SHORT.map((w) => (
                   <span key={w}>{w}</span>
                 ))}
               </div>
 
-              <div className="mizan-cal-grid" role="group" aria-label={`${monthLabel(calMonth)} günleri`}>
+              <div className="neta-cal-grid" role="group" aria-label={`${monthLabel(calMonth)} günleri`}>
                 {Array.from({ length: leadingBlanks }).map((_, i) => (
-                  <span key={`blank-${i}`} className="mizan-cal-blank" aria-hidden="true" />
+                  <span key={`blank-${i}`} className="neta-cal-blank" aria-hidden="true" />
                 ))}
 
                 {Array.from({ length: totalDays }).map((_, i) => {
@@ -311,15 +311,15 @@ export function FinancialCalendarView({ privateMode }: { privateMode: boolean })
                         hasRecurring && 'beklenen abonelik',
                       ].filter(Boolean).join(', ')}
                       className={clsx(
-                        'mizan-cal-day',
-                        heat > 0 && `mizan-cal-day--heat-${heat}`,
+                        'neta-cal-day',
+                        heat > 0 && `neta-cal-day--heat-${heat}`,
                         isToday && 'is-today',
                         isSelected && 'is-selected',
                       )}
                     >
-                      <div className="mizan-cal-day__top" aria-hidden="true">
-                        <span className="mizan-cal-day__num tabular-nums">{dayNum}</span>
-                        <span className="mizan-cal-day__dots">
+                      <div className="neta-cal-day__top" aria-hidden="true">
+                        <span className="neta-cal-day__num tabular-nums">{dayNum}</span>
+                        <span className="neta-cal-day__dots">
                           {income > 0 && <i className="bg-positive" title="Gelir" />}
                           {hasCutoff && <i className="bg-warning" title="Kart ekstre kesimi" />}
                           {hasDue && <i className="bg-negative" title="Son ödeme tarihi" />}
@@ -327,7 +327,7 @@ export function FinancialCalendarView({ privateMode }: { privateMode: boolean })
                         </span>
                       </div>
 
-                      <div className="mizan-cal-day__amount tabular-nums" aria-hidden="true">
+                      <div className="neta-cal-day__amount tabular-nums" aria-hidden="true">
                         {!privateMode && spend !== 0 ? (
                           <span>{moneyCompact(spend)}</span>
                         ) : !privateMode && income > 0 ? (

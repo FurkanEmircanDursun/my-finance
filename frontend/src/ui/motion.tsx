@@ -52,7 +52,7 @@ export function AnimatedProgress({
 
   return (
     <div
-      className={clsx('mizan-progress-track', className)}
+      className={clsx('neta-progress-track', className)}
       style={{ height }}
       role="progressbar"
       aria-label={label}
@@ -61,7 +61,7 @@ export function AnimatedProgress({
       aria-valuemax={100}
     >
       <div
-        className="mizan-progress-fill"
+        className="neta-progress-fill"
         style={{
           width: '100%',
           transform: `scaleX(${clamped})`,
@@ -145,18 +145,18 @@ export function ScreenSkeleton({ layout = 'list' }: { layout?: ScreenSkeletonLay
   return (
     <div className="grid gap-5" role="status">
       <span className="sr-only">Ekran yükleniyor…</span>
-      <div className="mizan-skeleton h-9 w-40 max-w-full" aria-hidden="true" />
-      {layout === 'summary' && <div className="mizan-skeleton h-48 rounded-[var(--radius-xl)]" aria-hidden="true" />}
+      <div className="neta-skeleton h-9 w-40 max-w-full" aria-hidden="true" />
+      {layout === 'summary' && <div className="neta-skeleton h-48 rounded-[var(--radius-xl)]" aria-hidden="true" />}
       {layout === 'cards' ? (
         <div className="grid gap-4 sm:grid-cols-2" aria-hidden="true">
-          <div className="mizan-skeleton h-44 rounded-[var(--radius-lg)]" />
-          <div className="mizan-skeleton h-44 rounded-[var(--radius-lg)]" />
+          <div className="neta-skeleton h-44 rounded-[var(--radius-lg)]" />
+          <div className="neta-skeleton h-44 rounded-[var(--radius-lg)]" />
         </div>
       ) : (
         <div className="grid gap-2" aria-hidden="true">
-          <div className="mizan-skeleton h-14" />
-          <div className="mizan-skeleton h-14" />
-          <div className="mizan-skeleton h-14" />
+          <div className="neta-skeleton h-14" />
+          <div className="neta-skeleton h-14" />
+          <div className="neta-skeleton h-14" />
         </div>
       )}
     </div>

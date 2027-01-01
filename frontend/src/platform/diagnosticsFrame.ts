@@ -17,7 +17,7 @@ if (window.parent !== window && isFixedDiagnosticsDocument(window.location.href)
         service.instrumentationEnabled = false
         window.parent.postMessage({ channel, type: 'ready' }, event.origin)
       } else if (message.type === 'sample' && service && message.channel === channel) {
-        trace(service, `mizan_${message.payload.name}`).record(Date.now() - message.payload.durationMs, message.payload.durationMs)
+        trace(service, `neta_${message.payload.name}`).record(Date.now() - message.payload.durationMs, message.payload.durationMs)
       }
     } catch {
       // A single dropped duration must not disable subsequent measurement.

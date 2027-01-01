@@ -1,5 +1,5 @@
 /* ── Unified 2026 Custom Select Component ─────────────────────────────────── */
-.mizan-select-trigger {
+.neta-select-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -21,25 +21,25 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .mizan-select-trigger:hover:not(:disabled) {
+  .neta-select-trigger:hover:not(:disabled) {
     border-color: var(--line-strong);
     background: var(--bg-hover);
   }
 }
 
-.mizan-select-trigger.is-open,
-.mizan-select-trigger:focus-visible {
+.neta-select-trigger.is-open,
+.neta-select-trigger:focus-visible {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
   outline: none;
 }
 
-.mizan-select-trigger:disabled {
+.neta-select-trigger:disabled {
   opacity: 0.65;
   cursor: not-allowed;
 }
 
-.mizan-select-value {
+.neta-select-value {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -47,7 +47,7 @@
   flex: 1;
 }
 
-.mizan-select-leading {
+.neta-select-leading {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -55,25 +55,25 @@
   color: var(--text-muted);
 }
 
-.mizan-select-dot {
+.neta-select-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
-.mizan-select-chevron {
+.neta-select-chevron {
   flex-shrink: 0;
   color: var(--text-faint);
   transition: transform var(--dur-micro) var(--ease-smooth);
 }
 
-.mizan-select-chevron.is-open {
+.neta-select-chevron.is-open {
   transform: rotate(180deg);
   color: var(--accent-text);
 }
 
-.mizan-select-popover {
+.neta-select-popover {
   z-index: 120;
   overflow-y: auto;
   padding: 6px;
@@ -85,14 +85,14 @@
   flex-direction: column;
   gap: 2px;
   transform-origin: top left;
-  animation: mizan-popover-enter 150ms var(--ease-out) both;
+  animation: neta-popover-enter 150ms var(--ease-out) both;
 }
 
-.mizan-select-popover[data-placement='top'] {
+.neta-select-popover[data-placement='top'] {
   transform-origin: bottom left;
 }
 
-@keyframes mizan-popover-enter {
+@keyframes neta-popover-enter {
   from {
     opacity: 0;
     transform: scale(0.95);
@@ -103,7 +103,7 @@
   }
 }
 
-.mizan-select-option {
+.neta-select-option {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -119,31 +119,31 @@
   transition: background-color 90ms var(--ease-smooth), color 90ms var(--ease-smooth);
 }
 
-.mizan-select-option.is-active {
+.neta-select-option.is-active {
   background: var(--bg-hover);
 }
 
-.mizan-select-option.is-selected {
+.neta-select-option.is-selected {
   background: var(--accent-soft);
   border-color: var(--accent-border);
   color: var(--accent-text);
   font-weight: 550;
 }
 
-.mizan-select-option-copy {
+.neta-select-option-copy {
   display: flex;
   flex-direction: column;
   min-width: 0;
   flex: 1;
 }
 
-.mizan-select-option-copy small {
+.neta-select-option-copy small {
   font-size: 0.72rem;
   font-weight: 400;
   color: var(--text-muted);
 }
 
-.mizan-select-badge {
+.neta-select-badge {
   flex-shrink: 0;
   padding: 2px 7px;
   border-radius: 999px;
@@ -155,7 +155,7 @@
 }
 
 @media (max-width: 767px) {
-  .mizan-select-option {
+  .neta-select-option {
     min-height: 44px;
   }
 }

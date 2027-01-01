@@ -1,6 +1,6 @@
 # Neta dağıtım işlemleri
 
-Android application ID ve iOS ana bundle ID `com.faraday.followfinance`, iOS paylaşım uzantısı `com.faraday.followfinance.share`. Web ve native sürüm `3.1.0`, Android ve iOS build numarası `35`. Xcode Cloud kendi artan build sayacını kullanırsa ilk dağıtım sayacı mevcut TestFlight build'lerinden büyük olmalı.
+Android application ID ve iOS ana bundle ID `com.faraday.followfinance`, iOS paylaşım uzantısı `com.faraday.followfinance.share`. Güncel sürüm bilgisi için [docs/RELEASE_STATUS.md](../docs/RELEASE_STATUS.md) dosyasına bakın. Xcode Cloud kendi artan build sayacını kullanırsa ilk dağıtım sayacı mevcut TestFlight build'lerinden büyük olmalı.
 
 ## Android imzalı APK ve AAB
 
@@ -24,17 +24,17 @@ Betik web'i derler, Capacitor Android'i eşitler ve imzalı APK/AAB üretir. APK
 
 ### GitHub Actions yedek hattı
 
-Mevcut `Mizan iOS beta` iş akışını `feature/tokyo-4.0` dalında manuel çalıştır. `upload_to_testflight=true` girdisi ve `MIZAN_TESTFLIGHT_UPLOAD=true` depo değişkeni varsa simülatör doğrulamasından sonra Xcode arşivler ve App Store Connect'e yükler. `MIZAN_APPLE_TEAM_ID` depo değişkeni ile `MIZAN_FIREBASE_WEB_ENV`, `MIZAN_FIREBASE_IOS_PLIST`, `MIZAN_ASC_KEY`, `MIZAN_ASC_KEY_ID`, `MIZAN_ASC_ISSUER_ID` secret'ları gerekir. Cloud imzalama kapsamı yetersizse `MIZAN_IOS_DISTRIBUTION_P12`, `MIZAN_IOS_DISTRIBUTION_PASSWORD`, `MIZAN_IOS_APP_PROFILE`, `MIZAN_IOS_SHARE_PROFILE` secret'ları ile imzalı export kullanılır. Sertifika ve profilleri güncel App ID yetenekleriyle eşleştir.
+Mevcut `.github/workflows/mizan-ios-beta.yml` iş akışını `feature/tokyo-4.0` dalında manuel veya etiketle çalıştır (mevcut `MIZAN_*` GitHub secret ve `mizan-ios-v*` etiket adları CI sürekliliği için korunur). `upload_to_testflight=true` girdisi ve `MIZAN_TESTFLIGHT_UPLOAD=true` depo değişkeni varsa simülatör doğrulamasından sonra Xcode arşivler ve App Store Connect'e yükler. `MIZAN_APPLE_TEAM_ID` depo değişkeni ile `MIZAN_FIREBASE_WEB_ENV`, `MIZAN_FIREBASE_IOS_PLIST`, `MIZAN_ASC_KEY`, `MIZAN_ASC_KEY_ID`, `MIZAN_ASC_ISSUER_ID` secret'ları gerekir. Cloud imzalama kapsamı yetersizse `MIZAN_IOS_DISTRIBUTION_P12`, `MIZAN_IOS_DISTRIBUTION_PASSWORD`, `MIZAN_IOS_APP_PROFILE`, `MIZAN_IOS_SHARE_PROFILE` secret'ları ile imzalı export kullanılır. Sertifika ve profilleri güncel App ID yetenekleriyle eşleştir.
 
-GitHub manuel çalıştırma için iş akışını varsayılan dalda ister. Sürüm etiketinin adı `frontend/package.json` içindeki sürüme uymalı ve yükleme depo değişkeni etkin olmalı. Build 35 için `mizan-ios-v3.1.0-retry-4` etiketi gönderildi. Kayıtlı ana profil eskiyse iş akışı, mevcut Apple API anahtarıyla aynı adlı etkin App Store profilini almayı dener ve profilin paket kimliğini, süresini ve yetkilerini yeniden denetler. Yeni bir denemeden önce mevcut çalıştırmayı ve TestFlight’taki build numarasını kontrol et. [Build 35 imzalı çalışma](https://github.com/FurkanEmircanDursun/my-finance/actions/runs/46179712172)
+GitHub manuel çalıştırma için iş akışını varsayılan dalda ister. Sürüm etiketinin adı `frontend/package.json` içindeki sürüme uymalı ve yükleme depo değişkeni etkin olmalı. Kayıtlı ana profil eskiyse iş akışı, mevcut Apple API anahtarıyla aynı adlı etkin App Store profilini almayı dener ve profilin paket kimliğini, süresini ve yetkilerini yeniden denetler. Yeni bir denemeden önce mevcut çalıştırmayı ve TestFlight’taki build numarasını kontrol et.
 
-`mizan-ios-qa-v<SÜRÜM>-build-<NUMARA>` etiketleri üretim Firebase yapılandırmasıyla simülatör derlemesi, paylaşım testi ve imzasız iOS cihaz arşivi doğrulaması başlatır. Geçici arşivde ana uygulama ve paylaşım uzantısının iOS ikilileri ve sürümleri denetlenir. TestFlight işi yalnızca yayın etiketi veya açıkça seçilen manuel yükleme girdisiyle çalışır. [3.1.0 (35) macOS doğrulaması](https://github.com/FurkanEmircanDursun/my-finance/actions/runs/46170510163)
+`mizan-ios-qa-v<SÜRÜM>-build-<NUMARA>` etiketleri üretim Firebase yapılandırmasıyla simülatör derlemesi, paylaşım testi ve imzasız iOS cihaz arşivi doğrulaması başlatır. Geçici arşivde ana uygulama ve paylaşım uzantısının iOS ikilileri ve sürümleri denetlenir. TestFlight işi yalnızca yayın etiketi veya açıkça seçilen manuel yükleme girdisiyle çalışır.
 
 Harici grup ve build bilgilerini API ile yönetmek için App Manager veya Admin etkisine sahip App Store Connect API anahtarı kullan. Yükleme için mevcut Developer anahtarı kullanılabilir. Apple'ın build işleme, şifreleme ve beta inceleme kontrolleri tamamlanır. Otomasyonda doğru build ve grup UUID'sini sabitle.
 
 ```bash
 fastlane pilot distribute --app_identifier com.faraday.followfinance \
-  --app_version 3.1.0 --build_number 35 --distribute_external \
+  --app_version 5.1.1 --build_number 48 --distribute_external \
   --groups "$MIZAN_EXTERNAL_GROUP_ID" --api_key_path "$MIZAN_ASC_API_KEY_JSON" \
   --changelog "$(cat store_release/google-play/tr-TR/changelogs/default.txt)"
 ```
@@ -70,13 +70,13 @@ Ortaya çıkan `.ipa` dosyasının gerçek adını dağıtım komutuna geçir. D
 ## Google Play Açık Test
 
 1. [Play Console](https://play.google.com/console/) içinde Neta kaydının incelemelerini, İçerik derecelendirmesi/IARC ve üretim erişimini kontrol et. Google'ın yeni kişisel hesap kuralı bu kayda uygulanıyorsa, kapalı testten en az 12 gerçek test kullanıcısının 14 gün kesintisiz katılımı ve onaylı üretim erişimi gerekiyor. Dahili test bu süreyi karşılamaz.
-2. Açık Test açıldığında imzalı `artifacts/my-finance-3.1.0-android-release.aab` dosyasını yükle ya da aynı versionCode önceden yüklüyse mevcut App Bundle'ı kütüphaneden seç. [Türkçe sürüm notunu](google-play/tr-TR/changelogs/default.txt) kullan. Uygun ülke ve tester ayarlarını kontrol edip sürümü incelemeye gönder.
+2. Açık Test veya Üretim açıldığında imzalı `artifacts/my-finance-5.1.1-android-release.aab` dosyasını yükle ya da aynı versionCode önceden yüklüyse mevcut App Bundle'ı kütüphaneden seç. [Türkçe sürüm notunu](google-play/tr-TR/changelogs/default.txt) kullan. Uygun ülke ve tester ayarlarını kontrol edip sürümü incelemeye gönder.
 3. Play Developer API yetkisi olan CI'da `beta` track'ine taslak almak için aşağıdaki komutu çalıştır. Komut mağaza metnini veya görselleri güncellemez. İnceleme konsoldan başlatılır.
 
 ```bash
 fastlane supply --package_name com.faraday.followfinance \
   --track beta --release_status draft --changes_not_sent_for_review true \
-  --aab artifacts/my-finance-3.1.0-android-release.aab \
+  --aab artifacts/my-finance-5.1.1-android-release.aab \
   --metadata_path store_release/google-play --skip_upload_metadata true \
   --skip_upload_changelogs false --skip_upload_images true --skip_upload_screenshots true
 ```

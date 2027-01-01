@@ -71,7 +71,7 @@ interface ReleaseTourProps {
 }
 
 /**
- * Waia-inspired OLED black cinematic onboarding tailored strictly to Mizan's
+ * Waia-inspired OLED black cinematic onboarding tailored strictly to Neta's
  * authentic capabilities (on-device PDF parsing, Sankey cashflow, gold/FX, privacy).
  */
 export function ReleaseTour({

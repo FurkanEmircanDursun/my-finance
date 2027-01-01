@@ -1,7 +1,7 @@
 import type { Config } from 'tailwindcss'
 
 /**
- * Mizan 4.0 — Obsidian & Warm Porcelain Equilibrium Design Tokens.
+ * Neta 5.0 — Obsidian & Warm Porcelain Equilibrium Design Tokens.
  * Every colour, radius, and motion curve resolves to CSS variables in
  * `src/styles/tokens.css`, unifying Dark (OLED Obsidian) and Light (Warm Porcelain)
  * with zero scattered `dark:` overrides.

@@ -24,8 +24,8 @@ describe('Firebase errors at the user boundary', () => {
     }
   })
   it('preserves only explicitly application-authored recovery instructions', () => {
-    expect(firebaseErrorMessage(new UserFacingError('Diğer Mizan sekmelerini kapatıp yeniden dene.'))).toBe('Diğer Mizan sekmelerini kapatıp yeniden dene.')
-    expect(firebaseErrorMessage(new Error('Diğer Mizan sekmelerini kapatıp yeniden dene.'))).toBe('İşlem tamamlanamadı. Yeniden dene.')
+    expect(firebaseErrorMessage(new UserFacingError('Diğer Neta sekmelerini kapatıp yeniden dene.'))).toBe('Diğer Neta sekmelerini kapatıp yeniden dene.')
+    expect(firebaseErrorMessage(new Error('Diğer Neta sekmelerini kapatıp yeniden dene.'))).toBe('İşlem tamamlanamadı. Yeniden dene.')
   })
   it('does not reveal whether an email address exists', () => {
     expect(firebaseErrorMessage({ code: 'auth/user-not-found' }, 'auth')).toBe(firebaseErrorMessage({ code: 'auth/wrong-password' }, 'auth'))

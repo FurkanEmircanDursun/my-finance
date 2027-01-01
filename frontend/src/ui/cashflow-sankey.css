@@ -1,12 +1,12 @@
-/* Mizan 4.0 — Interactive SVG Cashflow Sankey (getquin × Waia synthesis) */
+/* Neta 5.0 — Interactive SVG Cashflow Sankey */
 
-.mizan-sankey {
+.neta-sankey {
   display: grid;
   gap: 12px;
   min-width: 0;
 }
 
-.mizan-sankey__status {
+.neta-sankey__status {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -14,7 +14,7 @@
   min-height: 28px;
 }
 
-.mizan-sankey__status-label {
+.neta-sankey__status-label {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -23,7 +23,7 @@
   color: var(--text-muted);
 }
 
-.mizan-sankey__sample-tag {
+.neta-sankey__sample-tag {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
@@ -35,7 +35,7 @@
   color: var(--text-faint);
 }
 
-.mizan-sankey__status-figure {
+.neta-sankey__status-figure {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
@@ -45,64 +45,64 @@
   color: var(--text);
 }
 
-.mizan-sankey__status-figure small {
+.neta-sankey__status-figure small {
   font-size: 0.78rem;
   font-weight: 500;
   color: var(--text-muted);
 }
 
-.mizan-sankey__canvas {
+.neta-sankey__canvas {
   width: 100%;
   min-width: 0;
   overflow: hidden;
 }
 
-.mizan-sankey__svg {
+.neta-sankey__svg {
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
 }
 
-.mizan-sankey__ribbon {
+.neta-sankey__ribbon {
   opacity: 0.78;
   transition: opacity var(--dur-micro) var(--ease-out);
 }
 
-.mizan-sankey__ribbon.is-highlighted {
+.neta-sankey__ribbon.is-highlighted {
   opacity: 1;
 }
 
-.mizan-sankey__ribbon.is-dimmed {
+.neta-sankey__ribbon.is-dimmed {
   opacity: 0.14;
 }
 
-.mizan-sankey__node.is-dimmed {
+.neta-sankey__node.is-dimmed {
   opacity: 0.3;
 }
 
-.mizan-sankey__node {
+.neta-sankey__node {
   transition: opacity var(--dur-micro) var(--ease-out);
 }
 
-.mizan-sankey__ribbon.is-clickable,
-.mizan-sankey__node.is-clickable {
+.neta-sankey__ribbon.is-clickable,
+.neta-sankey__node.is-clickable {
   cursor: pointer;
 }
 
-.mizan-sankey__node:focus-visible rect {
+.neta-sankey__node:focus-visible rect {
   stroke: var(--text);
   stroke-width: 2;
 }
 
-.mizan-sankey__svg-label {
+.neta-sankey__svg-label {
   font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 560;
   fill: var(--text);
 }
 
-.mizan-sankey__svg-amount {
+.neta-sankey__svg-amount {
   font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 480;
@@ -110,22 +110,22 @@
   fill: var(--text-muted);
 }
 
-.mizan-sankey--compact .mizan-sankey__svg-label {
+.neta-sankey--compact .neta-sankey__svg-label {
   font-size: 11px;
 }
 
-.mizan-sankey--compact .mizan-sankey__svg-amount {
+.neta-sankey--compact .neta-sankey__svg-amount {
   font-size: 10px;
 }
 
 /* Smooth GPU clip-path flow sweep for Pre-Login & initial storytelling */
 @media (prefers-reduced-motion: no-preference) {
-  .mizan-sankey--animated .mizan-sankey__ribbons {
-    animation: mizan-sankey-reveal 720ms var(--ease-out) both;
+  .neta-sankey--animated .neta-sankey__ribbons {
+    animation: neta-sankey-reveal 720ms var(--ease-out) both;
   }
 }
 
-@keyframes mizan-sankey-reveal {
+@keyframes neta-sankey-reveal {
   from {
     clip-path: inset(0 100% 0 0);
   }
@@ -135,7 +135,7 @@
 }
 
 /* Mobile touch pills (if ever re-enabled, keep strict 44px target) */
-.mizan-sankey__pills {
+.neta-sankey__pills {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -144,7 +144,7 @@
   padding: 0;
 }
 
-.mizan-sankey__pill {
+.neta-sankey__pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -159,23 +159,23 @@
   transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 
-.mizan-sankey__pill:active {
+.neta-sankey__pill:active {
   transform: scale(0.97);
 }
 
-.mizan-sankey__pill.is-active {
+.neta-sankey__pill.is-active {
   border-color: var(--line-strong);
   background: var(--bg-hover);
 }
 
-.mizan-sankey__pill i {
+.neta-sankey__pill i {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
-.mizan-sankey__pill strong {
+.neta-sankey__pill strong {
   color: var(--text-muted);
   font-weight: 600;
 }

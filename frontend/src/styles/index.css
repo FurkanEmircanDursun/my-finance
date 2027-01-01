@@ -183,10 +183,9 @@
   /* Optical Privacy Veil (defense-in-depth on unmasked numerals; crisp masked •••• stays sharp) */
   :root[data-private='on'] .num:not([data-masked='true']),
   :root[data-private='on'] .recharts-wrapper,
-  :root[data-private='on'] .spending-pulse:not([data-private='true']),
   :root[data-private='on'] .analysis-chart:not([data-private='true']),
   :root[data-private='on'] .assets-distribution:not([data-private='true']),
-  :root[data-private='on'] .mizan-sankey__value {
+  :root[data-private='on'] .neta-sankey__value {
     filter: blur(8px);
     user-select: none;
     pointer-events: none;
@@ -196,7 +195,7 @@
   :root[data-private='on'] .money-value[data-masked='true'],
   :root[data-private='on'] .money-value[data-masked='true'] .num,
   :root[data-private='on'] [data-private='true'] .recharts-wrapper,
-  :root[data-private='on'] .mizan-sankey[data-private='true'] .mizan-sankey__value {
+  :root[data-private='on'] .neta-sankey[data-private='true'] .neta-sankey__value {
     filter: none;
     pointer-events: auto;
   }
@@ -253,63 +252,63 @@
   }
 
   .fade-in {
-    animation: mizan-fade-in var(--dur-reveal) var(--ease-out) both;
+    animation: neta-fade-in var(--dur-reveal) var(--ease-out) both;
   }
 
   .rise-in {
-    animation: mizan-rise-in var(--dur-reveal) var(--ease-out) both;
+    animation: neta-rise-in var(--dur-reveal) var(--ease-out) both;
   }
 
   .sheet-in {
-    animation: mizan-sheet-in var(--dur-sheet) var(--ease-out) both;
+    animation: neta-sheet-in var(--dur-sheet) var(--ease-out) both;
   }
 }
 
 /* Brand Mark Stroke-Draw & Fulcrum Ignition */
-.mizan-brand {
+.neta-brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
 }
 
-.mizan-brand__text {
+.neta-brand__text {
   display: flex;
   flex-direction: column;
   line-height: 1;
 }
 
-.mizan-wordmark {
+.neta-wordmark {
   font-size: 1.35rem;
   font-weight: 700;
   letter-spacing: -0.032em;
   color: var(--text);
 }
 
-.mizan-brand__subtitle {
+.neta-brand__subtitle {
   margin-top: 3px;
   font-size: 0.72rem;
   font-weight: 500;
   color: var(--text-faint);
 }
 
-.mizan-mark--animated .mizan-mark__beam {
+.neta-mark--animated .neta-mark__beam {
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
   transform: scale(0.92);
-  animation: mizan-fulcrum-pop 380ms var(--ease-out) 120ms forwards;
+  animation: neta-fulcrum-pop 380ms var(--ease-out) 120ms forwards;
 }
 
-.mizan-mark--animated .mizan-mark__fulcrum {
+.neta-mark--animated .neta-mark__fulcrum {
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
   transform: scale(0.85);
-  animation: mizan-fulcrum-pop 340ms var(--ease-out) 260ms forwards;
+  animation: neta-fulcrum-pop 340ms var(--ease-out) 260ms forwards;
 }
 
 /* Shimmer Skeleton */
-.mizan-skeleton {
+.neta-skeleton {
   position: relative;
   overflow: hidden;
   border-radius: var(--radius);
@@ -317,7 +316,7 @@
   border: 1px solid var(--line);
 }
 
-.mizan-skeleton::after {
+.neta-skeleton::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -330,10 +329,10 @@
     rgba(255, 255, 255, 0.05) 55%,
     transparent 100%
   );
-  animation: mizan-shimmer 1.5s linear infinite;
+  animation: neta-shimmer 1.5s linear infinite;
 }
 
-:root[data-theme='light'] .mizan-skeleton::after {
+:root[data-theme='light'] .neta-skeleton::after {
   background: linear-gradient(
     90deg,
     transparent 0%,
@@ -343,12 +342,12 @@
 }
 
 /* Keyframes */
-@keyframes mizan-fade-in {
+@keyframes neta-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
-@keyframes mizan-rise-in {
+@keyframes neta-rise-in {
   from {
     opacity: 0;
     transform: translateY(8px);
@@ -359,7 +358,7 @@
   }
 }
 
-@keyframes mizan-sheet-in {
+@keyframes neta-sheet-in {
   from {
     opacity: 0;
     transform: translateY(14px) scale(0.98);
@@ -370,11 +369,11 @@
   }
 }
 
-@keyframes mizan-beam-draw {
+@keyframes neta-beam-draw {
   to { stroke-dashoffset: 0; }
 }
 
-@keyframes mizan-fulcrum-pop {
+@keyframes neta-fulcrum-pop {
   from {
     opacity: 0;
     transform: scale(0.85);
@@ -385,11 +384,11 @@
   }
 }
 
-@keyframes mizan-shimmer {
+@keyframes neta-shimmer {
   100% { transform: translateX(100%); }
 }
 
-@keyframes mizan-shake {
+@keyframes neta-shake {
   0%, 100% { transform: translateX(0); }
   20% { transform: translateX(-7px); }
   40% { transform: translateX(6px); }
@@ -397,12 +396,12 @@
   80% { transform: translateX(3px); }
 }
 
-@keyframes mizan-check-draw {
+@keyframes neta-check-draw {
   from { stroke-dashoffset: 32; }
   to { stroke-dashoffset: 0; }
 }
 
-@keyframes mizan-pulse-dot {
+@keyframes neta-pulse-dot {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.45; transform: scale(0.9); }
 }
@@ -416,10 +415,10 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .mizan-mark--animated .mizan-mark__beam {
+  .neta-mark--animated .neta-mark__beam {
     stroke-dashoffset: 0;
   }
-  .mizan-mark--animated .mizan-mark__fulcrum {
+  .neta-mark--animated .neta-mark__fulcrum {
     opacity: 1;
     transform: none;
   }

@@ -793,11 +793,11 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .neta-sim__panel {
-    animation: neta-fade-in 220ms var(--ease-smooth) both;
+    animation: neta-sim-fade-in 220ms var(--ease-smooth) both;
   }
 }
 
-@keyframes neta-fade-in {
+@keyframes neta-sim-fade-in {
   from { opacity: 0.35; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
