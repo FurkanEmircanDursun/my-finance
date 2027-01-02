@@ -11,7 +11,7 @@
 | Yüzey | Sürüm / Derleme | Durum | Not |
 |---|---|---|---|
 | **Kod Tabanı (`feature/baku-5.0`)** | **5.1.2 (Build 49)** | Hazır & Doğrulandı | Cihaz içi PII maskeli format iskeleti (`structure.json`), yerel IndexedDB bekleyen PDF kuyruğu, deklaratif canlı JSON parser kural motoru (`appConfig/parserRules`), `notifyParserFixReady` sıfır-PII FCM push, yerel Admin CLI (`scripts/parser-ops.mjs`), iOS `neta://shared-import` & Android cold-start Share, Akbank/Garanti mutabakat düzeltmesi |
-| **Firebase Hosting** | 5.1.0 (31 Ara 2026) | **Canlı** (`https://my-finance-webapp-fd.web.app`) | `/kvkk`, `/gizlilik-politikasi`, `/kullanim-kosullari` güncel (31 Ara 2026); mağaza onayına kadar `storeListingsLive: false` |
+| **Firebase Hosting** | **5.1.2 (2 Oca 2027)** | **Canlı** (`https://my-finance-webapp-fd.web.app`) | `5.1.2` Akbank/Garanti mutabakat düzeltmesi, canlı parser kural motoru ve uyuşmazlıklı PDF aktarımı yayında; `/kvkk`, `/gizlilik-politikasi`, `/kullanim-kosullari` güncel |
 | **Firebase Remote Config** | 40 parametre | **Canlı** | `parser_rules_version: 0`, `billing_enforcement_enabled: false`, `feature_store_review_enabled: false`, tüm kill-switch & ops parametreleri doğrulandı (`rc:validate`) |
 | **Firebase Functions (`europe-west1`)** | 6 fonksiyon | **Canlı** | `revenueCatWebhook`, `syncRevenueCatEntitlement`, `monthlyStatementReminders` (`structure.json` 30g temizlik), `notifyParserFixReady` (sıfır-PII FCM push), `wipeUserCloudData`, `deleteUserAccount` |
 | **Firebase App Check** | Android / iOS / Web (3/3) | **Kayıtlı (Monitoring)** | Play Integrity + App Attest + reCAPTCHA Enterprise kayıtlı; mağaza kurulumlarından doğrulanan token akışı görülünce Enforce açılacak |
