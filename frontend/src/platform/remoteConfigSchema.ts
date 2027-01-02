@@ -11,6 +11,7 @@ export interface RuntimeFlags {
   browserOcrEnabled: boolean
   storeReviewEnabled: boolean
   storeReviewMinReconciled: number
+  parserRulesVersion: number
 }
 
 export interface BankParserNotice {
@@ -57,6 +58,7 @@ export const DEFAULT_RUNTIME_FLAGS: RuntimeFlags = {
   browserOcrEnabled: true,
   storeReviewEnabled: false,
   storeReviewMinReconciled: 2,
+  parserRulesVersion: 0,
 }
 
 export const DEFAULT_REMOTE_OPS_CONFIG: RemoteOpsConfig = {
@@ -114,6 +116,7 @@ export const REMOTE_CONFIG_DEFAULTS: Record<string, string | number | boolean> =
   store_review_min_reconciled: 2,
 
   // Live operator communications (strictly validated JSON)
+  parser_rules_version: 0,
   bank_parser_notices_json: '[]',
   announcement_banner_json: '',
   whats_new_json: '',
@@ -173,6 +176,7 @@ export function parseRuntimeFlags(raw: Record<string, unknown>): RuntimeFlags {
     browserOcrEnabled: parseBool(raw.feature_browser_ocr_enabled, DEFAULT_RUNTIME_FLAGS.browserOcrEnabled),
     storeReviewEnabled: parseBool(raw.feature_store_review_enabled, DEFAULT_RUNTIME_FLAGS.storeReviewEnabled),
     storeReviewMinReconciled: clampInt(raw.store_review_min_reconciled, 1, 20, DEFAULT_RUNTIME_FLAGS.storeReviewMinReconciled),
+    parserRulesVersion: clampInt(raw.parser_rules_version, 0, 1_000_000, DEFAULT_RUNTIME_FLAGS.parserRulesVersion),
   }
 }
 

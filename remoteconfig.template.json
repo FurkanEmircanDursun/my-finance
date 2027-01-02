@@ -196,6 +196,13 @@
       "description": "Mağaza değerlendirme istemi için gereken minimum mutabakatlı ekstre sayısı (1–20).",
       "valueType": "NUMBER"
     },
+    "parser_rules_version": {
+      "defaultValue": {
+        "value": "0"
+      },
+      "description": "Firestore appConfig/parserRules belgesinin güncel sürüm numarası. Arttırıldığında istemciler yeni deklaratif parser kurallarını otomatik indirip bekleyen yerel PDF'leri yeniden dener.",
+      "valueType": "NUMBER"
+    },
     "billing_enforcement_enabled": {
       "defaultValue": {
         "value": "false"

@@ -48,6 +48,7 @@ const REQUIRED_KEYS = [
   'feature_browser_ocr_enabled',
   'feature_store_review_enabled',
   'store_review_min_reconciled',
+  'parser_rules_version',
   'bank_parser_notices_json',
   'announcement_banner_json',
   'whats_new_json',
@@ -62,6 +63,7 @@ const NUMBER_BOUNDS = {
   free_max_cards: [1, 10],
   free_max_monthly_statements: [1, 20],
   store_review_min_reconciled: [1, 20],
+  parser_rules_version: [0, 1_000_000],
 }
 
 function collectValues(key, entry) {

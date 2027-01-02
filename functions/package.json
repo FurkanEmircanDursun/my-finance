@@ -5,7 +5,7 @@
   "main": "src/index.js",
   "engines": { "node": "22" },
   "scripts": {
-    "check": "node --check src/index.js && node --check src/account-cleanup.js && node --check src/revenuecat-webhook.js && node --test test/reminder-plan.test.js test/account-cleanup.test.js test/revenuecat-webhook.test.js",
+    "check": "node --check src/index.js && node --check src/account-cleanup.js && node --check src/revenuecat-webhook.js && node --check src/parser-notifications.js && node --test test/reminder-plan.test.js test/account-cleanup.test.js test/revenuecat-webhook.test.js test/parser-notifications.test.js",
     "test:rules": "node --test test/firestore.rules.test.js test/storage.rules.test.js",
     "test:rules:firestore": "node --test test/firestore.rules.test.js"
   },

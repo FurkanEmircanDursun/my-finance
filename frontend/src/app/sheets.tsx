@@ -24,6 +24,7 @@ import { categoryLabel, type CategoryId } from '../domain/categories'
 import { effectiveDate, type TxKind } from '../domain/types'
 import type { EntryPrefill } from './EntrySheet'
 import { useSharedPdfImport } from '../hooks/useSharedPdfImport'
+import { usePendingPdfRetry } from '../hooks/usePendingPdfRetry'
 import { Skeleton } from '../ui/primitives'
 
 /**
@@ -166,6 +167,7 @@ function TransactionsQueryHost({
 
 export function SheetProvider({ children }: { children: ReactNode }) {
   const { stopExplore } = useExplore()
+  const { authUser } = useAuthSync()
   const [privateMode] = usePrivacyMode()
   const { filters, historyReady, loadedPeriods, requestPeriod } = usePeriodStore()
   const [importOpen, setImportOpen] = useState(false)
@@ -195,7 +197,8 @@ export function SheetProvider({ children }: { children: ReactNode }) {
   const [paywallTrigger, setPaywallTrigger] = useState<PaywallTrigger | null>(null)
   const [txQuery, setTxQuery] = useState<TransactionQuery | null>(null)
   const sharedImport = useSharedPdfImport()
-  const sharedReady = !importOpen && !entryOpen && !accountOpen && !incomeOpen && !budgetsOpen && !archiveOpen && !rewardsOpen && !paywallTrigger && !txQuery
+  const pendingRetry = usePendingPdfRetry(authUser?.isAnonymous ? undefined : authUser?.uid)
+  const sharedReady = !importOpen && !entryOpen && !accountOpen && !incomeOpen && !budgetsOpen && !archiveOpen && !rewardsOpen && !paywallTrigger && !txQuery && !pendingRetry.activeBatch
   const sheetPeriod = incomeOpen || archiveOpen || rewardsOpen || txQuery?.overall
     ? 'all' : txQuery ? filters.month : null
   const sheetReady = !sheetPeriod || historyReady || loadedPeriods.has(sheetPeriod)
@@ -268,6 +271,21 @@ export function SheetProvider({ children }: { children: ReactNode }) {
     <SheetContext.Provider value={api}>
       {sharedImport.error && <div role="alert" className="mx-5 mt-4 rounded-lg bg-warning-soft p-4 text-body text-warning"><p>{sharedImport.error}</p><div className="mt-2 flex gap-4"><button type="button" className="text-button" onClick={sharedImport.retry}>Yeniden dene</button><button type="button" className="text-button" onClick={sharedImport.dismissError}>Kapat</button></div></div>}
       {sharedImport.delivery && !sharedReady && <p role="status" className="mx-5 mt-4 text-body text-muted">Paylaşılan PDF hazır. Açık işlemini bitirdiğinde otomatik eklenecek.</p>}
+      {pendingRetry.readyCount > 0 && !pendingRetry.activeBatch && (
+        <div role="status" className="mx-5 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent-border bg-accent-soft px-4 py-3 text-label text-ink">
+          <span>
+            Bekleyen {pendingRetry.readyCount} ekstren için okuma desteği güncellendi.
+          </span>
+          <div className="flex items-center gap-3">
+            <button type="button" className="text-button font-semibold" onClick={pendingRetry.startReadyImport}>
+              Şimdi otomatik aktar
+            </button>
+            <button type="button" className="text-button text-muted" onClick={() => { void pendingRetry.dismissReady() }}>
+              Kapat
+            </button>
+          </div>
+        </div>
+      )}
       {children}
 
       <Suspense fallback={null}>
@@ -296,6 +314,15 @@ export function SheetProvider({ children }: { children: ReactNode }) {
             open
             onClose={sharedImport.finish}
             sharedFiles={sharedImport.delivery.files}
+            privateMode={privateMode}
+          />
+        )}
+        {pendingRetry.activeBatch && (
+          <ImportSheet
+            key={`pending-${pendingRetry.activeBatch.ids.join('-')}`}
+            open
+            onClose={() => { void pendingRetry.finishBatch() }}
+            sharedFiles={pendingRetry.activeBatch.files}
             privateMode={privateMode}
           />
         )}

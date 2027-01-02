@@ -62,7 +62,7 @@ export async function cleanupExpiredDeliveries(hour, removeBatch) {
 }
 
 export const FAILED_STATEMENT_RETENTION_DAYS = 30
-const FAILED_STATEMENT_OBJECT_RE = /^users\/[^/]+\/failed-statements\/[0-9a-f]{64}\/(?:source\.(?:pdf|csv|txt)|report\.json)$/
+const FAILED_STATEMENT_OBJECT_RE = /^users\/[^/]+\/failed-statements\/[0-9a-f]{64}\/(?:source\.(?:pdf|csv|txt)|(?:report|structure)\.json)$/
 
 export function isExpiredFailedStatementObject(name, timeCreated, nowMs) {
   if (typeof name !== 'string' || !FAILED_STATEMENT_OBJECT_RE.test(name)) return false

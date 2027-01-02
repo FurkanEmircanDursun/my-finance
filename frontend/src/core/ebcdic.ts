@@ -114,14 +114,24 @@ export function repairAkbankTurkishGlyphs(text: string): string {
     .replace(/(?<=[a-zçğıöşü])İ(?=[a-zçğıöşü])/g, 'ı')
 }
 
+let runtimeOverrides: Record<number, string> | null = null
+
+/** Optional runtime EBCDIC single-byte overrides supplied by live declarative parser rules. */
+export function setEbcdicRuntimeOverrides(overrides: Record<number, string>): void {
+  runtimeOverrides = Object.keys(overrides).length ? { ...overrides } : null
+}
+
 function decodeWithOverrides(text: string, overrides: Record<number, string> | null): string {
+  const merged = runtimeOverrides && overrides
+    ? { ...overrides, ...runtimeOverrides }
+    : (runtimeOverrides ?? overrides)
   let out = ''
   for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i)
     // Anything outside the byte range came from a font that already produced
     // real Unicode; pass it through rather than corrupting it.
     if (code < 256) {
-      out += overrides && code in overrides ? overrides[code] : TABLE[code]
+      out += merged && code in merged ? merged[code] : TABLE[code]
     } else {
       out += text[i]
     }

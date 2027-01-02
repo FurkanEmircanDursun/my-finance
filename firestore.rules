@@ -25,6 +25,11 @@ service cloud.firestore {
     // entitlement state; all client creates, updates, and deletes denied.
     // billingWebhookEvents/{eventId}: server-only webhook idempotency store;
     // all client reads and writes denied. Admin SDK access is governed by IAM.
+    // appConfig/parserRules: declarative JSON parser rules published only by
+    // Admin SDK; readable by any authenticated client, client writes denied.
+    // users/{uid}/pendingParserRequests/{reportId}: non-anonymous owner-created
+    // and owner-deletable parser fix tracking docs (reportId is 64-char sha256);
+    // client updates denied because only Admin SDK transitions status to resolved.
     // Compatibility boundary: nested profile/history/ignored-row arrays remain
     // bounded lists. Rules do not validate every nested array member; ownership
     // never depends on their content. See the security verification document.
@@ -217,6 +222,35 @@ service cloud.firestore {
         data.keys().hasOnly(['noticeAcknowledged', 'termsAccepted', 'recordedAt']) &&
         data.noticeAcknowledged == true && data.termsAccepted == true &&
         data.recordedAt == request.time;
+    }
+
+    function isValidPendingParserRequest(data, reportId) {
+      return data.keys().hasAll(['reportId', 'bankHint', 'reason', 'rulesVersion', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['reportId', 'bankHint', 'reason', 'rulesVersion', 'status', 'createdAt']) &&
+        data.reportId is string && data.reportId == reportId &&
+        validString(data.bankHint, 1, 60) &&
+        data.reason in ['unsupported_bank', 'ambiguous_bank', 'unreadable_text', 'unreadable_pdf',
+          'skipped_rows', 'reconciliation_mismatch', 'printed_totals_mismatch', 'unverified_cover',
+          'no_rows', 'unexpected_parse_error'] &&
+        nonNegativeInteger(data.rulesVersion) &&
+        data.status == 'pending' &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    match /appConfig/parserRules {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /users/{uid}/pendingParserRequests/{reportId} {
+      allow read, delete: if isOwner(uid) &&
+        request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow update: if false;
+      allow create: if isOwner(uid) &&
+        request.auth.token.firebase.sign_in_provider != 'anonymous' &&
+        reportId.matches('^[0-9a-f]{64}$') &&
+        allowsAccountWrites(uid) &&
+        isValidPendingParserRequest(request.resource.data, reportId);
     }
 
     match /users/{uid}/legalReceipts/{version} {

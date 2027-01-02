@@ -1,13 +1,16 @@
 import { useState } from 'react'
-import { AlertCircle, AlertTriangle, ChevronDown, Cloud, Eye, ShieldBan, Trash2 } from 'lucide-react'
+import { AlertCircle, AlertTriangle, Bell, ChevronDown, Cloud, Eye, ShieldBan, Trash2 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Badge } from '../../ui/primitives'
-import { useAuthSync } from '../../store/AppStore'
+import { useAuthSync, useFinancialData } from '../../store/AppStore'
 import {
   deleteFailedStatementReport,
-  uploadFailedStatement,
+  submitParserSupportRequest,
   type FailedStatementDiagnosticRef,
 } from '../../firebase/failedStatements'
+import { isNative } from '../../platform'
+import { defaultReminders } from '../../domain/reminders'
+import { requestReminderPermission } from '../../platform/reminders'
 import { isPdfFile } from '../../ingest/validation'
 import { count, money2 } from '../../core/money'
 import type { ImportOutcome } from '../../domain/types'
@@ -53,25 +56,54 @@ export function FailedOutcomesPanel({
   forceImporting?: boolean
 }) {
   const { authUser } = useAuthSync()
+  const { settings, dispatch } = useFinancialData()
   const [expanded, setExpanded] = useState(false)
   const [uploadedReports, setUploadedReports] = useState<Record<string, FailedStatementDiagnosticRef>>({})
   const [uploadState, setUploadState] = useState<Record<string, 'uploading' | 'error'>>({})
   const [reportState, setReportState] = useState<Record<string, 'deleting' | 'deleted' | 'error'>>({})
+  const [pushEnabling, setPushEnabling] = useState(false)
   if (!failed.length) return null
+
+  const pushDisabledOnNative = isNative() && !settings.reminders?.cloudPush
+
+  const handleEnablePush = async () => {
+    if (!authUser?.uid || authUser.isAnonymous) return
+    setPushEnabling(true)
+    try {
+      const granted = await requestReminderPermission()
+      if (granted) {
+        const base = settings.reminders ?? defaultReminders
+        dispatch({
+          type: 'setSettings',
+          settings: {
+            reminders: {
+              ...base,
+              enabled: true,
+              cloudPush: true,
+            },
+          },
+        })
+      }
+    } finally {
+      setPushEnabling(false)
+    }
+  }
 
   const handleManualConsentUpload = async (
     key: string,
     file: File,
     candidate: NonNullable<ImportOutcome['diagnosticCandidate']>,
+    bankHint?: string,
   ) => {
     if (!authUser?.uid || authUser.isAnonymous) return
     setUploadState((prev) => ({ ...prev, [key]: 'uploading' }))
     try {
-      const uploaded = await uploadFailedStatement({
+      const uploaded = await submitParserSupportRequest({
         uid: authUser.uid,
         file,
         sha256: candidate.sha256,
         classification: candidate.classification,
+        bankHint,
       })
       if (!uploaded) {
         setUploadState((prev) => ({ ...prev, [key]: 'error' }))
@@ -205,25 +237,41 @@ export function FailedOutcomesPanel({
                     </div>
                   )}
                   {report && authUser?.uid && !authUser.isAnonymous && (
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-[11px] text-muted">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Cloud size={12} className="shrink-0 text-faint" aria-hidden="true" />
-                        {deleteStatus === 'deleted'
-                          ? 'Korumalı alandaki kayıt silindi.'
-                          : deleteStatus === 'error'
-                            ? 'Kayıt silinemedi, tekrar dene.'
-                            : 'Teknik rapor gönderildi. Bu ekrandan silebilirsin.'}
-                      </span>
-                      {deleteStatus !== 'deleted' && (
-                        <button
-                          type="button"
-                          disabled={deleteStatus === 'deleting'}
-                          onClick={() => { void handleDeleteReport(report) }}
-                          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-negative transition hover:bg-negative-soft disabled:opacity-50"
-                        >
-                          <Trash2 size={11} aria-hidden="true" />
-                          {deleteStatus === 'deleting' ? 'Siliniyor…' : 'Sil'}
-                        </button>
+                    <div className="mt-2 space-y-2 border-t border-line pt-2 text-[11px] text-muted">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Cloud size={12} className="shrink-0 text-accent" aria-hidden="true" />
+                          {deleteStatus === 'deleted'
+                            ? 'İnceleme talebi ve yerel bekleme kaydı silindi.'
+                            : deleteStatus === 'error'
+                              ? 'Kayıt silinemedi, tekrar dene.'
+                              : 'Format inceleme kuyruğuna alındı. Destek güncellendiğinde bildirim göndereceğiz ve açtığında cihazındaki PDF otomatik okunacak.'}
+                        </span>
+                        {deleteStatus !== 'deleted' && (
+                          <button
+                            type="button"
+                            disabled={deleteStatus === 'deleting'}
+                            onClick={() => { void handleDeleteReport(report) }}
+                            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-negative transition hover:bg-negative-soft disabled:opacity-50"
+                          >
+                            <Trash2 size={11} aria-hidden="true" />
+                            {deleteStatus === 'deleting' ? 'Siliniyor…' : 'Sil'}
+                          </button>
+                        )}
+                      </div>
+                      {deleteStatus !== 'deleted' && pushDisabledOnNative && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-accent-border bg-accent-soft/50 px-2.5 py-1.5">
+                          <span>Hazır olduğunda anında haber almak için bildirimleri açabilirsin.</span>
+                          <button
+                            type="button"
+                            disabled={pushEnabling}
+                            onClick={() => { void handleEnablePush() }}
+                            className="inline-flex min-h-9 items-center gap-1 rounded-md border border-accent-border bg-raised px-2 py-1 font-medium text-accent-text transition hover:bg-hover disabled:opacity-50"
+                          >
+                            <Bell size={11} aria-hidden="true" />
+                            {pushEnabling ? 'Açılıyor…' : 'Bildirimleri aç'}
+                          </button>
+                        </div>
                       )}
                     </div>
                   )}
@@ -231,17 +279,17 @@ export function FailedOutcomesPanel({
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-[11px] text-muted">
                       <span className="min-w-0 flex-1 leading-relaxed">
                         {manualStatus === 'error'
-                          ? 'Tanılama gönderimi tamamlanamadı. Bağlantını kontrol edip tekrar deneyebilirsin.'
-                          : 'Dosya türü ve hata kodunu içeren teknik raporu paylaşabilirsin. Ekstre, dosya adı ve finans kayıtları cihazında kalır.'}
+                          ? 'Gönderim tamamlanamadı. Bağlantını kontrol edip tekrar deneyebilirsin.'
+                          : 'Ham PDF cihazında güvende bekler; yalnızca kişisel verileri maskelenmiş format iskeleti gönderilir. Destek güncellenince bildirim göndereceğiz ve açtığında otomatik okunacak.'}
                       </span>
                       <button
                         type="button"
                         disabled={manualStatus === 'uploading'}
-                        onClick={() => { void handleManualConsentUpload(itemKey, file, candidate) }}
-                        className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent-border bg-accent-soft px-2 py-1 font-medium text-accent-text transition hover:brightness-105 disabled:opacity-50"
+                        onClick={() => { void handleManualConsentUpload(itemKey, file, candidate, outcome.reconciliationDetail?.bank) }}
+                        className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent-border bg-accent-soft px-2.5 py-1 font-medium text-accent-text transition hover:brightness-105 disabled:opacity-50"
                       >
                         <Cloud size={11} aria-hidden="true" />
-                        {manualStatus === 'uploading' ? 'Gönderiliyor…' : 'Teknik raporu açık rızayla gönder'}
+                        {manualStatus === 'uploading' ? 'Gönderiliyor…' : 'İncelemeye gönder & hazır olunca bildir'}
                       </button>
                     </div>
                   )}

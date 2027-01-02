@@ -178,7 +178,7 @@ describe('explicit failed-statement diagnostic Storage lifecycle', () => {
     expect(listRecordedFailedStatements('owner-1')).toEqual([{ reportId: SAMPLE_SHA, ext: 'pdf' }])
   })
 
-  it('deletes both source and report objects and clears the local record', async () => {
+  it('deletes source, report, and structure objects and clears the local record', async () => {
     const file = new File(['%PDF-1.7\nFixture'], 'ekstre.pdf', { type: 'application/pdf' })
     const entry = (await uploadFailedStatement({
       uid: 'owner-1',
@@ -188,7 +188,7 @@ describe('explicit failed-statement diagnostic Storage lifecycle', () => {
     }))!
 
     await deleteFailedStatementReport('owner-1', entry)
-    expect(mocks.deleteObject).toHaveBeenCalledTimes(2)
+    expect(mocks.deleteObject).toHaveBeenCalledTimes(3)
     expect(listRecordedFailedStatements('owner-1')).toEqual([])
   })
 

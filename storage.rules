@@ -33,7 +33,7 @@ service firebase.storage {
     }
 
     function isValidFileName(fileName) {
-      return fileName in ['source.pdf', 'source.csv', 'source.txt', 'report.json'];
+      return fileName in ['source.pdf', 'source.csv', 'source.txt', 'report.json', 'structure.json'];
     }
 
     function isValidReportPayload() {
@@ -43,7 +43,14 @@ service firebase.storage {
         request.resource.contentType == 'application/json';
     }
 
-    function isValidMetadata(reportId) {
+    function isValidStructurePayload() {
+      return request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 32 * 1024 &&
+        request.resource.contentType == 'application/json';
+    }
+
+    function isValidMetadata(reportId, expectedSchemaVersion) {
       return request.resource.metadata != null &&
         request.resource.metadata.keys().hasAll([
           'errorCode',
@@ -61,7 +68,7 @@ service firebase.storage {
           'schemaVersion',
           'createdAt'
         ]) &&
-        request.resource.metadata.schemaVersion == '2' &&
+        request.resource.metadata.schemaVersion == expectedSchemaVersion &&
         request.resource.metadata.sha256 == reportId &&
         request.resource.metadata.errorCode in [
           'unsupported_bank',
@@ -94,15 +101,15 @@ service firebase.storage {
       allow read, update: if false;
 
       // Write-once create for verified owners with strict content & metadata checks.
-      // Note: Firebase Storage evaluates object uploads as `create`, so `resource == null`
-      // is required to block overwrites of existing objects.
+      // Only technical metadata (`report.json`, v2) and on-device PII-masked
+      // structural skeletons (`structure.json`, v3) are allowed; raw statement
+      // bytes (`source.*`) remain unconditionally denied on create.
       allow create: if resource == null &&
         isSignedInOwner(uid) &&
         isValidReportId(reportId) &&
-        fileName == 'report.json' &&
-        isValidReportPayload() &&
-        isValidMetadata(reportId) &&
-        allowsAccountWrites(uid);
+        allowsAccountWrites(uid) &&
+        ((fileName == 'report.json' && isValidReportPayload() && isValidMetadata(reportId, '2')) ||
+         (fileName == 'structure.json' && isValidStructurePayload() && isValidMetadata(reportId, '3')));
 
       // Owners may delete their own known diagnostic report (e.g. account deletion).
       allow delete: if isSignedInOwner(uid) &&

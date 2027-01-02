@@ -5,10 +5,16 @@ import { FieldPath, FieldValue, Timestamp, getFirestore } from 'firebase-admin/f
 import { getMessaging } from 'firebase-admin/messaging'
 import { getStorage } from 'firebase-admin/storage'
 import { onCall, onRequest, HttpsError } from 'firebase-functions/v2/https'
+import { onDocumentUpdated } from 'firebase-functions/v2/firestore'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
 import { logger } from 'firebase-functions'
 import { AccountCleanupError, executeAccountCleanup, resolveEnforceAppCheck } from './account-cleanup.js'
 import { processRevenueCatWebhook, syncSingleUserEntitlement } from './revenuecat-webhook.js'
+import {
+  parserFixDeliveryId,
+  parserFixMessageFor,
+  shouldNotifyParserFix,
+} from './parser-notifications.js'
 import {
   cleanupExpiredDeliveries,
   cleanupExpiredFailedStatements,
@@ -392,5 +398,66 @@ export const syncRevenueCatEntitlement = onCall({
     }
     logger.warn('RevenueCat entitlement sync failed', { code: typeof error?.status === 'number' ? error.status : 'unknown' })
     throw new HttpsError('unavailable', 'Entitlement sync could not be completed.')
+  }
+})
+
+/**
+ * Fires when an operator marks a user's `pendingParserRequests/{reportId}` as
+ * `resolved` after publishing a declarative parser rules update. Sends a
+ * zero-PII FCM notification to the user's enabled devices so opening Neta
+ * automatically re-parses the locally queued PDF.
+ */
+export const notifyParserFixReady = onDocumentUpdated({
+  document: 'users/{uid}/pendingParserRequests/{reportId}',
+  region: 'europe-west1',
+  memory: '256MiB',
+  maxInstances: 5,
+  minInstances: 0,
+  timeoutSeconds: 60,
+}, async (event) => {
+  const before = event.data?.before?.data()
+  const after = event.data?.after?.data()
+  if (!shouldNotifyParserFix(before, after)) return
+
+  const { uid, reportId } = event.params
+  const devicesSnap = await db.collection(`users/${uid}/pushDevices`).where('enabled', '==', true).limit(20).get()
+  if (devicesSnap.empty) return
+
+  let sent = 0
+  let failed = 0
+  const now = Date.now()
+  for (const deviceDoc of devicesSnap.docs) {
+    const device = deviceDoc.data()
+    if (typeof device.token !== 'string' || device.token.length < 20 || device.token.length > 4096) continue
+    const id = parserFixDeliveryId(deviceDoc.ref.path, reportId)
+    const receipt = db.doc(`users/${uid}/notificationDeliveries/${id}`)
+    const outcome = await deliverOnce({
+      claim: async () => {
+        try {
+          return await db.runTransaction(async (transaction) => {
+            const erasure = (await transaction.get(accountErasure.doc(uid))).data()
+            if (erasure?.expiresAt?.toMillis() > Date.now()) return false
+            transaction.create(receipt, {
+              status: 'claimed',
+              createdAt: FieldValue.serverTimestamp(),
+              expireAt: Timestamp.fromMillis(now + 45 * DAY_MS),
+            })
+            return true
+          })
+        } catch (error) {
+          if (error?.code === 6 || error?.code === 'already-exists') return false
+          throw error
+        }
+      },
+      send: (message) => messaging.send(message),
+      finish: async (_id, status) => { await receipt.update({ status, completedAt: FieldValue.serverTimestamp() }) },
+      invalidate: () => deviceDoc.ref.delete(),
+    }, id, parserFixMessageFor(device.token, reportId, id, uid))
+    if (outcome === 'sent') sent++
+    if (outcome === 'failed') failed++
+  }
+
+  if (sent || failed) {
+    logger.info('Parser fix push delivery finished', { sent, failed })
   }
 })

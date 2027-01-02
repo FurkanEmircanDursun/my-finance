@@ -1,0 +1,9 @@
+{
+  "version": 0,
+  "updatedAt": "2027-01-02T00:00:00Z",
+  "ebcdicByteOverrides": {},
+  "extraPaymentPatterns": [],
+  "extraRewardOnlyPatterns": [],
+  "extraIgnoreLinePatterns": [],
+  "templateAdapters": []
+}

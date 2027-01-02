@@ -9,6 +9,7 @@ import { vakifbankAdapter } from './vakifbank'
 import { albarakaAdapter } from './albaraka'
 import { tombankAdapter } from './tombank'
 import { csvAdapter } from './csv'
+import { getLiveParserRules } from '../parserRules'
 import type { BankAdapter } from './types'
 
 /**
@@ -38,8 +39,15 @@ export interface Detection {
   ranked: Array<{ id: string; confidence: number }>
 }
 
+export function getAllAdapters(): readonly BankAdapter[] {
+  const dynamic = getLiveParserRules().templateAdapters
+  if (!dynamic.length) return ADAPTERS
+  // Insert declarative bank templates right before generic CSV fallback.
+  return [...ADAPTERS.slice(0, -1), ...dynamic, ADAPTERS[ADAPTERS.length - 1]]
+}
+
 export function detectAdapter(text: string): Detection | null {
-  const ranked = ADAPTERS
+  const ranked = getAllAdapters()
     .map((adapter) => ({ adapter, confidence: adapter.detect(text) }))
     .sort((a, b) => b.confidence - a.confidence)
 

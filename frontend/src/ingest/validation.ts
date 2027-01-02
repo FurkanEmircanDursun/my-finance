@@ -1,5 +1,6 @@
-import { ADAPTERS } from './banks'
+import { ADAPTERS, getAllAdapters } from './banks'
 import type { BankAdapter } from './banks/types'
+import { getLiveParserRules } from './parserRules'
 import { fold } from '../core/text'
 
 export type StatementValidationCode =
@@ -159,15 +160,29 @@ export function validateStatementText(text: string, options: { allowCsv: boolean
     || /\bHADITOMBANK\.COM\b|\bT\.?O\.?M\.?\s+KATILIM\s+BANKASI\b|\bHADI\s+BLACK\s+KREDI\s+KARTI\b/.test(nonRowText)
   if (tombank) matchedIds.push('tombank')
 
+  // Declarative live bank templates (distributed without a store update) match
+  // when no built-in adapter owns the issuer header.
+  if (matchedIds.length === 0) {
+    for (const rule of getLiveParserRules().templateDetectRules) {
+      if (rule.patterns.some((re) => re.test(nonRowText))) {
+        matchedIds.push(rule.id)
+      }
+    }
+  }
+
   // Some unsupported banks also issue Bonus/Paraf cards. Their own issuer heading
-  // takes precedence over a shared product name or payment-bank mention.
-  if (statementStructure && OTHER_ISSUER.test(coverLines.slice(0, 8).join('\n'))) {
+  // takes precedence over a shared product name or payment-bank mention unless a
+  // live declarative template explicitly matched that issuer.
+  const matchedDynamic = matchedIds.some((id) =>
+    getLiveParserRules().templateDetectRules.some((rule) => rule.id === id),
+  )
+  if (statementStructure && !matchedDynamic && OTHER_ISSUER.test(coverLines.slice(0, 8).join('\n'))) {
     throw new StatementValidationError('unsupported_bank')
   }
   if (!statementStructure) throw new StatementValidationError('not_statement')
   if (matchedIds.length > 1) throw new StatementValidationError('ambiguous_bank')
   if (matchedIds.length === 0) throw new StatementValidationError('unsupported_bank')
-  return ADAPTERS.find(adapter => adapter.id === matchedIds[0])!
+  return getAllAdapters().find(adapter => adapter.id === matchedIds[0])!
 }
 
 /** PDF.js errors are implementation details; only stable instructions escape. */
