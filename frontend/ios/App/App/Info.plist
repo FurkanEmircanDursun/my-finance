@@ -113,6 +113,7 @@
         <key>CFBundleURLSchemes</key>
         <array>
           <string>com.googleusercontent.apps.712411828559-pkf3umgcu5hgedjin5i4hccg6t0vtm74</string>
+          <string>neta</string>
         </array>
       </dict>
     </array>

@@ -3,6 +3,9 @@ import UniformTypeIdentifiers
 
 /// Receives only PDF attachments; all provider URLs are copied within their callback lifetime.
 final class ShareViewController: UIViewController {
+    private static let handoffURL = URL(string: "neta://shared-import")!
+    private typealias OpenURLFunction = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, (@convention(block) (Bool) -> Void)?) -> Void
+
     private let status = UILabel()
     private let spinner = UIActivityIndicatorView(style: .large)
     private let done = UIButton(type: .system)
@@ -12,6 +15,7 @@ final class ShareViewController: UIViewController {
     private let operation = Progress(totalUnitCount: 1)
     private var cancelled: Bool { operation.isCancelled }
     private var started = false
+    private var readyToOpen = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -45,8 +49,23 @@ final class ShareViewController: UIViewController {
             status.text = "PDF’ler kaydediliyor…"
             worker.async { [weak self] in
                 guard let self, !self.cancelled else { return }
-                do { try SharedPdfInbox.shared.receive(sources, expectedGeneration: generation, isCancelled: { self.cancelled }); DispatchQueue.main.async { self.cleanup(); self.show("PDF’ler Neta’ya hazır. Neta’yı açtığında içe aktarma başlayacak.", success: true) } }
-                catch { DispatchQueue.main.async { self.cleanup(); self.show((error as? SharedPdfFailure)?.message ?? "Paylaşılan PDF alınamadı. Yeniden dene.", success: false) } }
+                do {
+                    try SharedPdfInbox.shared.receive(sources, expectedGeneration: generation, isCancelled: { self.cancelled })
+                    DispatchQueue.main.async {
+                        self.cleanup()
+                        self.readyToOpen = true
+                        self.status.text = "Neta açılıyor…"
+                        self.openHostApp { opened in
+                            if opened {
+                                self.extensionContext?.completeRequest(returningItems: nil)
+                            } else {
+                                self.show("PDF’ler Neta’ya hazır. Neta’yı açtığında içe aktarma başlayacak.", success: true)
+                            }
+                        }
+                    }
+                } catch {
+                    DispatchQueue.main.async { self.cleanup(); self.show((error as? SharedPdfFailure)?.message ?? "Paylaşılan PDF alınamadı. Yeniden dene.", success: false) }
+                }
             }
             return
         }
@@ -62,13 +81,42 @@ final class ShareViewController: UIViewController {
             } catch { DispatchQueue.main.async { self.cleanup(); self.show((error as? SharedPdfFailure)?.message ?? "Paylaşılan PDF alınamadı. Yeniden dene.", success: false) } }
         }
     }
+    private func openHostApp(completion: @escaping (Bool) -> Void) {
+        let url = Self.handoffURL
+        let selector = NSSelectorFromString("openURL:options:completionHandler:")
+        var responder: UIResponder? = self
+        while let current = responder {
+            if current.responds(to: selector), let imp = current.method(for: selector) {
+                let open = unsafeBitCast(imp, to: OpenURLFunction.self)
+                open(current, selector, url as NSURL, NSDictionary()) { opened in
+                    DispatchQueue.main.async { completion(opened) }
+                }
+                return
+            }
+            responder = current.next
+        }
+        if let context = extensionContext {
+            context.open(url) { opened in
+                DispatchQueue.main.async { completion(opened) }
+            }
+            return
+        }
+        completion(false)
+    }
     private func show(_ message: String, success: Bool) {
         guard !cancelled else { return }
-        spinner.stopAnimating(); status.text = message; done.isEnabled = true; done.setTitle(success ? "Bitti" : "Kapat", for: .normal)
+        spinner.stopAnimating(); status.text = message; done.isEnabled = true; done.setTitle(success ? (readyToOpen ? "Neta’yı Aç" : "Bitti") : "Kapat", for: .normal)
     }
     private func cleanup() { if let staging { try? FileManager.default.removeItem(at: staging) }; staging = nil }
     @objc private func finish() {
         guard done.isEnabled else { return }
+        if readyToOpen {
+            done.isEnabled = false
+            openHostApp { [weak self] _ in
+                self?.extensionContext?.completeRequest(returningItems: nil)
+            }
+            return
+        }
         operation.cancel()
         cleanup()
         extensionContext?.completeRequest(returningItems: nil)

@@ -268,4 +268,37 @@ describe('physical card import and explicit save lifecycle', () => {
       last4: '2222',
     })
   })
+
+  it('blocks mismatched statements by default with reconciliation details and allows explicit warning override', async () => {
+    const mismatched = {
+      ...parsed,
+      reconciliation: {
+        ...parsed.reconciliation,
+        status: 'mismatch' as const,
+        expectedCharges: (parsed.reconciliation.parsedCharges ?? 0) + 10_000,
+        delta: -10_000,
+      },
+    }
+    const pdf = { name: 'mismatched.pdf', size: 100 } as File
+    harness.parseFile.mockResolvedValueOnce(mismatched)
+
+    const blocked = (await render().run([pdf]))![0]
+    expect(blocked).toMatchObject({
+      ok: false,
+      errorCode: 'reconciliation',
+      reconciliationDetail: {
+        bank: parsed.bank,
+        parsedRowCount: parsed.transactions.length,
+        skippedCount: 0,
+        reconciliation: { status: 'mismatch', delta: -10_000 },
+      },
+    })
+    expect(harness.state!.statements).toHaveLength(0)
+
+    harness.parseFile.mockResolvedValueOnce(mismatched)
+    const forced = (await render().run([pdf], undefined, false, undefined, undefined, true))![0]
+    expect(forced.ok).toBe(true)
+    expect(forced.statement?.reconciliation?.status).toBe('mismatch')
+    expect(harness.state!.statements).toHaveLength(1)
+  })
 })

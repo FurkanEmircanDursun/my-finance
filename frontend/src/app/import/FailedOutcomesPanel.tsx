@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertCircle, ChevronDown, Cloud, Eye, ShieldBan, Trash2 } from 'lucide-react'
+import { AlertCircle, AlertTriangle, ChevronDown, Cloud, Eye, ShieldBan, Trash2 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Badge } from '../../ui/primitives'
 import { useAuthSync } from '../../store/AppStore'
@@ -9,7 +9,7 @@ import {
   type FailedStatementDiagnosticRef,
 } from '../../firebase/failedStatements'
 import { isPdfFile } from '../../ingest/validation'
-import { count } from '../../core/money'
+import { count, money2 } from '../../core/money'
 import type { ImportOutcome } from '../../domain/types'
 import { errorMeta, formatBytes } from './importUtils'
 
@@ -43,10 +43,14 @@ export function FailedOutcomesPanel({
   failed,
   fileForName,
   onPreview,
+  onForceImport,
+  forceImporting = false,
 }: {
   failed: readonly ImportOutcome[]
   fileForName: (name: string) => File | undefined
   onPreview: (file: File, subtitle?: string) => void
+  onForceImport?: (file: File) => void | Promise<void>
+  forceImporting?: boolean
 }) {
   const { authUser } = useAuthSync()
   const [expanded, setExpanded] = useState(false)
@@ -162,6 +166,44 @@ export function FailedOutcomesPanel({
                     {outcome.fileName}
                   </p>
                   <p className="mt-1 text-label leading-relaxed text-muted">{outcome.error}</p>
+                  {outcome.reconciliationDetail && (
+                    <div className="mt-2 space-y-2 rounded-[var(--radius)] border border-warning/30 bg-warning-soft/45 px-3 py-2.5 text-[11px] text-ink">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="font-semibold">{outcome.reconciliationDetail.bank}</span>
+                        <span>{count(outcome.reconciliationDetail.parsedRowCount)} satır okundu</span>
+                        {outcome.reconciliationDetail.skippedCount > 0 && (
+                          <span className="text-warning">{count(outcome.reconciliationDetail.skippedCount)} satır atlandı</span>
+                        )}
+                      </div>
+                      {outcome.reconciliationDetail.reconciliation.expectedCharges != null &&
+                        outcome.reconciliationDetail.reconciliation.delta != null && (
+                          <div className="num flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+                            <span>Beklenen: {money2(outcome.reconciliationDetail.reconciliation.expectedCharges)}</span>
+                            <span>Okunan: {money2(outcome.reconciliationDetail.reconciliation.parsedCharges)}</span>
+                            <span className="font-semibold text-warning">
+                              Fark: {outcome.reconciliationDetail.reconciliation.delta > 0 ? '+' : ''}
+                              {money2(outcome.reconciliationDetail.reconciliation.delta)}
+                            </span>
+                          </div>
+                        )}
+                      {onForceImport && file && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                          <span className="min-w-0 flex-1 text-muted">
+                            Okunan işlemler uyuşmazlık rozetiyle eklenir; sonra yeni PDF ile düzeltebilirsin.
+                          </span>
+                          <button
+                            type="button"
+                            disabled={forceImporting}
+                            onClick={() => { void onForceImport(file) }}
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-warning/40 bg-raised px-2.5 py-1 font-medium text-ink transition hover:bg-hover disabled:opacity-50"
+                          >
+                            <AlertTriangle size={12} className="text-warning" aria-hidden="true" />
+                            {forceImporting ? 'Aktarılıyor…' : 'Uyarılı olarak yine de aktar'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {report && authUser?.uid && !authUser.isAnonymous && (
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-[11px] text-muted">
                       <span className="inline-flex items-center gap-1.5">

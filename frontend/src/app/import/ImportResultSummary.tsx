@@ -36,6 +36,8 @@ export function ImportResultSummary({
   onDismissStoreReview,
   onOpenPaywall,
   onPreviewFile,
+  onForceImport,
+  forceImporting = false,
   onOpenStatement,
   onDismissOffer,
   onUploadMore,
@@ -53,6 +55,8 @@ export function ImportResultSummary({
   onDismissStoreReview?: () => void
   onOpenPaywall?: () => void
   onPreviewFile: (file: File, subtitle?: string) => void
+  onForceImport?: (file: File) => void | Promise<void>
+  forceImporting?: boolean
   onOpenStatement: (statementId: string) => void
   onDismissOffer: (statement: Statement) => void
   onUploadMore: () => void
@@ -325,6 +329,8 @@ export function ImportResultSummary({
         failed={failed}
         fileForName={fileForName}
         onPreview={onPreviewFile}
+        onForceImport={onForceImport}
+        forceImporting={forceImporting}
       />
 
       {offers.map((statement) => (

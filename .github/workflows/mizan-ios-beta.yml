@@ -133,7 +133,7 @@ jobs:
       (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mizan-ios-firebase-v')) ||
       (vars.MIZAN_TESTFLIGHT_UPLOAD == 'true' &&
       ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mizan-ios-v')) ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/tokyo-4.0' && inputs.upload_to_testflight)))
+      (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/feature/baku-5.0' || github.ref == 'refs/heads/feature/tokyo-4.0') && inputs.upload_to_testflight)))
     needs: simulator
     runs-on: macos-26
     timeout-minutes: 40

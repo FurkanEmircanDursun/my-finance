@@ -15,6 +15,7 @@ import { LegalLink } from './legalLinks'
 import { ImportPicker } from './import/ImportPicker'
 import { ImportResultSummary } from './import/ImportResultSummary'
 import type { OnFinished } from './import/importUtils'
+import { useImport } from '../hooks/useImport'
 import {
   dismissStoreReviewPrompt,
   requestNativeStoreReview,
@@ -38,6 +39,7 @@ export function ImportSheet({
   privateMode?: boolean
 }) {
   const { statements, profile } = useFinancialData()
+  const { run: runImport, progress: overrideProgress } = useImport()
   const { openStatement, openPaywall } = useSheets()
   const { isPro, policy, canImportStatementThisMonth } = useBilling()
   const { ops, currentBuild } = useRuntimeOps()
@@ -121,6 +123,36 @@ export function ImportSheet({
     )
   }
 
+  const handleForceImport = useCallback(
+    async (file: File) => {
+      const outcomes = await runImport(
+        [file],
+        lastCardId ?? initialCardId,
+        false,
+        undefined,
+        undefined,
+        true,
+      )
+      if (!outcomes?.length) return
+      const nextOutcome = outcomes[0]
+      setResult((prev) => {
+        if (!prev) return outcomes
+        const idx = prev.findIndex((item) => !item.ok && item.fileName === file.name)
+        if (idx === -1) return [...prev, nextOutcome]
+        const copy = [...prev]
+        copy[idx] = nextOutcome
+        return copy
+      })
+      if (nextOutcome.ok && nextOutcome.statement) {
+        const savedIds = (profile.cards ?? []).map((card) => card.id)
+        if (importedCardDraft(nextOutcome.statement, profile.archivedCards ?? [], savedIds)) {
+          setOfferedStatements((prev) => [...prev, nextOutcome.statement!])
+        }
+      }
+    },
+    [initialCardId, lastCardId, profile.archivedCards, profile.cards, runImport],
+  )
+
   return (
     <>
       <FlowScreen
@@ -184,6 +216,8 @@ export function ImportSheet({
               openPaywall('post_import')
             }}
             onPreviewFile={(file, subtitle) => setPreviewTarget({ file, subtitle })}
+            onForceImport={handleForceImport}
+            forceImporting={overrideProgress.running}
             onOpenStatement={(statementId) => {
               onClose()
               openStatement(statementId)

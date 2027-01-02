@@ -10,21 +10,21 @@
 
 | Yüzey | Sürüm / Derleme | Durum | Not |
 |---|---|---|---|
-| **Kod Tabanı (`feature/tokyo-4.0`)** | **5.1.1 (Build 48)** | Hazır & Doğrulandı | Merkezi Remote Config, Android Play In-App Updates (`FLEXIBLE`/`IMMEDIATE`), kill-switch'ler, `RuntimeBanners`, banka duyuruları, marka/doküman/performans temizliği |
+| **Kod Tabanı (`feature/baku-5.0`)** | **5.1.1 (Build 48)** | Hazır & Doğrulandı | iOS `neta://shared-import` otomatik açılış + Android cold-start Share Intent düzeltmesi, Akbank/Garanti pozitif fatura talimatı mutabakat düzeltmesi, uyuşmazlıklı PDF için açık onaylı uyarı aktarımı, merkezi Remote Config & Android In-App Updates |
 | **Firebase Hosting** | 5.1.0 (31 Ara 2026) | **Canlı** (`https://my-finance-webapp-fd.web.app`) | `/kvkk`, `/gizlilik-politikasi`, `/kullanim-kosullari` güncel (31 Ara 2026); mağaza onayına kadar `storeListingsLive: false` |
 | **Firebase Remote Config** | 39 parametre | **Canlı** | `billing_enforcement_enabled: false`, `feature_store_review_enabled: false`, tüm kill-switch & ops parametreleri doğrulandı (`rc:validate`) |
 | **Firebase Functions (`europe-west1`)** | 5 fonksiyon | **Canlı** | `revenueCatWebhook` (TEST → HTTP 200), `syncRevenueCatEntitlement`, `monthlyStatementReminders`, `wipeUserCloudData`, `deleteUserAccount` |
 | **Firebase App Check** | Android / iOS / Web (3/3) | **Kayıtlı (Monitoring)** | Play Integrity + App Attest + reCAPTCHA Enterprise kayıtlı; mağaza kurulumlarından doğrulanan token akışı görülünce Enforce açılacak |
 | **Google Play** | **5.1.0 (Build 47)** | **Dahili Test Yayında + Üretim Başvurusu İncelemede** | Yönetilen Yayınlama (**Managed Publishing**) AÇIK; 4 abonelik aktif; RevenueCat Service Account + RTDN Pub/Sub (`Play-Store-Notifications`) bağlı |
-| **App Store / TestFlight** | **5.0.0 (Build 44)** / 5.1.0 (Build 47 CI) | **5.0.0 Waiting for Review** | `5.0.0` sırası korunuyor; 4 IAP ürünü (`Neta Pro`) tanımlı; onay sonrası 5.1.1 (Build 48) + IAP + Sandbox ekran görüntüleri gönderilecek |
+| **App Store / TestFlight** | **5.0.0 (Build 44)** / **5.1.1 (Build 48 CI)** | **5.0.0 Waiting for Review · 5.1.1 TestFlight CI Tetiklendi** | `5.0.0` sırası korunuyor; 4 IAP ürünü (`Neta Pro`) tanımlı; `mizan-ios-v5.1.1` ile Build 48 TestFlight CI akışı başlatıldı |
 | **GCP Bütçe Koruması** | `01348A-83C032-629AD9` | **Aktif** | ₺4.346,22 aktif Google Developer Program kredisi + çift bütçe alarmı (`100 TRY` net + `500 TRY` brüt) |
 
 ---
 
-## Doğrulanmış Son Android İmzalı Paketler (Build 47 — Play Dahili Test)
+## Doğrulanmış Son Android İmzalı Paketler (Build 48 — Release Hazır)
 
-- `artifacts/my-finance-5.1.0-build47-android-release.apk` — SHA-256 `6665b21959c4e7069cceb0fa2e3e16d99a01fec211417d74e1a5df5f077c66ba` (`5.654.528` bayt, 16 KiB `zipalign` geçti)
-- `artifacts/my-finance-5.1.0-build47-android-release.aab` — SHA-256 `9a89cd426a107c2a1df36d6fcacf59563db35b73f6fe37ce0e6ea35ecfde7178` (`8.942.521` bayt)
+- `artifacts/my-finance-5.1.1-build48-android-release.apk` — SHA-256 `b0028b9fe3b58085818e78b5e18a33e1fb374d54e8b8ad794b84dced54817d57` (`5.679.216` bayt, 16 KiB `zipalign` geçti, `targetSdk 36`)
+- `artifacts/my-finance-5.1.1-build48-android-release.aab` — SHA-256 `5633b24056b321738515edfa676c1bd25fcfaab780c9b6028e821530beb6c247` (`8.994.309` bayt)
 - **Yükleme Sertifikası SHA-256:** `cd8aa14a4ef80b19f8568640adf41ccc0e7bdf43473381b363f41f942e6e8015`
 
 ---

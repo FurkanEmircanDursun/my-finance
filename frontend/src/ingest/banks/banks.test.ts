@@ -14,7 +14,7 @@ Son Ödeme Tarihi: 10/08/2026
 18/07/2026 KENT ECZANESI ISTANBUL TUR (1,012.53 TL +Vade Farkı) 3/2.taksit 337.51 337.51x1
 22/07/2026 NAKİL VAS. VERGİ DAİRESİ (6,460.72 TL) 3/2.taksit 2,153.57 2,153.57x1
 25/07/2026 IADE - TRENDYOL.COM 220.00(-)
-28/07/2026 Ödemeniz için Teşekkürler 5,000.00
+28/07/2026 Ödemeniz için Teşekkürler 5,000.00(-)
 `.trim()
 
 const GARANTI = `
@@ -93,6 +93,37 @@ describe('akbank adapter', () => {
   it('picks up the due date', () => {
     expect(output.dueDate).toBe('2026-08-10')
   })
+
+  it('keeps positive automatic bill-payment charges as expenses and reconciles to zero', async () => {
+    const { reconcile } = await import('../reconcile')
+    const statement = `
+AKBANK AXESS HESAP ÖZETİ
+Dönem Borcu 1,240.00 TL
+Son Ödeme Tarihi 05/01/2027
+Ekstre Dönemi 28/11/2026-26/12/2026
+Hesap Kesim Tarihi 26/12/2026
+Önceki Dönem Hesap Özeti Bakiyesi 500.00
+07/12/2026 İNTERNET ŞB-Ödemeniz için Teşekkürler 500.00(-)
+11/12/2026 İstanbulkart Yükleme-Fatura Otomatik Ödeme Talimatınız 50.00
+12/12/2026 ÖRNEK MARKET İSTANBUL TR 1,300.00
+14/12/2026 ÖRNEK ECZANE İSTANBUL TUR 200.00
+16/12/2026 Chip-Para ile Ödeme ⟨110.00(-)⟩ ⟦110.00(-)⟧
+12.12.2026 tarihli ÖRNEK MARKET harcamanızı 110.00 TL chip-para ile ödediniz.
+16/12/2026 ÖRNEK ECZANE İSTANBUL TUR-İade 200.00(-)
+    `.trim()
+    const parsed = akbankAdapter.parse(statement)
+    const bill = parsed.rows.find((r) => r.description.includes('Otomatik Ödeme Talimatınız'))
+    expect(bill).toMatchObject({ kind: 'expense', amount: 5000 })
+    const payment = parsed.rows.find((r) => r.description.includes('Teşekkürler'))
+    expect(payment).toMatchObject({ kind: 'payment', amount: 50000 })
+    expect(parsed.skipped).toBe(0)
+    expect(reconcile(parsed.rows, parsed.summary)).toMatchObject({
+      status: 'match',
+      delta: 0,
+      printedDebt: 124000,
+      parsedCharges: 124000,
+    })
+  })
 })
 
 describe('garanti adapter', () => {
@@ -126,6 +157,19 @@ describe('garanti adapter', () => {
 
   it('reads the statement cut date', () => {
     expect(output.periodEnd).toBe('2026-08-16')
+  })
+
+  it('treats positive automatic utility bill instructions as expenses and only signed credits as card payments', () => {
+    const parsed = garantiAdapter.parse(`
+GARANTİ BBVA BONUS KREDİ KARTI EKSTRESİ
+Hesap Kesim Tarihi 16 Ağustos 2026
+14 Ağustos 2026 ELEKTRİK FATURA OTOMATİK ÖDEME TALİMATI 420,00
+15 Ağustos 2026 OTOMATİK ÖDEME TALİMATI 5.000,00+
+    `.trim())
+    expect(parsed.rows).toMatchObject([
+      { kind: 'expense', amount: 42000 },
+      { kind: 'payment', amount: 500000 },
+    ])
   })
 })
 

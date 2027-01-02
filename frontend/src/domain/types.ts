@@ -400,6 +400,13 @@ export interface ImportOutcome {
     classification: import('../firebase/failedStatements').FailedStatementClassification
     sha256?: string
   }
+  /** In-memory reconciliation breakdown when rows parsed cleanly enough for an explicit opt-in override. */
+  reconciliationDetail?: {
+    bank: string
+    parsedRowCount: number
+    skippedCount: number
+    reconciliation: Reconciliation
+  }
   fileName: string
   ok: boolean
   added: number

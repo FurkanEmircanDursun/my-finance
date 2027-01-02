@@ -42,6 +42,11 @@ public class SharedPdfPlugin extends Plugin {
         if (!dir.isDirectory() && !dir.mkdirs()) throw new SharedPdfCopy.PdfException("PDF kuyruğu oluşturulamadı.");
         return dir;
     }
+    @Override public void load() {
+        if (getActivity() != null && getActivity().getIntent() != null) {
+            handleOnNewIntent(getActivity().getIntent());
+        }
+    }
     @Override protected void handleOnNewIntent(Intent intent) {
         String action = intent.getAction();
         if (!Intent.ACTION_SEND.equals(action) && !Intent.ACTION_SEND_MULTIPLE.equals(action) && !Intent.ACTION_VIEW.equals(action)) return;

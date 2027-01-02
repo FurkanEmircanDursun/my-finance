@@ -25,7 +25,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     private func receiveDocuments(_ contexts: Set<UIOpenURLContext>) {
-        let documents = contexts.map(\.url).filter(\.isFileURL)
+        let urls = contexts.map(\.url)
+        if urls.contains(where: { $0.scheme?.lowercased() == "neta" && $0.host?.lowercased() == "shared-import" }) {
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: SharedPdfInbox.changed, object: nil)
+            }
+        }
+        let documents = urls.filter(\.isFileURL)
         guard !documents.isEmpty else { return }
         SharedPdfInbox.workQueue.async {
             do { try SharedPdfInbox.shared.receive(documents.map { ($0, $0.lastPathComponent) }) }

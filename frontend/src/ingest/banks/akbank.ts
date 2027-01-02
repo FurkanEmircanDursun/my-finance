@@ -233,7 +233,7 @@ function parse(text: string): AdapterOutput {
     }
 
     let kind: TxKind = credit ? 'refund' : 'expense'
-    if (PAYMENT_PATTERNS.test(fold(description))) kind = 'payment'
+    if (credit && PAYMENT_PATTERNS.test(fold(description))) kind = 'payment'
 
     // Wording helps identify awards in text without column tags. Signed
     // credits in the billed column reduce the debt, including campaign credits.

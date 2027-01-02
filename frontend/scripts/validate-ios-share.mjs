@@ -62,6 +62,7 @@ assert.ok(extensionInfo.NSExtension.NSExtensionAttributes.NSExtensionActivationR
 assert.ok(!extensionInfo.NSExtension.NSExtensionAttributes.NSExtensionActivationRule.includes('TRUEPREDICATE'))
 const appInfo = plist.readFileSync(path('App/Info.plist'))
 assert.ok(appInfo.CFBundleDocumentTypes.some((entry) => entry.LSItemContentTypes.includes('com.adobe.pdf')))
+assert.ok(appInfo.CFBundleURLTypes?.some((entry) => entry.CFBundleURLSchemes?.includes('neta')), 'App must register the neta:// URL scheme for share handoff')
 const config = JSON.parse(readFileSync(path('App/capacitor.config.json'), 'utf8'))
 const swift = readFileSync(path('CapApp-SPM/Package.swift'), 'utf8')
 assert.ok(!swift.includes('node_modules/@capacitor-firebase/app-check'), 'The vendor app-check path shadows the Google Swift package identity')

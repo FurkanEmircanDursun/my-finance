@@ -400,7 +400,7 @@ function parse(text: string): AdapterOutput {
     if (amount === 0) continue
 
     let kind: TxKind = credit ? 'refund' : 'expense'
-    if (PAYMENT_PATTERNS.test(description)) kind = 'payment'
+    if (credit && PAYMENT_PATTERNS.test(fold(description))) kind = 'payment'
 
     if (!minDate || date < minDate) minDate = date
     if (!maxDate || date > maxDate) maxDate = date

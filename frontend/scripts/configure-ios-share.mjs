@@ -76,7 +76,7 @@ if (existsSync(firebaseConfig)) {
   if (!google.REVERSED_CLIENT_ID || google.BUNDLE_ID !== 'com.faraday.followfinance') throw new Error('Expected the registered Mizan iOS Firebase app config')
   const infoPath = fileURLToPath(new URL('../ios/App/App/Info.plist', import.meta.url))
   const info = plist.readFileSync(infoPath)
-  info.CFBundleURLTypes = [{ CFBundleURLSchemes: [google.REVERSED_CLIENT_ID] }]
+  info.CFBundleURLTypes = [{ CFBundleURLSchemes: [google.REVERSED_CLIENT_ID, 'neta'] }]
   plist.writeFileSync(infoPath, info)
 }
 project.hash.project.objectVersion = 77

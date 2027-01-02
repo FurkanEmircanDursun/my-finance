@@ -55,7 +55,14 @@ export function useImport() {
   useEffect(() => () => { lifetime.current++ }, [])
 
   const run = useCallback(
-    async (files: File[], cardId?: string, newCard = false, repairStatementId?: string, review?: ReviewImport) => {
+    async (
+      files: File[],
+      cardId?: string,
+      newCard = false,
+      repairStatementId?: string,
+      review?: ReviewImport,
+      allowUnverified = false,
+    ) => {
       const session = lifetime.current
       if (!files.length || runningFor.current === session) return
       runningFor.current = session
@@ -120,7 +127,7 @@ export function useImport() {
           if (session !== lifetime.current) return
           failedParsed = parsed
           const problem = statementImportProblem(parsed, isPdfFile(file))
-          if (problem) throw problem
+          if (problem && !(allowUnverified && !repairStatementId && parsed.transactions.length > 0)) throw problem
           failureStage = 'post-parse'
 
           if (!workingRows) {
@@ -334,6 +341,20 @@ export function useImport() {
           if (classification && authUser?.uid && !authUser.isAnonymous && storageAvailable) {
             diagnosticCandidate = { classification, sha256: pdfSha256 }
           }
+          let reconciliationDetail: ImportOutcome['reconciliationDetail']
+          if (
+            errorCode === 'reconciliation' &&
+            !repairStatementId &&
+            failedParsed &&
+            failedParsed.transactions.length > 0
+          ) {
+            reconciliationDetail = {
+              bank: failedParsed.bank,
+              parsedRowCount: failedParsed.transactions.length,
+              skippedCount: failedParsed.skipped,
+              reconciliation: failedParsed.reconciliation,
+            }
+          }
           outcomes.push({
             fileName: file.name,
             ok: false,
@@ -342,6 +363,7 @@ export function useImport() {
             error: message,
             ...(errorCode ? { errorCode } : {}),
             ...(diagnosticCandidate ? { diagnosticCandidate } : {}),
+            ...(reconciliationDetail ? { reconciliationDetail } : {}),
           })
         }
       }
